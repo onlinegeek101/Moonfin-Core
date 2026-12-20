@@ -64,6 +64,8 @@ import 'nav_styles/nav_entry.dart';
 import 'nav_styles/reel_nav.dart';
 import '../../data/services/saved_media_presence.dart';
 import '../../data/services/server_messages_service.dart';
+import '../../server_ui/server_ui_controller.dart'; // server-ui
+import '../../server_ui/server_ui_top_bar.dart'; // server-ui
 
 const _kExpandedWidthDesktop = 240.0;
 const _kExpandedWidthMobile = 260.0;
@@ -202,6 +204,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
     _loadUserImage();
     _userSub = _userRepo.currentUserStream.listen((_) => _loadUserImage());
     _prefs.addListener(_onPrefsChanged);
+    ServerUiController.instance.addListener(_onServerUiChanged); // server-ui
     _viewsRepo.addListener(_onUserViewsChanged);
     GetIt.instance<PluginSyncService>().addListener(_onPrefsChanged);
     if (GetIt.instance.isRegistered<AchievementsService>()) {
@@ -279,6 +282,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
       );
     } catch (_) {}
     _prefs.removeListener(_onPrefsChanged);
+    ServerUiController.instance.removeListener(_onServerUiChanged); // server-ui
     _currentTime.dispose();
     // Only clear the shared flag if this instance held focus, so a torn-down
     // route's sidebar can't wipe the state of the one the user is on.
@@ -792,7 +796,8 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
       fit: BoxFit.contain,
     );
 
-    return [
+    return serverUiStyleEntries(context, _serverUiHost(), idOf: (e) => e.id, build: (b) => NavEntry( // server-ui
+        id: 'server_ui_${b.id}', label: b.label, icon: b.icon, current: b.selected, onSelect: b.onPressed), [ // server-ui
       if (withProfile && user != null)
         NavEntry(
           id: 'profile',
@@ -951,8 +956,24 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
           () => SettingsPanel.open(context, const SettingsSidePanel()),
         ),
       ),
-    ];
+    ]); // server-ui
   }
+
+  // server-ui: lends the manifest entries this sidebar's actions.
+  ServerUiNavHost _serverUiHost() => ServerUiNavHost(
+        activeRoute: widget.activeRoute,
+        beforeNavigate: () { _onNavigate(); _collapse(); _markNavigationAwayFromSidebar(); },
+        openSettings: () => SettingsPanel.open(context, const SettingsSidePanel()),
+        openLibrary: (id) {
+          for (final lib in _navLibraries) {
+            if (lib.id == id) return _openLibrary(lib);
+          }
+        },
+        isLibraryActive: (id) => _navLibraries.any((l) => l.id == id &&
+            _isActive(Uri.parse(libraryRoute(l.id, l.collectionType, l.name, serverId: l.serverId)).path)),
+      );
+
+  void _onServerUiChanged() => mounted ? setState(() {}) : null; // server-ui
 
   Widget _buildStyledLayout(SidebarStyle style) {
     final l10n = AppLocalizations.of(context);
@@ -1484,7 +1505,12 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
                 return c;
               }
 
+              final serverUiItems = serverUiSidebarItems(context, _serverUiHost(), (b) => _SidebarItem( // server-ui
+                  key: ValueKey('server_ui_${b.id}'), icon: b.icon, label: b.label, baseColor: nextMainSidebarColor(),
+                  focusNode: b.isStart ? _homeFocusNode : null, showLabel: _showLabels, onPressed: b.onPressed)); // server-ui
               final items = <Widget>[
+                ...?serverUiItems, // server-ui
+                if (serverUiItems == null) ...[ // server-ui
                 _SidebarItem(
                   key: const ValueKey('sidebar-home'),
                   icon: Icons.home_rounded,
@@ -1710,6 +1736,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
                         : const SizedBox.shrink(),
                   ),
                 ],
+                ], // server-ui
                 // The slot is taken here rather than inside the builder, so
                 // the rows below keep their colour whether or not anything is
                 // saved right now.

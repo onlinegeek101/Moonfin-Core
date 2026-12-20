@@ -855,6 +855,7 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (!serverUiTopBarHasSearch()) // server-ui
           _orderButton(
             order: 95,
             child: ExpandableIconButton(
@@ -1461,7 +1462,8 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
     }
 
     // server-ui: a manifest top bar replaces the stock entries up to libraries.
-    final serverUiItems = serverUiTopBarButtons(context, _serverUiHost(alwaysExpanded, nextNavColor));
+    final serverUiItems = serverUiTopBarButtons(context, _serverUiHost(), forceExpanded: alwaysExpanded,
+        nextColor: nextNavColor, wrap: (o, c) => _orderButton(order: o, child: c), gap: _gap, homeFocus: _homeFocus);
 
     return Align(
       alignment: style == TopNavbarStyle.classic
@@ -1772,15 +1774,9 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
 
   void _onServerUiChanged() => mounted ? setState(() {}) : null; // server-ui
 
-  // server-ui: lends the manifest top bar this toolbar's layout and actions.
-  ServerUiTopBarHost _serverUiHost(bool expanded, Color? Function() color) =>
-      ServerUiTopBarHost(
+  // server-ui: lends the manifest top bar this toolbar's actions.
+  ServerUiNavHost _serverUiHost() => ServerUiNavHost(
         activeRoute: widget.activeRoute,
-        forceExpanded: expanded,
-        nextColor: color,
-        wrap: (order, child) => _orderButton(order: order, child: child),
-        gap: _gap,
-        homeFocus: _homeFocus,
         openSettings: () => SettingsPanel.open(context, const SettingsSidePanel()),
         openLibrary: (id) {
           for (final lib in _navLibraries) {

@@ -1,6 +1,7 @@
-// server-ui: the manifest's top bar, built from the stock toolbar button so
-// it looks, focuses and animates exactly like the stock entries. The toolbar
-// passes its own layout helpers in; this file only decides what to show.
+// server-ui: the manifest's navigation entries, resolved once and drawn by
+// each surface (top toolbar, classic sidebar, Reel/Mosaic) with its own stock
+// widget, so they look, focus and animate like the stock entries. This file
+// only decides what to show and what pressing it does.
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -40,85 +41,158 @@ const Map<String, IconData> serverUiIcons = {
 IconData serverUiIcon(String? name) =>
     serverUiIcons[name] ?? Icons.circle_outlined;
 
-/// What the toolbar lends the manifest buttons.
-class ServerUiTopBarHost {
-  const ServerUiTopBarHost({
+/// What a navigation surface lends the manifest entries.
+class ServerUiNavHost {
+  const ServerUiNavHost({
     required this.activeRoute,
-    required this.forceExpanded,
-    required this.nextColor,
-    required this.wrap,
-    required this.gap,
-    required this.homeFocus,
     required this.openSettings,
     required this.openLibrary,
     required this.isLibraryActive,
+    this.beforeNavigate,
   });
 
   final String? activeRoute;
-  final bool forceExpanded;
-  final Color? Function() nextColor;
-  final Widget Function(double order, Widget child) wrap;
-  final Widget Function() gap;
-
-  /// The stock Home button's focus node, which the toolbar's focus handling
-  /// relies on. Goes to the entry for the start page.
-  final FocusNode homeFocus;
   final VoidCallback openSettings;
   final void Function(String libraryId) openLibrary;
   final bool Function(String libraryId) isLibraryActive;
+
+  /// Runs before any navigation, e.g. to collapse a sidebar.
+  final VoidCallback? beforeNavigate;
 }
 
-/// Whether the manifest drives the top bar right now.
-bool serverUiOwnsTopBar() =>
-    ServerUiController.instance.manifest?.topBar.isNotEmpty ?? false;
+/// One manifest entry, resolved for drawing.
+class ServerUiNavButton {
+  const ServerUiNavButton({
+    required this.item,
+    required this.icon,
+    required this.selected,
+    required this.isStart,
+    required this.onPressed,
+  });
 
-/// Whether the manifest's top bar has its own Settings entry, in which case
-/// the toolbar's trailing Settings button is left out.
-bool serverUiTopBarHasSettings() =>
+  final ServerUiNavItem item;
+  final IconData icon;
+  final bool selected;
+
+  /// The entry for the start page, which takes the stock Home focus node.
+  final bool isStart;
+  final VoidCallback onPressed;
+
+  String get id => item.id;
+  String get label => item.label;
+  bool get isSettings =>
+      item.action.isNavigate && item.action.target == 'settings';
+}
+
+bool _hasTarget(String target) =>
     ServerUiController.instance.manifest?.topBar.any(
-      (i) => i.action.isNavigate && i.action.target == 'settings',
+      (i) => i.action.isNavigate && i.action.target == target,
     ) ??
     false;
 
-/// The manifest's entries as toolbar buttons, in list order, or null when the
-/// manifest doesn't drive the top bar (stock entries are shown instead).
-List<Widget>? serverUiTopBarButtons(
+/// Whether the manifest's top bar has its own Settings entry, in which case
+/// the toolbar's trailing Settings button is left out.
+bool serverUiTopBarHasSettings() => _hasTarget('settings');
+
+/// Whether the manifest's top bar has its own Search entry, in which case
+/// Tabline's trailing Search is left out.
+bool serverUiTopBarHasSearch() => _hasTarget('search');
+
+/// The manifest's entries in list order, or null when the manifest doesn't
+/// drive navigation (stock entries show instead). Entries this client can't
+/// run are skipped.
+List<ServerUiNavButton>? serverUiNavButtons(
   BuildContext context,
-  ServerUiTopBarHost host,
+  ServerUiNavHost host,
 ) {
   final controller = ServerUiController.instance;
   final manifest = controller.manifest;
   if (manifest == null || manifest.topBar.isEmpty) return null;
   final startId = manifest.startPage?.id;
-  final focusItem = manifest.topBar
+  final start = manifest.topBar
       .where(
         (i) =>
             i.action.target == 'page' &&
-            (i.action.id == startId || startId == null),
+            (startId == null || i.action.id == startId),
       )
       .firstOrNull;
-  final buttons = <Widget>[];
-  var order = 1.0;
-  for (final item in manifest.topBar) {
-    if (!_supported(item.action)) continue;
-    if (buttons.isNotEmpty) buttons.add(host.gap());
-    buttons.add(
-      host.wrap(
-        order++,
-        ExpandableIconButton(
-          key: ValueKey('server_ui_${item.id}'),
-          forceExpanded: host.forceExpanded,
+  final buttons = [
+    for (final item in manifest.topBar)
+      if (_supported(item.action))
+        ServerUiNavButton(
+          item: item,
           icon: serverUiIcon(item.icon),
-          label: item.label,
-          baseColor: host.nextColor(),
           selected: _isSelected(item.action, host, controller),
-          focusNode: identical(item, focusItem) ? host.homeFocus : null,
+          isStart: identical(item, start),
           onPressed: () => runServerUiAction(context, item.action, host),
         ),
-      ),
-    );
-  }
+  ];
   return buttons.isEmpty ? null : buttons;
+}
+
+/// The manifest's entries as top toolbar buttons. [wrap] and [gap] are the
+/// toolbar's own layout helpers; [homeFocus] is its Home focus node.
+List<Widget>? serverUiTopBarButtons(
+  BuildContext context,
+  ServerUiNavHost host, {
+  required bool forceExpanded,
+  required Color? Function() nextColor,
+  required Widget Function(double order, Widget child) wrap,
+  required Widget Function() gap,
+  required FocusNode homeFocus,
+}) {
+  final buttons = serverUiNavButtons(context, host);
+  if (buttons == null) return null;
+  var order = 1.0;
+  return [
+    for (final (i, b) in buttons.indexed) ...[
+      if (i > 0) gap(),
+      wrap(
+        order++,
+        ExpandableIconButton(
+          key: ValueKey('server_ui_${b.id}'),
+          forceExpanded: forceExpanded,
+          icon: b.icon,
+          label: b.label,
+          baseColor: nextColor(),
+          selected: b.selected,
+          focusNode: b.isStart ? homeFocus : null,
+          onPressed: b.onPressed,
+        ),
+      ),
+    ],
+  ];
+}
+
+/// Sidebar entries: the manifest's, minus Settings, which every sidebar
+/// keeps as its own last entry. [build] makes one with the sidebar's widget.
+List<T>? serverUiSidebarItems<T>(
+  BuildContext context,
+  ServerUiNavHost host,
+  T Function(ServerUiNavButton button) build,
+) => serverUiNavButtons(
+  context,
+  host,
+)?.where((b) => !b.isSettings).map(build).toList();
+
+/// Swaps the stock Reel/Mosaic entries from Home through the libraries for
+/// the manifest's, keeping the profile first and Downloads, Friends,
+/// Messages and Settings after.
+List<T> serverUiStyleEntries<T>(
+  BuildContext context,
+  ServerUiNavHost host,
+  List<T> stock, {
+  required String Function(T entry) idOf,
+  required T Function(ServerUiNavButton button) build,
+}) {
+  final items = serverUiSidebarItems(context, host, build);
+  if (items == null) return stock;
+  const kept = {'downloads', 'friends', 'messages', 'settings'};
+  return [
+    ...stock.where((e) => idOf(e) == 'profile'),
+    ...items,
+    ...stock.where((e) => kept.contains(idOf(e))),
+  ];
 }
 
 bool _supported(ServerUiAction a) =>
@@ -129,7 +203,7 @@ bool _supported(ServerUiAction a) =>
 
 bool _isSelected(
   ServerUiAction a,
-  ServerUiTopBarHost host,
+  ServerUiNavHost host,
   ServerUiController controller,
 ) {
   if (!a.isNavigate) return false;
@@ -143,11 +217,11 @@ bool _isSelected(
   };
 }
 
-/// Runs a top bar action. Declarative in, one navigation out.
+/// Runs a navigation action. Declarative in, one navigation out.
 void runServerUiAction(
   BuildContext context,
   ServerUiAction a,
-  ServerUiTopBarHost host,
+  ServerUiNavHost host,
 ) {
   if (a.isLaunch) {
     final url = a.url;
@@ -158,6 +232,7 @@ void runServerUiAction(
     return;
   }
   final controller = ServerUiController.instance;
+  if (a.target != 'settings') host.beforeNavigate?.call();
   switch (a.target) {
     case 'page':
       final id = a.id!;
