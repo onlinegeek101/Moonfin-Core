@@ -6,6 +6,7 @@ import 'dart:convert';
 
 import '../preference/home_section_config.dart';
 import '../preference/preference_constants.dart';
+import 'server_ui_endpoint_rows.dart';
 import 'server_ui_manifest.dart';
 
 /// Every stock home row type a `row` component can name, as the capability
@@ -15,7 +16,7 @@ Iterable<String> builtinRowVariants() => HomeSectionType.values
     .map((t) => t.serializedName);
 
 /// The home row configs for [page], in order. Sections this client can't
-/// render (unknown component, endpoint rows until they land) are skipped.
+/// render (unknown component or variant, bad fields) are skipped.
 /// [serverId] is the active server's base URL, which dynamic rows are
 /// stamped with so Home's same-server check keeps them.
 List<HomeSectionConfig> homeSectionsForPage(
@@ -53,9 +54,16 @@ HomeSectionConfig? _configFor(ServerUiSection section, String serverId) {
     case ServerUiSectionForm.component:
       return section.type == 'row' ? _rowComponent(section, serverId) : null;
     case ServerUiSectionForm.endpoint:
-      // TODO(server-ui): endpoint rows `{rows:[{title,itemIds,tmdb}]}` with
-      // their own TTL (stale-while-revalidate). Slice 2.
-      return null;
+      final json = section.json;
+      final ttl = json['ttlSeconds'];
+      final row = json['row'];
+      return serverUiEndpointConfig(
+        serverId: serverId,
+        url: json['url'] as String,
+        title: json['title'] is String ? json['title'] as String : null,
+        ttlSeconds: ttl is int ? ttl : null,
+        row: row is int ? row : 0,
+      );
   }
 }
 

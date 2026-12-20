@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:moonfin/preference/home_section_config.dart';
 import 'package:moonfin/preference/preference_constants.dart';
 import 'package:moonfin/server_ui/server_ui_cache.dart';
+import 'package:moonfin/server_ui/server_ui_endpoint_rows.dart';
 import 'package:moonfin/server_ui/server_ui_manifest.dart';
 import 'package:moonfin/server_ui/server_ui_sections.dart';
 
@@ -37,14 +38,9 @@ void main() {
       expect(m.startPage?.id, 'home');
       expect(m.pages.map((p) => p.id), containsAll(['home', 'movies']));
       for (final page in m.pages) {
-        // Every example section maps onto a stock row, apart from the
-        // endpoint row, which lands in a later slice.
+        // Every example section maps onto a stock row config.
         final mapped = homeSectionsForPage(page, serverId: _server);
-        final endpoints = page.sections
-            .where((s) => s.form == ServerUiSectionForm.endpoint)
-            .length;
-        expect(mapped.length, page.sections.length - endpoints,
-            reason: page.id);
+        expect(mapped.length, page.sections.length, reason: page.id);
       }
     });
 
@@ -123,9 +119,10 @@ void main() {
       }))!;
       expect(m.topBar.single.id, 's');
       final configs = homeSectionsForPage(m.pages.single, serverId: _server);
-      expect(configs.map((c) => c.type),
+      expect(configs.take(2).map((c) => c.type),
           [HomeSectionType.resume, HomeSectionType.nextUp]);
-      expect(configs.map((c) => c.order), [0, 1]);
+      expect(serverUiIsEndpointRow(configs[2]), isTrue);
+      expect(configs.map((c) => c.order), [0, 1, 2]);
     });
   });
 
@@ -209,6 +206,37 @@ void main() {
       expect(bar.collectionTypes, ['homevideos', 'movies']);
       expect(bar.contentKey, 'lib1;;Video,Movie');
       expect(ServerUiPage.parse({'id': 'q'})!.mediaBar.hasContent, isFalse);
+    });
+  });
+
+  group('endpoint rows', () {
+    test('parses the rows contract and skips junk', () {
+      final rows = ServerUiEndpointRow.parseAnswer({
+        'rows': [
+          {'title': 'Trending', 'itemIds': ['a', 'b', null], 'tmdb': [603]},
+          'junk',
+          {'itemIds': 'nope'},
+        ],
+      });
+      expect(rows.length, 2);
+      expect(rows[0].title, 'Trending');
+      expect(rows[0].itemIds, ['a', 'b']);
+      expect(rows[0].tmdb, ['603']);
+      expect(rows[1].itemIds, isEmpty);
+      expect(ServerUiEndpointRow.parseAnswer('x'), isEmpty);
+    });
+
+    test('an endpoint section keeps its url, ttl and row index', () {
+      final page = ServerUiPage.parse({
+        'id': 'p',
+        'sections': [
+          {'kind': 'endpoint', 'url': '/rows', 'ttlSeconds': 60, 'row': 1},
+        ],
+      })!;
+      final cfg = homeSectionsForPage(page, serverId: _server).single;
+      expect(serverUiIsEndpointRow(cfg), isTrue);
+      expect(jsonDecode(cfg.pluginAdditionalData!),
+          {'url': '/rows', 'ttlSeconds': 60, 'row': 1});
     });
   });
 

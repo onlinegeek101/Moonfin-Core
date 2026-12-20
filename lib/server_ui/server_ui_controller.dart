@@ -23,7 +23,6 @@ import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:server_core/server_core.dart';
 
 import '../auth/repositories/session_repository.dart';
-import '../data/services/moonbase_endpoint.dart';
 import '../data/services/plugin_sync_service.dart';
 import '../preference/home_section_config.dart';
 import '../preference/user_preferences.dart';
@@ -31,6 +30,7 @@ import '../ui/navigation/app_router.dart';
 import '../ui/navigation/destinations.dart';
 import '../util/platform_detection.dart';
 import 'server_ui_cache.dart';
+import 'server_ui_http.dart';
 import 'server_ui_manifest.dart';
 import 'server_ui_sections.dart';
 
@@ -65,7 +65,6 @@ class ServerUiController extends ChangeNotifier with WidgetsBindingObserver {
   static ServerUiController? get maybe => _instance;
 
   ServerUiCache? _cache;
-  Dio? _dio;
   String? _scope;
   ServerUiCacheEntry? _entry;
   String? _pageId;
@@ -174,14 +173,6 @@ class ServerUiController extends ChangeNotifier with WidgetsBindingObserver {
 
   // ---- fetching -------------------------------------------------------------
 
-  Dio get _http {
-    final existing = _dio;
-    if (existing != null) return existing;
-    final dio = Dio(pluginRequestOptions());
-    configureServerDio(dio);
-    return _dio = dio;
-  }
-
   /// Re-reads the manifest URL and revalidates the manifest. Safe to call
   /// any time: failures keep the cached copy, so offline is never blank.
   Future<void> revalidate() async {
@@ -225,37 +216,21 @@ class ServerUiController extends ChangeNotifier with WidgetsBindingObserver {
     String scope,
     String configured,
   ) async {
-    final base = Uri.parse(
-      client.baseUrl.endsWith('/') ? client.baseUrl : '${client.baseUrl}/',
-    );
-    // A relative URL is served by the media server itself (e.g. Moonbase).
-    final resolved = base.resolve(
-      configured.startsWith('/') ? configured.substring(1) : configured,
-    );
-    final url = resolved
-        .replace(
-          queryParameters: {
-            ...resolved.queryParameters,
-            'userId': client.userId ?? '',
-            'device': PlatformDetection.formFactor,
-            if (GetIt.instance.isRegistered<PluginSyncService>())
-              'profile': GetIt.instance<PluginSyncService>().syncProfile,
-            'schemaVersion': '$serverUiSchemaVersion',
-          },
-        )
-        .toString();
-
+    final resolved = serverUiResolve(client, configured, {
+      'userId': client.userId ?? '',
+      'device': PlatformDetection.formFactor,
+      if (GetIt.instance.isRegistered<PluginSyncService>())
+        'profile': GetIt.instance<PluginSyncService>().syncProfile,
+      'schemaVersion': '$serverUiSchemaVersion',
+    });
+    final url = resolved.toString();
     final headers = <String, String>{
       'Accept': 'application/json',
       'X-Moonfin-UI-Capabilities': jsonEncode(
         ServerUiCapabilities.describe(builtinRowVariants()),
       ),
+      ...await serverUiAuthHeaders(client, resolved),
     };
-    // The account's token only ever goes to the media server's own origin.
-    if (resolved.origin == base.origin) {
-      final ep = await moonbaseEndpoint(client, _http);
-      if (ep != null) headers.addAll(ep.headers);
-    }
     final cached = _entry;
     final etag = cached?.etag;
     if (cached != null && cached.url == url && etag != null) {
@@ -264,7 +239,7 @@ class ServerUiController extends ChangeNotifier with WidgetsBindingObserver {
 
     final Response<String> response;
     try {
-      response = await _http.get<String>(
+      response = await serverUiDio().get<String>(
         url,
         options: Options(
           headers: headers,

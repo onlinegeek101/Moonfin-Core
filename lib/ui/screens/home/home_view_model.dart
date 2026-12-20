@@ -56,6 +56,7 @@ import '../../navigation/app_router.dart' show PlayerRouteObserver;
 import 'external_row_sort.dart';
 import 'home_row_source.dart';
 import 'seerr_row_loader.dart';
+import '../../../server_ui/server_ui_endpoint_rows.dart'; // server-ui
 import '../../../server_ui/server_ui_hooks.dart'; // server-ui
 
 class HomeViewModel extends ChangeNotifier implements HomeRowSource {
@@ -1363,6 +1364,7 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
 
   Future<List<HomeRow>> _loadConfig(HomeSectionConfig cfg, {bool forceRefresh = false}) async {
     if (isSeerrSliderSection(cfg)) return _seerrRows.loadSliderRow(cfg);
+    if (serverUiIsEndpointRow(cfg)) return serverUiLoadEndpointRow(cfg, serverId: _serverId, forceRefresh: forceRefresh); // server-ui
     if (cfg.isPluginDynamic) {
       final section = cfg.pluginSection;
       if (section == null || section.isEmpty) return const [];
