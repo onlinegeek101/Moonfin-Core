@@ -35,6 +35,8 @@ import '../../preference/preference_constants.dart';
 import '../../preference/user_preferences.dart';
 import '../../server_ui/motion/motion_tokens.dart';
 import '../../server_ui/motion/motion_widgets.dart';
+import '../../server_ui/server_ui_hooks.dart'; // server-ui
+import '../../server_ui/theme/server_ui_style.dart'; // server-ui
 import '../navigation/app_router.dart';
 import '../navigation/destinations.dart';
 import '../screensaver/screensaver_controller.dart';
@@ -3859,25 +3861,27 @@ class _SlideInfoCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isMobile = PlatformDetection.useMobileUi;
-    final cardAlpha = (kIsWeb ? 1.0 : 0.75) * overlayOpacity;
+    // server-ui: the theme's and the page's info card look, none for stock.
+    final sui = ServerUiStyle.of(context).mediaBarInfoCard(page: serverUiInfoCardRef());
+    final cardAlpha = sui.opacity ?? (kIsWeb ? 1.0 : 0.75) * overlayOpacity; // server-ui
     final glass = AppColorScheme.isGlass;
 
     final infoCard = Container(
       width: double.infinity,
-      padding: EdgeInsets.symmetric(horizontal: 16, vertical: compact ? 6 : 12),
+      padding: sui.padding ?? EdgeInsets.symmetric(horizontal: 16, vertical: compact ? 6 : 12), // server-ui
       decoration: (compact || glass)
           ? null
           : BoxDecoration(
-              color: overlayColor.withValues(alpha: cardAlpha.clamp(0.0, 1.0)),
-              borderRadius: AppRadius.circular(16),
-              border: Border.fromBorderSide(
+              color: (sui.background ?? overlayColor).withValues(alpha: cardAlpha.clamp(0.0, 1.0)), // server-ui
+              borderRadius: AppRadius.circular(sui.radius ?? 16), // server-ui
+              border: sui.border() ?? Border.fromBorderSide( // server-ui
                 ThemeRegistry.active.borders.cardBorder,
               ),
             ),
       child: child,
     );
 
-    return Padding(
+    return serverUiPlace(sui, Padding( // server-ui
       padding: EdgeInsets.only(
         left: leftInset,
         right: rightInset,
@@ -3887,12 +3891,12 @@ class _SlideInfoCard extends StatelessWidget {
           ? infoCard
           : glass
           ? GlassSurface(
-              cornerRadius: 16,
+              cornerRadius: sui.radius ?? 16, // server-ui
               fallbackColor: Colors.transparent,
               child: infoCard,
             )
           : ClipRRect(
-              borderRadius: AppRadius.circular(16),
+              borderRadius: AppRadius.circular(sui.radius ?? 16), // server-ui
               child: GlassSettings.blursBackdrop
                   ? BackdropFilter(
                       filter: ImageFilter.blur(
@@ -3903,7 +3907,7 @@ class _SlideInfoCard extends StatelessWidget {
                     )
                   : infoCard,
             ),
-    );
+    )); // server-ui
   }
 }
 

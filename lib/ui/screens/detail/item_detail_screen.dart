@@ -94,6 +94,8 @@ import '../../../preference/preference_constants.dart';
 import '../../../preference/user_preferences.dart';
 import '../../../preference/seerr_preferences.dart';
 import '../../../server_ui/motion/motion_tokens.dart';
+import '../../../server_ui/theme/server_ui_style.dart'; // server-ui
+import '../../../server_ui/theme/server_ui_theme.dart'; // server-ui
 import '../../../ui/mixins/focus_state_mixin.dart';
 import '../../../auth/repositories/user_repository.dart';
 import '../../../util/focus/key_event_utils.dart';
