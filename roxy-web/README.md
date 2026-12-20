@@ -88,6 +88,29 @@ complete went from 1.07-1.11 s to 0.72-0.78 s, renderer main thread per key
 from 74-81 ms to 42-44 ms, CPU per key from 310-324 ms to 229-239 ms
 (`bench/results/screen-before.json`).
 
+## On the Shield (NVIDIA Shield, Android TV 11, 2026-12-20)
+
+`bench/shield-bench.cjs` over adb: Moonfin's Android TV build vs Roxy-lite in
+web mode (same APK family, web UI served from the LAN), 3 runs x 24 d-pad
+presses each, 1920 layout (de6baae).
+
+| | Native | Web |
+|---|---|---|
+| Launch (`am start` TotalTime) | 1.12-1.19 s | 1.10-1.16 s |
+| Screen settled after launch | ~12 s (banner never stops) | 2.3-2.5 s |
+| Dropped frames per key | 30-54 | 0.1-0.2 |
+| Keys with a freeze over 50 ms | 17-18 of 22 | 0-1 of 18 |
+| Longest freeze, p95 | 1.0-1.2 s | 50-67 ms |
+| Memory (PSS) | 418-478 MB | 308-367 MB |
+| Key to painted frame (page's own trace) | n/a | 20-38 ms |
+
+Key lag from the recording is not usable on the Shield: every `input keyevent`
+spends ~0.7 s starting a process, and a static native control (TV Settings)
+measures 1.2 s, the same as web (1.24 s), so the bench's floor hides anything
+under ~50 ms. Native's 88 ms reading is below that floor: its always-moving
+banner is counted as a response. The page's own trace (`?trace=1`) shows
+0 ms input queueing and 20-38 ms to the painted frame.
+
 ## Player: the app plays, the web draws the controls
 
 `osd.html` is drawn in a transparent layer over the app's native player
