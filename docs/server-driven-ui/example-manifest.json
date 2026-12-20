@@ -214,7 +214,7 @@
         "padding": { "horizontal": "spacing.lg", "vertical": "spacing.md" },
         "border": { "color": "#33D4A24C", "width": 1 }
       },
-      "button.provider": { "color": "colors.accent" },
+      "button.provider": { "foreground": "colors.accent" },
       "topBar": { "preset": "roxy" },
       "topBar.pill": {
         "selected": { "foreground": "colors.accent" },

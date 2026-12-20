@@ -405,9 +405,12 @@ class ServerUiDetailAction {
     if (id == null || type == null) return null;
     if (!serverUiDetailActionTypes.contains(type)) return null;
     final styleRaw = raw['style'];
+    final overridesRaw = raw['styleOverrides'];
     final style = <String, Object?>{
       if (styleRaw is Map)
         for (final e in styleRaw.entries) '${e.key}': e.value,
+      if (overridesRaw is Map)
+        for (final e in overridesRaw.entries) '${e.key}': e.value,
     };
     final body = raw['body'];
     final uri = _str(raw['uri']);

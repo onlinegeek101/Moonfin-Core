@@ -315,19 +315,22 @@ enforces only what it can see (`requires`, missing packages).
 
 ### Styling
 
-`style.variant` resolves through `theme.components["button.<variant>"]`
-(`action_style.dart`, pure): `primary: true` / `emphasis: "primary"` (or
-the variant name `primary`) draws the stock primary button, `color` /
-`accent` (a token path like `colors.accent` or a hex colour) tints the
-icon. That is all this slice styles; the `server-driven-theme` branch owns
-the token system and can replace `resolveServerUiButtonStyle`.
+An action's `style` (a variant name, or `{variant, ...overrides}`) and
+`styleOverrides` go through the styling slice's resolver like any other
+`button`: `theme.components["button"]`, then `["button.<variant>"]`, then
+the action's overrides (`serverUiActionStyleRef`). The detail button faces
+draw the result (background, foreground, border, radius, focused block).
+The variant name `primary`, or `primary: true` / `emphasis: "primary"` on
+the variant or the action, draws the stock primary button
+(`serverUiActionIsPrimary`). `color` / `accent`, slice 2's names for the
+tint, still read as `foreground` on the action itself.
 
 ### Where
 
 | Piece | Where |
 |---|---|
 | Rules, match, templates, resolution (pure) | `lib/server_ui/actions/detail_rules.dart` |
-| Button style variants (pure) | `lib/server_ui/actions/action_style.dart` |
+| Button styles | `serverUiActionStyleRef` / `serverUiActionIsPrimary` in `server_ui_detail.dart`, drawn by the theme resolver |
 | Installed apps, intent launch (Dart side) | `lib/server_ui/actions/server_ui_apps.dart` |
 | Plan per item, late facts, running actions | `lib/server_ui/actions/server_ui_detail.dart` |
 | Drawing with the stock `_DetailActionButton` | `lib/server_ui/actions/server_ui_detail_buttons.dart` (a `part` of the detail screen library, for that private widget) |

@@ -341,6 +341,10 @@ class _DetailActionButton extends StatefulWidget {
   /// primary Play pill. Secondary buttons render as circular icon buttons.
   final bool isPrimary;
 
+  /// server-ui: a manifest action's own look (`button.<variant>` plus
+  /// overrides), drawn by the theme's button faces. Null for stock buttons.
+  final ServerUiStyleRef? serverUiStyle;
+
   const _DetailActionButton({
     required this.label,
     this.icon,
@@ -359,6 +363,7 @@ class _DetailActionButton extends StatefulWidget {
     this.autofocus = false,
     this.suppressAutoScrollToTop = false,
     this.isPrimary = false,
+    this.serverUiStyle, // server-ui
   });
 
   @override
@@ -404,7 +409,7 @@ class _DetailActionButtonState extends State<_DetailActionButton>
       );
     }
     if (host?.frosted ?? false) {
-      return _FrostedButtonFace(
+      return _serverUiButtonScope(widget.serverUiStyle, _FrostedButtonFace( // server-ui
         label: widget.label,
         icon: widget.icon,
         iconBuilder: widget.iconBuilder,
@@ -414,10 +419,10 @@ class _DetailActionButtonState extends State<_DetailActionButton>
         focused: showHighlight,
         compact: isMobile,
         fill: host!.fullWidthPrimary,
-      );
+      ));
     }
     final labelUnder = host?.labelsUnderCircles ?? false;
-    final sui = _serverUiButton(context, widget.isPrimary, showHighlight); // server-ui
+    final sui = _serverUiButton(context, widget.isPrimary, showHighlight, widget.serverUiStyle); // server-ui
     // With the circles' labels under them, Play keeps its own in the pill.
     final labeledPlay = widget.isPrimary && labelUnder;
     // Only focus grows a circle. A hovered one that no longer fit its line
@@ -931,8 +936,8 @@ class _DetailActionButtonState extends State<_DetailActionButton>
                   showHighlight: showHighlight,
                   focusShown: focusShown,
                   focusColor: focusColor,
-                  iconColor: _serverUiButton(context, widget.isPrimary, showHighlight).foreground ?? iconColor, // server-ui
-                  labelColor: _serverUiButton(context, widget.isPrimary, showHighlight).foreground ?? labelColor, // server-ui
+                  iconColor: _serverUiButton(context, widget.isPrimary, showHighlight, widget.serverUiStyle).foreground ?? iconColor, // server-ui
+                  labelColor: _serverUiButton(context, widget.isPrimary, showHighlight, widget.serverUiStyle).foreground ?? labelColor, // server-ui
                 )
               : SizedBox(
                   width: isMobile ? 80 : 108 * desktopScale,
@@ -1161,11 +1166,19 @@ class _SpotlightOverflowTileState extends State<_SpotlightOverflowTile> {
 // server-ui: the server theme's `button.primary` / `button.secondary` look in
 // this state, or ServerUiComponentStyle.none for the stock face. An enclosing
 // ServerUiStyleScope(component: 'button') picks another variant or
-// overrides it for one button.
+// overrides it for one button, as does [instance] (a manifest action's own
+// style).
 ServerUiComponentStyle _serverUiButton(
   BuildContext context,
   bool primary,
-  bool focused,
-) => ServerUiStyle.of(
-  context,
-).button(primary ? 'primary' : 'secondary').forState(focused: focused);
+  bool focused, [
+  ServerUiStyleRef? instance,
+]) => ServerUiStyle.of(context)
+    .button(primary ? 'primary' : 'secondary', instance: instance)
+    .forState(focused: focused);
+
+// server-ui: [child] under [style] as its `button` look, or [child] itself.
+Widget _serverUiButtonScope(ServerUiStyleRef? style, Widget child) =>
+    style == null
+        ? child
+        : ServerUiStyleScope(component: 'button', style: style, child: child);
