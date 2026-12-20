@@ -10,6 +10,8 @@ import 'package:url_launcher/url_launcher.dart';
 import '../ui/navigation/destinations.dart';
 import '../ui/navigation/home_refresh_bus.dart';
 import '../ui/widgets/expandable_icon_button.dart';
+import 'actions/detail_rules.dart' show ServerUiLaunch;
+import 'actions/server_ui_apps.dart';
 import 'server_ui_controller.dart';
 import 'server_ui_manifest.dart';
 
@@ -36,6 +38,14 @@ const Map<String, IconData> serverUiIcons = {
   'trending': Icons.trending_up_rounded,
   'streaming': Icons.cast_rounded,
   'games': Icons.sports_esports_rounded,
+  'play': Icons.play_arrow_rounded,
+  'launch': Icons.open_in_new_rounded,
+  'open': Icons.open_in_new_rounded,
+  'info': Icons.info_outline_rounded,
+  'send': Icons.send_rounded,
+  'download': Icons.download_rounded,
+  'refresh': Icons.refresh_rounded,
+  'add': Icons.add_rounded,
 };
 
 IconData serverUiIcon(String? name) =>
@@ -196,7 +206,7 @@ List<T> serverUiStyleEntries<T>(
 }
 
 bool _supported(ServerUiAction a) =>
-    (a.isLaunch && a.url != null) ||
+    (a.isLaunch && (a.url != null || a.package != null)) ||
     (a.isNavigate &&
         ServerUiCapabilities.navigateTargets.contains(a.target) &&
         (a.target == 'search' || a.target == 'settings' || a.id != null));
@@ -225,8 +235,21 @@ void runServerUiAction(
 ) {
   if (a.isLaunch) {
     final url = a.url;
-    if (url != null) {
-      // TODO(server-ui): `package` targeting needs an Android intent; slice 2.
+    final package = a.package;
+    if (package != null) {
+      // Into that app when it handles the link, else the browser.
+      serverUiLaunchIntent(
+        ServerUiLaunch(
+          action: 'android.intent.action.VIEW',
+          data: url,
+          package: package,
+        ),
+      ).then((ok) {
+        if (!ok && url != null) {
+          launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+        }
+      });
+    } else if (url != null) {
       launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
     }
     return;
