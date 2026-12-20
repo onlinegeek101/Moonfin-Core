@@ -559,7 +559,7 @@ class _ServerSelectScreenState extends State<ServerSelectScreen> {
       footer: Padding(
         padding: const EdgeInsets.only(top: 16),
         child: Text(
-          l10n.appVersionFooter(AppBeta.label(_deviceInfo.appVersion)),
+          l10n.appVersionFooter(AppBeta.label(_deviceInfo.appVersion)).replaceFirst('Moonfin', 'Roxy'), // branding: the app's own name; Moonfin is credited in About
           style: Theme.of(
             context,
           ).textTheme.bodySmall?.copyWith(color: _loginForeground(0.4)),

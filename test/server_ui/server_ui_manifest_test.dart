@@ -173,7 +173,7 @@ void main() {
 
     test('media bar defaults peek with the first row below the fold', () {
       final page = ServerUiPage.parse({'id': 'p'})!;
-      expect(page.mediaBar.heightFraction, closeTo(0.62, 0.001));
+      expect(page.mediaBar.heightFraction, closeTo(0.72, 0.001));
       expect(page.mediaBar.peek, isTrue);
       expect(page.heroEnabled, isNull);
       expect(

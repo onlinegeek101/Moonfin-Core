@@ -114,7 +114,7 @@
       "type": "object",
       "properties": {
         "mode": { "description": "'off' hides it on this page; any other value follows the user's media bar style (per-page style lands later).", "type": "string" },
-        "heightFraction": { "type": "number", "minimum": 0.2, "maximum": 1, "default": 0.62 },
+        "heightFraction": { "type": "number", "minimum": 0.2, "maximum": 1, "default": 0.72 },
         "peek": { "description": "First row overlaps the bottom of the banner so content shows below the fold.", "type": "boolean", "default": true },
         "overlay": { "description": "Info card position (alias of infoCard.position).", "enum": ["bottomStart", "bottomCenter", "bottomEnd"] },
         "infoCard": {
@@ -562,6 +562,12 @@
         "typography": { "description": "A typography token path ('typography.rowTitle') or an inline text token.", "oneOf": [{ "type": "string" }, { "$ref": "#/$defs/textToken" }] },
         "fontSize": { "$ref": "#/$defs/tokenOrNumber" },
         "fontWeight": { "type": ["integer", "string"] },
+        "focusWiden": { "description": "row: false keeps a focused card its own width (no widening that pushes neighbours); the card lifts in place.", "type": "boolean" },
+        "focusDetails": { "description": "row: false drops the details panel or band under a focused row.", "type": "boolean" },
+        "cardAspect": { "description": "row.<rowType> (resume, nextUp, latestMedia, ...): card width / height. Above 1.2 draws landscape thumbs, otherwise posters.", "type": "number", "minimum": 0.5, "maximum": 2.5 },
+        "scrim": { "description": "mediaBar: gradients in colors.background over the backdrop, so the next row and the info read on any artwork.", "type": "object", "properties": {
+          "bottom": { "description": "Opacity at the bottom edge.", "type": "number", "minimum": 0, "maximum": 1 },
+          "start": { "description": "Opacity at the leading edge.", "type": "number", "minimum": 0, "maximum": 1 } }, "additionalProperties": false },
         "position": { "description": "Placed components (mediaBar.infoCard).", "enum": ["bottomStart", "bottomCenter", "bottomEnd"] },
         "focused": { "description": "Laid on top while focused.", "$ref": "#/$defs/componentStyle" },
         "selected": { "description": "Laid on top while selected (the current top bar entry).", "$ref": "#/$defs/componentStyle" }
@@ -651,7 +657,27 @@
               "properties": {
                 "ringWidth": { "type": "number", "minimum": 0, "maximum": 8 },
                 "ringColor": { "description": "Beats the user's Focus Border Color while set.", "$ref": "#/$defs/tokenOrColor" },
-                "scale": { "description": "Focused card growth.", "type": "number", "minimum": 1, "maximum": 1.15 }
+                "scale": { "description": "Focused card growth. Defaults to lift.scale.", "type": "number", "minimum": 1, "maximum": 1.15 },
+                "ring": { "description": "'none' drops the focus ring on cards (same as ringWidth 0); pair it with a lift.", "enum": ["none"] },
+                "lift": {
+                  "description": "tvOS-style focus: the focused card grows, casts a soft shadow and catches a little light. Painted inside the card; layout never moves. Absent: the stock focus.",
+                  "type": "object",
+                  "properties": {
+                    "scale": { "type": "number", "minimum": 1, "maximum": 1.15 },
+                    "shadow": {
+                      "type": "object",
+                      "properties": {
+                        "blur": { "type": "number", "minimum": 0, "maximum": 120 },
+                        "y": { "description": "Vertical offset.", "type": "number", "minimum": -60, "maximum": 60 },
+                        "color": { "$ref": "#/$defs/tokenOrColor" },
+                        "opacity": { "description": "Shorthand for a black shadow at this opacity.", "type": "number", "minimum": 0, "maximum": 1 }
+                      },
+                      "additionalProperties": false
+                    },
+                    "sheen": { "description": "Opacity of a soft light across the top of the artwork.", "type": "number", "minimum": 0, "maximum": 0.5 }
+                  },
+                  "additionalProperties": false
+                }
               }
             }
           }
@@ -668,11 +694,12 @@
             "durationMs": { "type": "integer", "minimum": 0, "maximum": 1000 },
             "curve": { "enum": ["easeOutCubic", "easeInOutCubic", "easeOutQuart", "linear"] },
             "focusScale": { "type": "number", "minimum": 1, "maximum": 1.2 },
-            "mediaBarTransition": { "enum": ["crossfade", "slide"] }
+            "mediaBarTransition": { "enum": ["crossfade", "slide"] },
+            "scrollMs": { "description": "How long Home takes to scroll focus between rows and to the top bar. Absent: the user's navigation speed.", "type": "integer", "minimum": 0, "maximum": 2000 }
           }
         },
         "components": {
-          "description": "Style variants by '<component>' (defaults for every variant) or '<component>.<variant>': button.primary, button.secondary, button.ghost, card.poster, card.landscape, row.title, mediaBar.infoCard. 'topBar' is the top bar's style (bar and item blocks). 'topBar.<name>' entries are unused named examples to copy into 'topBar'. Detail actions' style variants are button.<variant> (e.g. button.provider); 'primary' / 'emphasis':'primary' draws the stock primary button.",
+          "description": "Style variants by '<component>' (defaults for every variant) or '<component>.<variant>': button.primary, button.secondary, button.ghost, card.poster, card.landscape, row, row.<rowType>, row.title, mediaBar, mediaBar.infoCard. 'topBar' is the top bar's style (bar and item blocks). 'topBar.<name>' entries are unused named examples to copy into 'topBar'. Detail actions' style variants are button.<variant> (e.g. button.provider); 'primary' / 'emphasis':'primary' draws the stock primary button.",
           "type": "object",
           "properties": { "topBar": { "$ref": "#/$defs/topBarStyle" } },
           "patternProperties": { "^topBar\\.": { "$ref": "#/$defs/topBarStyle" } },

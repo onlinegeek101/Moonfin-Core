@@ -17,7 +17,7 @@
     "home": {
       "title": "Home",
       "layout": { "template": "heroRows" },
-      "mediaBar": { "heightFraction": 0.62, "peek": true, "infoCard": { "position": "bottomStart", "maxWidth": 760 } },
+      "mediaBar": { "heightFraction": 0.72, "peek": true, "infoCard": { "position": "bottomStart", "maxWidth": 760 } },
       "sections": [
         { "type": "row", "variant": "resume" },
         { "type": "row", "variant": "nextup" },

@@ -63,6 +63,7 @@ import '../navigation/app_router.dart';
 import 'adaptive/sf_symbol.dart';
 import 'user_avatar_image.dart';
 import '../../server_ui/server_ui_controller.dart'; // server-ui
+import '../../server_ui/layout/top_bar_room.dart'; // server-ui
 import '../../server_ui/server_ui_top_bar.dart'; // server-ui
 import '../../server_ui/theme/server_ui_top_bar_style.dart'; // server-ui
 
@@ -983,7 +984,9 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
       (false, false) => 0.0,
       _ => 44.0,
     };
-    final endReservedWidth = hasEndSection ? 96.0 : 0.0;
+    final endReservedWidth = hasEndSection
+        ? math.max(96.0, serverUiClockRoom(context, _clockStyle(), use24Hour: _prefs.get(UserPreferences.use24HourClock))) // server-ui: the clock's real width
+        : 0.0;
     final centerSidePadding =
         math.max(startReservedWidth, endReservedWidth) + 14.0;
     final toolbarHeight = isTV
@@ -2000,18 +2003,19 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
         return Text(
           time,
           textDirection: TextDirection.ltr,
-          style: TextStyle(
+          style: _clockStyle().copyWith( // server-ui: shared with the clock's room
             color: AppColorScheme.accentTitles
                 ? AppColorScheme.accentSecondary
                 : Colors.white.withValues(alpha: 0.9),
-            fontSize: 22,
-            fontWeight: FontWeight.w500,
             shadows: glow.isEmpty ? null : glow,
           ),
         );
       },
     );
   }
+
+  TextStyle _clockStyle() => // server-ui
+      const TextStyle(fontSize: 22, fontWeight: FontWeight.w500);
 
   Widget _gap() => SizedBox(
     width: PlatformDetection.useLeanbackUi

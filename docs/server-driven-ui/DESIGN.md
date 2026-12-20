@@ -92,7 +92,7 @@ Caching (`server_ui_cache.dart`, `server_ui_controller.dart`):
     {"id":"x","label":"X","action":{"type":"launch","url":"https://…"}}
   ],
   "pages": {
-    "home":   {"mediaBar":{"heightFraction":0.62,"peek":true},
+    "home":   {"mediaBar":{"heightFraction":0.72,"peek":true},
                "sections":[{"type":"row","variant":"resume"}, …]},
     "movies": {"layout":{"template":"heroRows"},
                "mediaBar":{"itemTypes":["Movie"]},
@@ -164,7 +164,7 @@ the same `_HomeShell` and the shared `HomeViewModel` serve every page, back
 navigation works, and go_router keeps the screen state (its page key ignores
 the query).
 
-Banner: while a manifest page is active the media bar defaults to 62% of
+Banner: while a manifest page is active the media bar defaults to 72% of
 the screen height with the first row peeking, so there is content below the
 fold. `mediaBar.heightFraction` / `peek` override it; `mode:"off"` or
 `layout.template:"rows"` hides it.
@@ -650,11 +650,75 @@ what to draw and the app draws it. `theme.components.topBar`:
   `pillBackground`, `centered` and `topBar.pill` are gone.
 - Tabline and Atlas styles keep their own look.
 
-**Not yet:** `card.poster` / `card.landscape` resolve but no card reads them
-(cards follow `radius.card` through the theme); per-row `style` on sections
+**Not yet:** `card.poster` / `card.landscape` resolve, and cards read only
+their `labelVisibility` (see below; artwork follows `radius.card` through
+the theme); per-row `style` on sections
 parses but Home rows don't map back to their section yet; the Marquee
 detail face and the classic (non-modern) detail tiles are untouched; page
 `cardStyle` / `limit` are still parsed only.
+
+## TV design pass (branch `roxy-tv-design`): Apple TV look, stable layout
+
+The full tvOS look is `example-appletv-theme.json` (copy its `theme` into a
+manifest). Every part of it is a plain style value; absent, Home, cards and
+the banner draw as before. Lengths are TV canvas units (the app lays out
+1150 wide and scales to the panel; ×1.67 for 1080p pixels).
+
+| Value | What it does | Where |
+|---|---|---|
+| `tokens.focus.lift {scale, shadow {blur, y, color \| opacity}, sheen}` | The focused card grows (a transform), casts a soft shadow and gets a light across its top. Painted inside the card, fading with focus. | `theme/server_ui_focus.dart`, hook in `media_card.dart` |
+| `tokens.focus.ring: "none"` (or `ringWidth: 0`) | No outline on a focused card. | `media_card.dart` (`showBorder`) |
+| `components["card.poster" \| "card.landscape"].labelVisibility` | `focused`: titles under cards show only on the focused card, fading; their room is kept so rows don't change height. `never`: hidden, room kept. | `serverUiCardLabel` |
+| `components.row {focusWiden, focusDetails}` | `focusWiden: false` keeps a focused card its own width (no widening that pushes neighbours); `focusDetails: false` drops the panel/band under a focused row. | `layout/row_look.dart`, hook in `home_row_look.dart` |
+| `components["row.<rowType>"].cardAspect` | Above 1.2 draws landscape thumbs (e.g. `row.resume`, `row.nextUp` at 1.78 for continue watching). | `serverUiRowImageType`, hook in `home_row_card_image.dart` |
+| `components.mediaBar.scrim {bottom, start}` | Gradients in `colors.background` over the banner backdrop (bottom and leading edge), so the info and the peeking row read on any artwork. | `layout/media_bar_scrim.dart`, hook in `media_bar.dart` |
+| `motion.scrollMs` | How long Home scrolls between rows and to the top bar (default: the user's navigation speed, ~150 ms, which reads as a jump). | `home_screen.dart` (`_focusHandoffDuration`) |
+
+**Layout that doesn't move** (no theme needed):
+
+- A loading media row draws Home's skeleton cards at the loaded row's
+  height, title inset, top padding and first-card inset, instead of the
+  generic spinner row (another inset, another height, no slots). The rows
+  list measures it as loaded, so nothing below it moves when it fills
+  (`layout/stable_layout.dart`, `serverUiLoadsAsMediaRow`).
+- Cards that wait their turn in the TV build queue (`StaggeredBuild`, three
+  a frame) already hold their width; they now fade in over 180 ms instead
+  of popping (`serverUiFadeInDeferred`).
+- Focus moving along a row rebuilds only the two cards involved.
+
+**A sized banner** (`mediaBar.heightFraction`, `layout/media_bar_slots.dart`;
+found on a 1080p Android TV emulator):
+
+- The logo sits on the info card, both anchored bottom-start. The info
+  card takes its own height; the logo gets what's left between the top
+  bar and the card (at most 120, hidden below 36), so the logo never runs
+  under the top bar and the card never covers it. A page needs roughly
+  `heightFraction` 0.7 or more with `peek` for the logo to show; the
+  default and the example home page are now 0.72 (was 0.62).
+- The backdrop fades into the page over its lower 45% on TV too (the stock
+  fade was desktop only, so TV showed a hard edge).
+- `mediaBar.scrim` draws in the page's actual background colour, so there's
+  no step where the banner meets the rows.
+
+**Top bar clock.** The centered bar keeps room for the clock's measured
+width (its widest time in its own style) instead of a flat 96, so a full
+bar no longer runs under the clock (`layout/top_bar_room.dart`).
+
+**Canvas.** Screens must read the TV design canvas (1150 wide), which
+`TvUiScale` provides inside `MediaQuery`; test/support's `tvAppBuilder`
+puts its MediaQuery outside the canvas, so screens under it see the
+panel's size. The TV screenshot harness uses the app's own order and
+renders at dpr 1 (1920x1080) and dpr 2 (960x540 logical, a density-320
+Android TV); both must give the same picture.
+
+**Checks.** `test/server_ui/tv_screens/` renders the real app in TV mode at
+1920×1080 with sample data, local images and the app's fonts:
+`tv_screenshots_test.dart` writes PNGs per look (`TV_SHOTS_DIR=… flutter
+test …`), `tv_popin_test.dart` records per-frame boxes across cold start,
+banner slides, focus moves and page switches and lists every jump (moves
+of ≤2 frames), and `tv_layout_stability_test.dart` asserts a late page
+keeps its skeleton geometry, images change no card's box, and a focus move
+rebuilds at most two cards.
 
 ## Testing
 

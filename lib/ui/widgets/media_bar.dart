@@ -35,6 +35,8 @@ import '../../preference/preference_constants.dart';
 import '../../preference/user_preferences.dart';
 import '../../server_ui/motion/motion_tokens.dart';
 import '../../server_ui/motion/motion_widgets.dart';
+import '../../server_ui/layout/media_bar_scrim.dart'; // server-ui
+import '../../server_ui/layout/media_bar_slots.dart'; // server-ui
 import '../../server_ui/server_ui_hooks.dart'; // server-ui
 import '../../server_ui/theme/server_ui_style.dart'; // server-ui
 import '../navigation/app_router.dart';
@@ -325,13 +327,14 @@ class _MediaBarState extends State<MediaBar>
   /// Desktop and web only, since the mask redraws with every frame of the
   /// backdrop's slow zoom.
   Widget _fadeBackdropBottom(Widget backdrop) {
-    if (!PlatformDetection.useDesktopUi) return backdrop;
+    if (!PlatformDetection.useDesktopUi && !serverUiHeroSized()) return backdrop; // server-ui: a sized banner fades on TV too
     return ShaderMask(
       blendMode: BlendMode.dstIn,
       shaderCallback: (bounds) {
-        final fade = widget.rowPeek > 0
+        final fade = serverUiHeroBottomFade(bounds.height, widget.rowPeek) ?? // server-ui
+            (widget.rowPeek > 0
             ? widget.rowPeek * 1.5
-            : bounds.height * 0.2;
+            : bounds.height * 0.2);
         return LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
@@ -1946,6 +1949,7 @@ class _MediaBarState extends State<MediaBar>
                       _BackdropLayer(items: items, currentIndex: _currentIndex),
                     ),
                   ),
+                  ?serverUiMediaBarScrim(), // server-ui: mediaBar.scrim
                   ..._buildVideoOverlays(),
                   if (items.length > 1 && !_isTrailerPlaying)
                     Positioned(
@@ -1965,7 +1969,7 @@ class _MediaBarState extends State<MediaBar>
                         ),
                       ),
                     ),
-                  if (currentItem != null && (!isMobile || isTablet))
+                  if (currentItem != null && (!isMobile || isTablet) && !serverUiHeroSized()) // server-ui: a sized banner stacks its logo on the info
                     Positioned(
                       top: g.logoTop,
                       left: logoLeftInset,
@@ -2028,10 +2032,18 @@ class _MediaBarState extends State<MediaBar>
                         child: motionSlideSwitcher(context,
                           alignment: AlignmentDirectional.bottomStart,
                           duration: const Duration(milliseconds: 300),
-                          child: Column(
+                          child: serverUiHeroStack( // server-ui: a sized banner's logo sits on its info card
                             key: ValueKey(
                               '${currentItem.itemId}_${_isTrailerPlaying ? 'compact' : 'full'}',
                             ),
+                            room: widget.height - widget.rowPeek - chrome.bottom - serverUiHeroTopClearance(context, TopToolbar.heightFor(context)),
+                            logoWidth: MediaBar.logoBoxWidth,
+                            logoMaxHeight: 120,
+                            logoInset: infoHorizontalInset,
+                            logo: !_isTrailerPlaying && (!isMobile || isTablet)
+                                ? _buildLogoWithShadow(currentItem.logoUrl, currentItem.title)
+                                : null,
+                            info: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             mainAxisSize: MainAxisSize.min,
                             children: [
@@ -2053,7 +2065,7 @@ class _MediaBarState extends State<MediaBar>
                               _SlideInfo(
                                 item: currentItem,
                                 // Desktop and TV carry it under the logo.
-                                showRelease: isMobile && !isTablet,
+                                showRelease: (isMobile && !isTablet) || serverUiHeroSized(), // server-ui
                                 ratings: _slideRatings(currentItem),
                                 compact: _isTrailerPlaying,
                                 overlayColor: overlayColor,
@@ -2063,6 +2075,7 @@ class _MediaBarState extends State<MediaBar>
                               ),
                             ],
                           ),
+                          ), // server-ui
                         ),
                       ),
                     ),
