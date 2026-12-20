@@ -132,10 +132,16 @@ export function signOut() {
 }
 
 async function loadLayout() {
-  try {
-    const r = await fetch('layout.json', { cache: 'no-cache' });
-    if (r.ok) app.layout = await r.json();
-  } catch {}
+  // Use the layout from last time right away and refresh it for next launch,
+  // so startup never waits on this round trip once the app has run before.
+  const fresh = fetch('layout.json', { cache: 'no-cache' }).then(async (r) => {
+    if (!r.ok) return null;
+    const text = await r.text();
+    try { localStorage.setItem('roxy.layout', text); } catch {}
+    return JSON.parse(text);
+  }).catch(() => null);
+  const saved = localStorage.getItem('roxy.layout');
+  try { app.layout = saved ? JSON.parse(saved) : (await fresh) ?? app.layout; } catch { app.layout = (await fresh) ?? app.layout; }
   const t = app.layout.theme ?? {};
   const s = document.documentElement.style;
   if (t.accent) s.setProperty('--accent', t.accent);

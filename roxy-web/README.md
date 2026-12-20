@@ -51,6 +51,53 @@ a key press. A file that plays as-is starts in 0.3-0.6 s on LAN (1.0-1.1 s
 remote) and seeks in 50-200 ms. A transcode starts in 1.7-2.3 s on LAN and
 4.1-4.5 s remote, and seeks take 1.3-1.9 s on LAN and 3.6-6.7 s remote.
 
+## Native app vs web, on screen (2026-12-20)
+
+`bench/screen-bench.cjs` runs Moonfin's **native** Linux release build and
+Roxy in a real Chromium window on the same X display, sends real X key
+presses, records the screen at 60 fps and measures pixels: launch to first
+paint, launch to visually complete, key to first changed frame (lag), frames
+with no change in the middle of a motion (dropped), the longest freeze, CPU
+per key press split by thread, and memory (PSS). Medians of 3 runs, 24 keys
+each. Full numbers: `bench/results/screen-summary.txt`.
+
+| | Native (Flutter) | Roxy web |
+|---|---|---|
+| First paint, cold / warm | **205 / 221 ms** | 231 / 292 ms |
+| Visually complete, cold / warm | 2.8 / 1.5 s | **0.72 / 0.78 s** |
+| Key lag p50 / p95 | 189-198 / 414-462 ms | **84-87 / 104-107 ms** |
+| Motion done after a key, p50 | 773 ms | **266 ms** |
+| Dropped frames per key | 21 | **0.1-0.3** |
+| Keys with a freeze over 50 ms | 56 of 60 | **0 of 72** |
+| CPU per key, all threads | 1.8 s | **0.23 s** |
+| App-logic thread per key | 118-121 ms (UI) | **42-44 ms** (renderer main) |
+| Memory (PSS) | 567-579 MB | **502-512 MB** |
+
+Caveat: the VM has no GPU, so both draw in software. That hurts Flutter far
+more (llvmpipe is most of native's CPU), so treat native's lag, drops and
+CPU as a worst case. The app-logic thread row is the fairest CPU-only
+comparison, and the web still does about a third of the work. Native wins
+first paint by 25-70 ms because the browser starts first; inside the app,
+the WebView start adds a similar cost. Next check: the same script on the
+Shield.
+
+Before and after the web fixes in this round (home painted from the last
+visit's snapshot, shuffled rows kept for the day, focus ring switched
+instead of animated, network-first page in the service worker): visually
+complete went from 1.07-1.11 s to 0.72-0.78 s, renderer main thread per key
+from 74-81 ms to 42-44 ms, CPU per key from 310-324 ms to 229-239 ms
+(`bench/results/screen-before.json`).
+
+## Player: the app plays, the web draws the controls
+
+`osd.html` is drawn in a transparent layer over the app's native player
+(bridge v2, `play` with `controlsUrl`). The app keeps decoding, picture,
+audio passthrough, tracks, subtitles, progress reports and next up; the page
+sends `player` commands and gets state four times a second, animating the
+progress bar on its own clock with transforms only. `bench/osd-bench.cjs`
+drives it against a stand-in bridge: key lag p50 24-40 ms, dropped frames
+0.6-1.2% and no main-thread blocking even at 6x CPU slowdown, 2.2 MB heap.
+
 ## Bottlenecks
 
 Moonfin web: the Flutter engine itself. The app download is about 14 MB of

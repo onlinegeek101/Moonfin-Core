@@ -9,5 +9,9 @@ export default defineConfig({
     modulePreload: { polyfill: false },
     cssCodeSplit: false,
     reportCompressedSize: true,
+    rollupOptions: {
+      // osd.html: player controls drawn over the app's native player.
+      input: { main: 'index.html', osd: 'osd.html' },
+    },
   },
 });

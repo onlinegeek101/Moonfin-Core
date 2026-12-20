@@ -53,9 +53,11 @@ body:not(.tv) .row .lane { transition: none; }
 
 /* Cards */
 .card { flex: 0 0 auto; position: relative; border: 0; padding: 0; background: none; text-align: left;
-  scroll-snap-align: start; outline: none; contain: layout paint style; }
+  scroll-snap-align: start; outline: none; contain: layout style; }
 .card .art { position: relative; height: var(--poster-h); aspect-ratio: 2 / 3; border-radius: var(--radius); overflow: hidden;
-  background: #1b1b22; transition: transform 160ms ease-out, box-shadow 160ms ease-out; transform: translateZ(0); }
+  background: #1b1b22; transition: transform 160ms ease-out; transform: translateZ(0); }
+/* Focus ring: switched, not animated, so the move itself is compositor-only
+   (no repaint per frame on a TV's weak GPU). */
 .card.landscape .art { aspect-ratio: 16 / 9; height: calc(var(--poster-h) * .62); }
 .card.square .art { aspect-ratio: 1; height: calc(var(--poster-h) * .62); }
 .card img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transition: opacity 180ms; }
@@ -66,7 +68,7 @@ body:not(.tv) .row .lane { transition: none; }
 .card .sub { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: inherit; }
 .card .bar { position: absolute; left: 8px; right: 8px; bottom: 8px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.25); }
 .card .bar i { display: block; height: 100%; border-radius: 2px; background: var(--accent); }
-.card.focused .art, .card:focus-visible .art { transform: scale(var(--focus-scale)); box-shadow: 0 0 0 3px var(--accent), 0 12px 30px rgba(0,0,0,.6); }
+.card.focused .art, .card:focus-visible .art { transform: scale(var(--focus-scale)); box-shadow: 0 0 0 3px var(--accent); }
 @media (hover: hover) and (pointer: fine) { body:not(.tv) .card:hover .art { transform: scale(1.04); } }
 
 /* Buttons */

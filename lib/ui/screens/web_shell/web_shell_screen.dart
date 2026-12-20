@@ -19,7 +19,10 @@ import '../../../util/webview_client_cert.dart';
 import '../../../util/webview_environment.dart';
 import '../../navigation/destinations.dart';
 import '../../navigation/playback_launcher.dart';
+import 'web_controls_overlay.dart';
+import 'web_player_controls.dart';
 import 'web_shell_bridge.dart';
+import 'web_shell_keys.dart';
 
 /// Whether web UI mode replaces the native Home on this device right now.
 class WebShellGate {
@@ -30,9 +33,12 @@ class WebShellGate {
   /// lock anyone out of the native UI.
   static bool declinedThisSession = false;
 
-  /// tvOS has no WebKit, and the web build is already a web UI.
+  /// tvOS has no WebKit, the web build is already a web UI, and the WebView
+  /// plugin has no Linux build.
   static bool get supported =>
-      !PlatformDetection.isWeb && !PlatformDetection.isAppleTV;
+      !PlatformDetection.isWeb &&
+      !PlatformDetection.isAppleTV &&
+      !PlatformDetection.isLinux;
 
   static bool get active {
     if (!supported || declinedThisSession) return false;
@@ -140,6 +146,9 @@ class _WebShellScreenState extends State<WebShellScreen> {
         return true;
       case WebShellSimple(action: WebShellAction.ready):
         return true;
+      case WebShellPlayerCommand():
+        // Only a controls page over the player sends these.
+        return false;
     }
   }
 
@@ -178,7 +187,11 @@ class _WebShellScreenState extends State<WebShellScreen> {
           mediaType == 'Audio';
       final manager = GetIt.instance<PlaybackManager>();
       _send(<String, Object?>{'type': 'playbackStarted', 'itemId': item.id});
-      await launchPlayerWhilePreparing(
+      final controlsUrl = isAudio || play.controlsUrl == null
+          ? null
+          : WebShellBridge.resolveUrl(play.controlsUrl!, _client.baseUrl);
+      WebPlayerControls.active.value = controlsUrl != null;
+      final launched = launchPlayerWhilePreparing(
         context,
         manager: manager,
         destination: isAudio
@@ -199,6 +212,8 @@ class _WebShellScreenState extends State<WebShellScreen> {
           return true;
         }),
       );
+      if (controlsUrl != null) unawaited(_showWebControls(controlsUrl));
+      await launched;
       _send(<String, Object?>{'type': 'playbackEnded', 'itemId': item.id});
     } catch (e) {
       log.log(
@@ -208,9 +223,24 @@ class _WebShellScreenState extends State<WebShellScreen> {
       );
       _send(<String, Object?>{'type': 'playbackEnded', 'error': '$e'});
     } finally {
+      WebPlayerControls.active.value = false;
       _playing = false;
       if (mounted) _focusNode.requestFocus();
     }
+  }
+
+  /// Puts the page's player controls over the native player once its route
+  /// is up. The native screen keeps its own controls hidden meanwhile.
+  Future<void> _showWebControls(Uri url) async {
+    // The player route is pushed in the same frame the launch starts.
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted || !WebPlayerControls.active.value) return;
+    unawaited(
+      Navigator.of(
+        context,
+        rootNavigator: true,
+      ).push(WebControlsRoute(url: url, platform: _platform)),
+    );
   }
 
   Future<void> _onBack() async {
@@ -232,28 +262,11 @@ class _WebShellScreenState extends State<WebShellScreen> {
     }
   }
 
-  static final Map<LogicalKeyboardKey, String> _forwardedKeys = {
-    LogicalKeyboardKey.arrowUp: 'ArrowUp',
-    LogicalKeyboardKey.arrowDown: 'ArrowDown',
-    LogicalKeyboardKey.arrowLeft: 'ArrowLeft',
-    LogicalKeyboardKey.arrowRight: 'ArrowRight',
-    LogicalKeyboardKey.select: 'Enter',
-    LogicalKeyboardKey.enter: 'Enter',
-    LogicalKeyboardKey.numpadEnter: 'Enter',
-    LogicalKeyboardKey.gameButtonA: 'Enter',
-    LogicalKeyboardKey.contextMenu: 'ContextMenu',
-    LogicalKeyboardKey.mediaPlayPause: 'MediaPlayPause',
-    LogicalKeyboardKey.mediaFastForward: 'MediaFastForward',
-    LogicalKeyboardKey.mediaRewind: 'MediaRewind',
-    LogicalKeyboardKey.channelUp: 'PageUp',
-    LogicalKeyboardKey.channelDown: 'PageDown',
-  };
-
   /// Remote keys that reach Flutter instead of the WebView go to the page as
   /// ordinary key events.
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
     if (event is KeyUpEvent) return KeyEventResult.ignored;
-    final key = _forwardedKeys[event.logicalKey];
+    final key = webShellForwardedKeys[event.logicalKey];
     final controller = _controller;
     if (key == null || controller == null) return KeyEventResult.ignored;
     unawaited(

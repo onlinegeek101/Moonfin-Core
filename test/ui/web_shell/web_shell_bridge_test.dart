@@ -91,6 +91,43 @@ void main() {
         expect((m! as WebShellSimple).action, action);
       }
     });
+
+    test('play can ask for the page to draw the controls', () {
+      final m =
+          WebShellBridge.parse({
+                'type': 'play',
+                'itemId': 'a',
+                'controlsUrl': ' /Roxy/osd.html ',
+              })!
+              as WebShellPlay;
+      expect(m.controlsUrl, '/Roxy/osd.html');
+      final plain =
+          WebShellBridge.parse({'type': 'play', 'itemId': 'a'})!
+              as WebShellPlay;
+      expect(plain.controlsUrl, isNull);
+    });
+
+    test('player commands', () {
+      final seek =
+          WebShellBridge.parse({
+                'type': 'player',
+                'cmd': 'seekBy',
+                'value': -10000,
+              })!
+              as WebShellPlayerCommand;
+      expect(seek.cmd, WebPlayerCommand.seekBy);
+      expect(seek.value, -10000);
+      final off =
+          WebShellBridge.parse({
+                'type': 'player',
+                'cmd': 'subtitle',
+                'value': '-1',
+              })!
+              as WebShellPlayerCommand;
+      expect(off.value, -1);
+      expect(WebShellBridge.parse({'type': 'player', 'cmd': 'rm -rf'}), isNull);
+      expect(WebShellBridge.parse({'type': 'player'}), isNull);
+    });
   });
 
   test('the host script only arms itself on the web UI or server origin', () {

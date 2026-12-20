@@ -11,7 +11,9 @@ import { fmtTime, h, toast } from '../ui';
 export function play(item: Item, startTicks?: number) {
   const start = startTicks ?? item.UserData?.PlaybackPositionTicks ?? 0;
   if (host) {
-    host.post({ type: 'play', itemIds: [item.Id], startPositionTicks: start });
+    // Bridge v2: the app plays, this site draws the controls over it.
+    const controlsUrl = host.version >= 2 ? new URL('osd.html', location.href).href : undefined;
+    host.post({ type: 'play', itemIds: [item.Id], startPositionTicks: start, controlsUrl });
     return;
   }
   push(playerView(item, start));

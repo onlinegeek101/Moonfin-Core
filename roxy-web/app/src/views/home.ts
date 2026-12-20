@@ -109,13 +109,15 @@ export function homeView(): View {
       fill(items) {
         data = items;
         if (!items.length) { row.remove(); return; }
+        if (!row.isConnected) track.appendChild(row);
         const frag = document.createDocumentFragment();
         items.forEach((it, i) => {
           const c = card(api, it, shape, app.posterH);
           c.onclick = () => { zone.index = i; open(it); };
           frag.appendChild(c);
         });
-        lane.appendChild(frag);
+        lane.replaceChildren(frag);
+        if ((zone.index ?? 0) >= items.length) zone.index = items.length - 1;
         count('cards', items.length);
         mark('home-first-row');
         if (!heroItem && items[0]) showHero(items[0]);
@@ -144,6 +146,20 @@ export function homeView(): View {
     else push(detailView(item));
   }
 
+  const SNAP = `roxy.home.${api.s.userId}`;
+  let snap: { rows: Record<string, Item[]>; day?: string } = { rows: {} };
+  try { snap = JSON.parse(localStorage.getItem(SNAP) ?? '') ?? snap; } catch {}
+  snap.rows ??= {};
+  const today = new Date().toDateString();
+  const sameDay = snap.day === today;
+  snap.day = today;
+  let snapTimer = 0;
+  const saveSnap = () => {
+    clearTimeout(snapTimer);
+    snapTimer = window.setTimeout(() => { try { localStorage.setItem(SNAP, JSON.stringify(snap)); } catch {} }, 1500);
+  };
+  const ids = (a: Item[]) => a.map((x) => x.Id + (x.UserData?.PlayedPercentage ?? '')).join(',');
+
   async function load() {
     mark('home-load');
     const viewsP = api.views();
@@ -168,7 +184,20 @@ export function homeView(): View {
       }
       const slot = rowSlots.length;
       rowSlots.push({ done: false, zone: r.zone });
-      p.then(r.fill, () => r.fill([])).finally(() => { rowSlots[slot].done = true; settleFocus(); });
+      // Paint what this row showed last time right away, then swap in the
+      // fresh answer only if it differs (like a native app's local cache).
+      const key = `${cfg.type}|${cfg.title ?? ''}|${cfg.library ?? ''}`;
+      const stale = snap.rows[key];
+      if (stale?.length) { r.fill(stale); rowSlots[slot].done = true; settleFocus(); count('snapshotRows'); }
+      // A shuffled row keeps one order for the day: a new shuffle on every
+      // launch would repaint the row and throw away the cached artwork.
+      const random = /Random/.test(String(cfg.params?.SortBy ?? ''));
+      if (random && stale?.length && sameDay) { p = Promise.resolve(stale); }
+      p.then((items) => {
+        if (!stale || ids(stale) !== ids(items)) r.fill(items);
+        snap.rows[key] = items;
+        saveSnap();
+      }, () => { if (!stale) r.fill([]); }).finally(() => { rowSlots[slot].done = true; settleFocus(); });
     }
     if (host) addNav('Settings', () => host!.post({ type: 'openSettings' }));
     else addNav('Sign out', () => import('../main').then((m) => m.signOut()));

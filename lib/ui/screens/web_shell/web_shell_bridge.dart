@@ -26,7 +26,15 @@ import 'dart:convert';
 ///  - `{type: 'play', itemIds: [...], startIndex?, startPositionTicks?,
 ///    mediaSourceId?, audioStreamIndex?, subtitleStreamIndex?}` plays in the
 ///    app's native player. The page gets a `playbackEnded` event when the
-///    player closes.
+///    player closes. Add `controlsUrl: '/path/osd.html'` to draw the
+///    player's controls yourself: the app opens that page in a transparent
+///    layer over the native picture and keeps doing everything else (decode,
+///    audio, tracks, subtitles, progress reports, next up).
+///  - `{type: 'player', cmd, value?}` from a controls page: `pause`,
+///    `resume`, `toggle`, `seek` (value: ms), `seekBy` (value: ms, may be
+///    negative), `audio` (value: stream index), `subtitle` (value: stream
+///    index, -1 for off), `next`, `previous`, `stop`, `nativeControls`
+///    (hand the controls back to the app).
 ///  - `{type: 'nativeUi'}` leaves web UI mode for this session.
 ///  - `{type: 'openSettings'}` opens the app's settings.
 ///  - `{type: 'exit'}` closes the app (Android) or leaves web UI mode.
@@ -37,13 +45,17 @@ import 'dart:convert';
 ///  - `playbackStarted` `{itemId}`
 ///  - `playbackEnded` `{itemId}`: re-read progress from the server.
 ///  - `resumed`: the app came back to the foreground.
+///  - `player` `{itemId, positionMs, durationMs, bufferedMs, playing,
+///    buffering, audioStreamIndex, subtitleStreamIndex}` to a controls page,
+///    on every change and about four times a second while playing. Animate
+///    between updates on the page; the bridge isn't a frame clock.
 ///  - `key` `{key}`: a remote key Flutter caught before the WebView did. The
 ///    host also dispatches a matching `keydown` on the page, so pages that
 ///    listen for ordinary key events need nothing extra.
 class WebShellBridge {
   const WebShellBridge._();
 
-  static const int version = 1;
+  static const int version = 2;
 
   /// The handler name the page's `roxyHost.post` calls into.
   static const String handlerName = 'roxyHost';
@@ -181,7 +193,16 @@ class WebShellBridge {
               : null,
           audioStreamIndex: _int(value['audioStreamIndex']),
           subtitleStreamIndex: _int(value['subtitleStreamIndex']),
+          controlsUrl:
+              value['controlsUrl'] is String &&
+                  (value['controlsUrl'] as String).trim().isNotEmpty
+              ? (value['controlsUrl'] as String).trim()
+              : null,
         );
+      case 'player':
+        final cmd = WebPlayerCommand.values.asNameMap()[value['cmd']];
+        if (cmd == null) return null;
+        return WebShellPlayerCommand(cmd, _int(value['value']));
       case 'nativeUi':
         return const WebShellSimple(WebShellAction.nativeUi);
       case 'openSettings':
@@ -222,6 +243,7 @@ class WebShellPlay extends WebShellMessage {
     this.mediaSourceId,
     this.audioStreamIndex,
     this.subtitleStreamIndex,
+    this.controlsUrl,
   });
 
   final List<String> itemIds;
@@ -231,7 +253,30 @@ class WebShellPlay extends WebShellMessage {
   final int? audioStreamIndex;
   final int? subtitleStreamIndex;
 
+  /// Where the page's own player controls live, or null for the app's.
+  final String? controlsUrl;
+
   Duration get startPosition => startPositionTicks == null
       ? Duration.zero
       : Duration(microseconds: startPositionTicks! ~/ 10);
+}
+
+enum WebPlayerCommand {
+  pause,
+  resume,
+  toggle,
+  seek,
+  seekBy,
+  audio,
+  subtitle,
+  next,
+  previous,
+  stop,
+  nativeControls,
+}
+
+class WebShellPlayerCommand extends WebShellMessage {
+  const WebShellPlayerCommand(this.cmd, [this.value]);
+  final WebPlayerCommand cmd;
+  final int? value;
 }
