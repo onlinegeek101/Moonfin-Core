@@ -60,6 +60,7 @@ import '../../util/focus/input_mode_tracker.dart';
 import '../navigation/app_router.dart';
 import 'adaptive/sf_symbol.dart';
 import 'user_avatar_image.dart';
+import '../../server_ui/server_ui_controller.dart'; // server-ui
 import '../../server_ui/server_ui_top_bar.dart'; // server-ui
 
 const _kToolbarHeightTV = 95.0;
@@ -205,6 +206,7 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
     _loadUserImage();
     _userSub = _userRepo.currentUserStream.listen((_) => _loadUserImage());
     _prefs.addListener(_onPrefsChanged);
+    ServerUiController.instance.addListener(_onServerUiChanged); // server-ui
     _viewsRepo.addListener(_onUserViewsChanged);
     GetIt.instance<PluginSyncService>().addListener(_onPrefsChanged);
     if (GetIt.instance.isRegistered<AchievementsService>()) {
@@ -294,6 +296,7 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
       );
     } catch (_) {}
     _prefs.removeListener(_onPrefsChanged);
+    ServerUiController.instance.removeListener(_onServerUiChanged); // server-ui
     _currentTime.dispose();
     _playSub?.cancel();
     _queueSub?.cancel();
@@ -1766,6 +1769,8 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
       ),
     );
   }
+
+  void _onServerUiChanged() => mounted ? setState(() {}) : null; // server-ui
 
   // server-ui: lends the manifest top bar this toolbar's layout and actions.
   ServerUiTopBarHost _serverUiHost(bool expanded, Color? Function() color) =>
