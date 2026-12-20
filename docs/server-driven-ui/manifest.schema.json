@@ -565,6 +565,10 @@
         "arrows": { "description": "mediaBar: false hides the previous / next arrows (the remote pages the banner).", "type": "boolean" },
         "dots": { "description": "mediaBar: 'plain' draws small dots straight on the art, no pill.", "enum": ["plain"] },
         "textAfterArt": { "description": "mediaBar: true holds a slide's text until its art has decoded (at most 1.5 s), then fades it in.", "type": "boolean" },
+        "placement": { "description": "topBar: where the navigation sits, 'top', 'bottom' or 'left', as one value or per form factor ({\"mobile\": \"bottom\"}; keys tv, mobile, desktop). A bottom bar shows on phones only; a device the value doesn't name keeps the user's navbar setting.", "oneOf": [{ "enum": ["top", "bottom", "left"] }, { "type": "object", "additionalProperties": { "enum": ["top", "bottom", "left"] } }] },
+        "maxTabs": { "description": "topBar: manifest entries the phone's bottom bar holds before the You cell, 1-6. Absent: 4.", "type": "integer", "minimum": 1, "maximum": 6 },
+        "fadeEdges": { "description": "topBar.bar: true fades the bar's ends while it scrolls further that way.", "type": "boolean" },
+        "ratings": { "description": "mediaBar: {inline: true} puts each rating on one line, its source's name after the score.", "type": "object", "properties": { "inline": { "type": "boolean" } } },
         "fadeInMs": { "description": "card: how long artwork fades in when it arrives, 0-600. Absent: at once.", "type": "number", "minimum": 0, "maximum": 600 },
         "labelVisibility": { "enum": ["auto", "always", "focused", "never"] },
         "typography": { "description": "A typography token path ('typography.rowTitle') or an inline text token.", "oneOf": [{ "type": "string" }, { "$ref": "#/$defs/textToken" }] },
@@ -720,7 +724,7 @@
             },
             "radius": { "description": "card, button, pill, and custom names. 0-999.", "type": "object", "additionalProperties": { "type": "number", "minimum": 0, "maximum": 999 } },
             "spacing": { "description": "Scale steps; defaults xs 4, sm 8, md 16, lg 24, xl 40.", "type": "object", "additionalProperties": { "type": "number", "minimum": 0, "maximum": 400 } },
-            "typography": { "description": "title, rowTitle (capped at 24), body, caption; scale multiplies every text in the app (0.8-1.6, on top of the user's text size).", "type": "object", "properties": { "scale": { "type": "number", "minimum": 0.8, "maximum": 1.6 } }, "additionalProperties": { "$ref": "#/$defs/textToken" } },
+            "typography": { "description": "title, rowTitle (capped at 24), body, caption; scale multiplies every text in the app (0.8-1.6, on top of the user's text size), one number or per form factor ({\"tv\": 1.15}).", "type": "object", "properties": { "scale": { "oneOf": [{ "type": "number", "minimum": 0.8, "maximum": 1.6 }, { "type": "object", "additionalProperties": { "type": "number", "minimum": 0.8, "maximum": 1.6 } }] } }, "additionalProperties": { "$ref": "#/$defs/textToken" } },
             "focus": {
               "type": "object",
               "properties": {

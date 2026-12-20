@@ -21,6 +21,7 @@ import 'home_section_config.dart';
 import 'media_bar_style.dart';
 import 'preference_constants.dart';
 import 'seerr_row_config.dart';
+import '../server_ui/layout/nav_placement.dart' show serverUiNavbarPosition; // server-ui
 
 class UserPreferences extends ChangeNotifier {
   static const _lastServerIdPreferenceKey = 'pref_last_server_id';
@@ -1066,6 +1067,10 @@ class UserPreferences extends ChangeNotifier {
   }
 
   T get<T>(Preference<T> pref) {
+    // server-ui: the manifest's navbar placement stands in for the setting.
+    if (pref.key == 'pref_navbar_position') {
+      if (serverUiNavbarPosition() case final placed?) return placed as T;
+    }
     if (_isScopedPreference(pref)) {
       final scoped = _scopedPreference(pref);
       if (scoped != null &&

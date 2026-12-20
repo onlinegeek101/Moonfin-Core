@@ -19,6 +19,7 @@ import 'package:moonfin/server_ui/theme/server_ui_focus.dart';
 import 'package:moonfin/server_ui/theme/server_ui_style.dart';
 import 'package:moonfin/server_ui/theme/server_ui_theme.dart';
 import 'package:moonfin/server_ui/theme/server_ui_tokens.dart';
+import 'package:moonfin/util/platform_detection.dart';
 import 'package:moonfin_design/moonfin_design.dart';
 
 Map<String, Object?> _appleTvTheme() =>
@@ -54,6 +55,11 @@ void main() {
   });
 
   test('the Apple TV example turns them on', () {
+    // Its type scale is for TV ({"tv": 1.15}).
+    PlatformDetection.setInterfaceLayout(InterfaceLayout.tv);
+    addTearDown(
+      () => PlatformDetection.setInterfaceLayout(InterfaceLayout.automatic),
+    );
     serverUiApplyTheme(_appleTvTheme());
     expect(serverUiTypeScale(), 1.15);
     expect(serverUiMediaBarArrows(), isFalse);

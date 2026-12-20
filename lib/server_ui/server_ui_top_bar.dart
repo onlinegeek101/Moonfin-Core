@@ -164,20 +164,66 @@ List<Widget>? serverUiTopBarButtons(
         ServerUiStyleScope(
           component: 'topBar',
           style: b.item.style,
-          child: ExpandableIconButton(
-            key: ValueKey('server_ui_${b.id}'),
-            forceExpanded: forceExpanded,
-            icon: b.icon,
-            label: b.label,
-            baseColor: nextColor(),
+          child: _RevealWhenSelected(
             selected: b.selected,
-            focusNode: b.isStart ? homeFocus : null,
-            onPressed: b.onPressed,
+            child: ExpandableIconButton(
+              key: ValueKey('server_ui_${b.id}'),
+              forceExpanded: forceExpanded,
+              icon: b.icon,
+              label: b.label,
+              baseColor: nextColor(),
+              selected: b.selected,
+              focusNode: b.isStart ? homeFocus : null,
+              onPressed: b.onPressed,
+            ),
           ),
         ),
       ),
     ],
   ];
+}
+
+/// Scrolls the selected entry into view in a bar wider than the screen, so
+/// the page you are on is never one of the tabs past the edge.
+class _RevealWhenSelected extends StatefulWidget {
+  const _RevealWhenSelected({required this.selected, required this.child});
+
+  final bool selected;
+  final Widget child;
+
+  @override
+  State<_RevealWhenSelected> createState() => _RevealWhenSelectedState();
+}
+
+class _RevealWhenSelectedState extends State<_RevealWhenSelected> {
+  @override
+  void initState() {
+    super.initState();
+    if (widget.selected) _reveal(Duration.zero);
+  }
+
+  @override
+  void didUpdateWidget(_RevealWhenSelected old) {
+    super.didUpdateWidget(old);
+    if (widget.selected && !old.selected) {
+      _reveal(const Duration(milliseconds: 250));
+    }
+  }
+
+  void _reveal(Duration duration) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || Scrollable.maybeOf(context) == null) return;
+      Scrollable.ensureVisible(
+        context,
+        alignment: 0.5,
+        duration: duration,
+        curve: Curves.easeOutCubic,
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 /// Sidebar entries: the manifest's, minus Settings, which every sidebar

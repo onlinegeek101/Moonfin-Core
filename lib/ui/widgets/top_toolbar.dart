@@ -64,6 +64,7 @@ import 'adaptive/sf_symbol.dart';
 import 'user_avatar_image.dart';
 import '../../server_ui/server_ui_controller.dart'; // server-ui
 import '../../server_ui/layout/top_bar_room.dart'; // server-ui
+import '../../server_ui/layout/edge_fade.dart'; // server-ui
 import '../../server_ui/server_ui_top_bar.dart'; // server-ui
 import '../../server_ui/theme/server_ui_top_bar_style.dart'; // server-ui
 
@@ -1479,7 +1480,7 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
           : AlignmentDirectional.centerStart), // server-ui
       child: _wrapPill(
         edgeGlow: edgeGlow,
-        child: SingleChildScrollView(
+        child: _serverUiFade(SingleChildScrollView( // server-ui: topBar.bar.fadeEdges
           scrollDirection: Axis.horizontal,
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -1775,7 +1776,7 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
                 ),
             ],
           ),
-        ),
+        )), // server-ui
       ),
     );
   }
@@ -2013,6 +2014,10 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
       },
     );
   }
+
+  // server-ui: a bar wider than the screen fades at the end it scrolls to.
+  Widget _serverUiFade(Widget bar) =>
+      serverUiTopBarFadesEdges() ? ServerUiEdgeFade(child: bar) : bar;
 
   TextStyle _clockStyle() => // server-ui
       const TextStyle(fontSize: 22, fontWeight: FontWeight.w500);

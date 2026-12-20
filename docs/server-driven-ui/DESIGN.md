@@ -773,6 +773,22 @@ and fades at the end when even that is short; no relayout.
 | `mediaBar.textAfterArt` | A slide's text waits (at most 1.5 s) for its art, then fades in. |
 | `card.fadeInMs` | Card artwork fades in when it arrives. |
 
+**Phone audit P1s (pass 5).** Also plain values, also stock when absent;
+the findings are in the phone audit (`phone-shots/AUDIT.md`).
+
+| Value | What it does |
+|---|---|
+| `topBar.placement` | Where the navigation sits: `"top"`, `"bottom"`, `"left"`, or per form factor (`{"mobile": "bottom"}`). It stands in for the user's navbar setting while it applies (the setting is kept). A bottom bar is a phone's: the manifest's entries as icon + label cells, the selected one filled, the profile as the last "You" cell. |
+| `topBar.maxTabs` | Entries the bottom bar holds (1-6, stock 4). |
+| `topBar.bar.background` | Also the bottom bar's fill, laid on the page background. |
+| `topBar.bar.fadeEdges` | The top pill fades at an end it can still scroll to. Any manifest's top bar also scrolls the selected entry to the middle, so the page you're on is never past the edge. |
+| `topBar.item.normal` / `.selected` | Unchanged values; the Apple TV example now dims the others (`#99FFFFFF`) and fills the selected one (`#2EFFFFFF`). |
+| `mediaBar.ratings.inline` | Banner ratings on one line, the source after the score. |
+| `typography.scale` | May be per form factor (`{"tv": 1.15}`); phones keep Dynamic Type. |
+
+Not a value: on a phone, a theme's banner info card with little padding of
+its own is lifted until its text ends 8 dp above the slide dots.
+
 Not values, but on with any manifest: an unreachable server (no connection,
 a timeout, 404/502/503/504) shows "Can't reach your server" with Try Again
 and Back on the details page, and Back leaves the page rather than the

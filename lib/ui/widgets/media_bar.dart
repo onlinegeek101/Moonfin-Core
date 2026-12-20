@@ -2982,6 +2982,7 @@ class _MediaBarState extends State<MediaBar>
         ratings: widget.viewModel.ratingsFor(item.itemId),
         prefs: widget.prefs,
         showBadges: showBadges,
+        inlineChips: serverUiMediaBarInlineRatings(), // server-ui: mediaBar.ratings.inline
       );
 
   /// The button the remote is on, ringed only while keys drive focus.
@@ -3904,7 +3905,7 @@ class _SlideInfoCard extends StatelessWidget {
       padding: EdgeInsets.only(
         left: leftInset,
         right: rightInset,
-        bottom: isMobile ? 24 : 36,
+        bottom: isMobile ? serverUiInfoCardClearsDots(sui.padding, 24) : 36, // server-ui: a card with no padding of its own still clears the phone's slide dots
       ),
       child: compact
           ? infoCard

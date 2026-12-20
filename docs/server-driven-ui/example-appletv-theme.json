@@ -1,5 +1,5 @@
 {
-  "$comment": "An Apple TV (tvOS) look as a manifest theme block: copy `theme` into a manifest. Lengths are on the TV design canvas, 1150 wide (multiply by 1.67 for pixels on a 1080p panel). Home videos (Jellyfin Video items) get wide frame cards with their title and date always shown (card.rules), a banner of their own frames with tags as metadata, and a full-bleed details page; the matching page and detailContent pieces are in example-manifest.json (pages.home-videos, detailContent[0]). Focus is one look everywhere: a focused button (detail, sheet, dialog, Watch Party lobby) is a white capsule with dark ink, lifted 1.05 with a soft shadow and no outline; a focused card lifts 1.08 with a soft shadow and a faint sheen, and dips briefly on OK (focus.lift.press). typography.scale 1.15 keeps every text at 22 px or more on a 1080p panel.",
+  "$comment": "An Apple TV (tvOS) look as a manifest theme block: copy `theme` into a manifest. Lengths are on the TV design canvas, 1150 wide (multiply by 1.67 for pixels on a 1080p panel). Home videos (Jellyfin Video items) get wide frame cards with their title and date always shown (card.rules), a banner of their own frames with tags as metadata, and a full-bleed details page; the matching page and detailContent pieces are in example-manifest.json (pages.home-videos, detailContent[0]). Focus is one look everywhere: a focused button (detail, sheet, dialog, Watch Party lobby) is a white capsule with dark ink, lifted 1.05 with a soft shadow and no outline; a focused card lifts 1.08 with a soft shadow and a faint sheen, and dips briefly on OK (focus.lift.press). typography.scale 1.15 keeps every text at 22 px or more on a 1080p panel. On a phone (pass 5): the navigation is a bottom tab bar (topBar.placement {\"mobile\": \"bottom\"}, five tabs), the selected tab has a fill and the others are dimmed, the bar fades its ends when it scrolls, the type scale is for TV only, and banner ratings sit on one line (mediaBar.ratings.inline).",
   "theme": {
     "tokens": {
       "colors": {
@@ -47,7 +47,9 @@
           "size": 12,
           "weight": 500
         },
-        "scale": 1.15
+        "scale": {
+          "tv": 1.15
+        }
       },
       "focus": {
         "ring": "none",
@@ -187,7 +189,10 @@
         },
         "arrows": false,
         "dots": "plain",
-        "textAfterArt": true
+        "textAfterArt": true,
+        "ratings": {
+          "inline": true
+        }
       },
       "mediaBar.infoCard": {
         "background": "transparent",
@@ -207,7 +212,8 @@
             4,
             6
           ],
-          "alignment": "center"
+          "alignment": "center",
+          "fadeEdges": true
         },
         "item": {
           "showIcon": false,
@@ -221,9 +227,10 @@
           "fontWeight": 600,
           "normal": {
             "background": "transparent",
-            "foreground": "#E0FFFFFF"
+            "foreground": "#99FFFFFF"
           },
           "selected": {
+            "background": "#2EFFFFFF",
             "foreground": "#FFFFFFFF"
           },
           "focused": {
@@ -232,7 +239,11 @@
             "scale": 1.04,
             "elevation": 4
           }
-        }
+        },
+        "placement": {
+          "mobile": "bottom"
+        },
+        "maxTabs": 5
       },
       "detail": {
         "style": "frost",

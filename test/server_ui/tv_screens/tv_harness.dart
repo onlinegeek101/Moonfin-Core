@@ -51,6 +51,7 @@ import 'package:moonfin/server_ui/theme/server_ui_style.dart';
 import 'package:moonfin/server_ui/theme/server_ui_theme.dart';
 import 'package:moonfin/ui/navigation/app_router.dart';
 import 'package:moonfin/ui/screens/home/home_screen.dart';
+import 'package:moonfin/ui/widgets/navigation_layout.dart';
 import 'package:moonfin/ui/theme/app_theme.dart';
 import 'package:moonfin/util/platform_detection.dart';
 import 'package:moonfin/util/tv_ui_scale.dart';
@@ -67,14 +68,45 @@ const sampleLibrary = 'web/preview/library.json';
 /// app reads the canvas size. (test/support's tvAppBuilder nests them the
 /// other way round, which hands screens the panel's size.)
 Widget _tvAppBuilder(BuildContext context, Widget? child) => MediaQuery(
-  data: MediaQuery.of(context)
-      .copyWith(
-        textScaler: TextScaler.linear(
-          ThemeRegistry.active.textScale * serverUiTypeScale(),
-        ),
-      ),
-  child: TvUiScale(child: child ?? const SizedBox.shrink()),
+  data: MediaQuery.of(context).copyWith(
+    textScaler: TextScaler.linear(
+      ThemeRegistry.active.textScale * serverUiTypeScale(),
+    ),
+  ),
+  child: PlatformDetection.isTV
+      ? TvUiScale(child: child ?? const SizedBox.shrink())
+      : child ?? const SizedBox.shrink(),
 );
+
+/// A phone screen: its logical size, density and system insets.
+class PhoneProfile {
+  const PhoneProfile(this.name, this.size, this.dpr, this.padding);
+
+  final String name;
+
+  /// Logical pixels.
+  final Size size;
+  final double dpr;
+
+  /// Status bar and gesture bar, in logical pixels.
+  final EdgeInsets padding;
+
+  /// A moto g power (2025): 1080x2388 at 420 dpi, gesture navigation.
+  static const motoGPower = PhoneProfile(
+    'moto-412x915',
+    Size(1080 / 2.625, 2388 / 2.625),
+    2.625,
+    EdgeInsets.only(top: 32, bottom: 24),
+  );
+
+  /// The common small Android phone.
+  static const small = PhoneProfile(
+    'small-360x800',
+    Size(360, 800),
+    3,
+    EdgeInsets.only(top: 28, bottom: 24),
+  );
+}
 
 /// Where screenshots go, or null to write none.
 String? get shotsDir {
@@ -701,25 +733,40 @@ Future<TvApp> startTvApp(
   Duration endpointDelay = Duration.zero,
   bool waitForHome = true,
   double dpr = 1,
+  PhoneProfile? phone,
+  Map<String, Object> prefs = const {},
 }) async {
-  SharedPreferences.setMockInitialValues({});
+  SharedPreferences.setMockInitialValues({...prefs});
+  if (phone != null) dpr = phone.dpr;
   tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
     const MethodChannel('com.bbflight.background_downloader'),
     (_) async => null,
   );
   PreviewMode.activate({
     'themePreview': '1',
-    'profile': 'tv',
+    'profile': phone == null ? 'tv' : 'mobile',
     'source': 'sample',
   });
-  PlatformDetection.setInterfaceLayout(InterfaceLayout.tv);
+  PlatformDetection.setInterfaceLayout(
+    phone == null ? InterfaceLayout.tv : InterfaceLayout.phone,
+  );
   // Tests draw shadows as hard shapes by default; screenshots need the real
   // blur.
   debugDisableShadows = false;
   addTearDown(() => debugDisableShadows = true);
-  tester.view.physicalSize = const Size(1920, 1080);
+  tester.view.physicalSize = phone == null
+      ? const Size(1920, 1080)
+      : phone.size * phone.dpr;
   // dpr 2 is a 1080p Android TV at density 320: 960x540 logical.
   tester.view.devicePixelRatio = dpr;
+  if (phone != null) {
+    final insets = FakeViewPadding(
+      top: phone.padding.top * dpr,
+      bottom: phone.padding.bottom * dpr,
+    );
+    tester.view.padding = insets;
+    tester.view.viewPadding = insets;
+  }
   addTearDown(() {
     tester.view.reset();
     PreviewMode.reset();
@@ -727,6 +774,11 @@ Future<TvApp> startTvApp(
   });
   await tester.runAsync(loadAppFonts);
   await tester.runAsync(_registerApp);
+  // A static the layout reads once; each test sets its own position.
+  NavigationLayout.positionNotifier.value =
+      NavigationLayout.sanitizeNavbarPosition(
+        GetIt.instance<UserPreferences>().get(UserPreferences.navbarPosition),
+      );
   // The sample server has no stream URLs to prefetch.
   await tester.runAsync(
     () => GetIt.instance<UserPreferences>().set(

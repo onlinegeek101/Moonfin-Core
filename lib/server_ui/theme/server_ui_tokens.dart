@@ -20,6 +20,7 @@ import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter/painting.dart';
 import 'package:moonfin_design/moonfin_design.dart' show tryParseThemeColor;
 
+import '../../util/platform_detection.dart';
 import 'server_ui_focus.dart';
 
 /// A font size and weight for one step of the type scale.
@@ -216,7 +217,16 @@ class ServerUiTokens {
       for (final e in typographyRaw.entries)
         if (e.key != 'scale') e.key: ?ServerUiTextToken.parse(e.value),
     };
-    final typeScale = _number(typographyRaw['scale'], 0.8, 1.6) ?? 1;
+    // One number, or one per form factor ({"tv": 1.15}); a device it doesn't
+    // name keeps 1.
+    final scaleRaw = typographyRaw['scale'];
+    final typeScale =
+        _number(
+          scaleRaw is Map ? scaleRaw[PlatformDetection.formFactor] : scaleRaw,
+          0.8,
+          1.6,
+        ) ??
+        1;
 
     final focus = pick(const ['focus']) as Map?;
     final ringRaw = focus?['ringColor'];

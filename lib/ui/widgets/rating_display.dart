@@ -123,6 +123,7 @@ class RatingsRow extends StatelessWidget {
     required UserPreferences prefs,
     bool? showLabels,
     bool? showBadges,
+    bool inlineChips = false, // server-ui: mediaBar.ratings.inline
   }) {
     final community = _inScale(item.communityRating, 10);
     final critic = _inScale(item.criticRating?.toDouble(), 100);
@@ -139,6 +140,7 @@ class RatingsRow extends StatelessWidget {
           showLabels ?? prefs.get(UserPreferences.mediaBarShowRatingLabels),
       showBadges:
           showBadges ?? prefs.get(UserPreferences.mediaBarShowRatingBadges),
+      inlineChips: inlineChips, // server-ui
     );
   }
 
