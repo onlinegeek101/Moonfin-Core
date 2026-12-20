@@ -206,6 +206,21 @@ def tv_banner(w=320, h=180):
     return img.resize((w, h), Image.LANCZOS).convert("RGB")
 
 
+def wordmark(w=1179, h=266):
+    """In-app wordmark (sign-in, startup, about, screensaver): the ROXY
+    marquee on a transparent canvas, same size as upstream logo_and_text.png."""
+    W, H = w * SS, h * SS
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    m = 0.04 * H
+    sw = min(W - 2 * m, (H - 2 * m) * 2.6)
+    x0 = (W - sw) / 2
+    box = [x0, m, x0 + sw, H - m]
+    draw_sign(img, box, radius=0.16 * H, border=0.035 * H,
+              bulb_r=0.026 * H, bulb_count=40, word="ROXY",
+              letter_h=0.40 * H, gap=0.07 * H)
+    return img.resize((w, h), Image.LANCZOS)
+
+
 def monochrome(px):
     """Themed-icon layer: sign silhouette with the letter knocked out."""
     fg = icon_foreground(px)
@@ -231,7 +246,9 @@ def write_android():
                                       "ic_launcher_monochrome.png"), optimize=True)
     tv_banner().save(os.path.join(RES, "drawable-nodpi", "moonfin_tv_banner.png"),
                      optimize=True)
-    print("wrote Android launcher icons and TV banner under", RES)
+    wordmark().save(os.path.join(ROOT, "assets", "images", "logo_and_text.png"),
+                    optimize=True)
+    print("wrote Android launcher icons, TV banner and in-app wordmark under", ROOT)
 
 
 def write_previews(out):
@@ -255,6 +272,7 @@ def write_previews(out):
     tv_banner().resize((1280, 720), Image.NEAREST).save(
         os.path.join(out, "tv-banner-preview.png"))
     icon_legacy(512).save(os.path.join(out, "icon-legacy-preview.png"))
+    wordmark().save(os.path.join(out, "wordmark-preview.png"))
     print("wrote previews to", out)
 
 
