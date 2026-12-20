@@ -31,7 +31,11 @@ const adb = (...a) => execFileSync('adb', [...(SERIAL ? ['-s', SERIAL] : []), ..
 const sh = (script) => adb('shell', script);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const PKG = opt('--pkg', '') || sh('pm list packages | grep -i moonfin | head -1').trim().replace('package:', '');
+// Prefer the Roxy-lite test build when it sits next to stock Moonfin.
+const PKG = opt('--pkg', '') || (() => {
+  const all = sh('pm list packages | grep -i moonfin').trim().split('\n').map((l) => l.replace('package:', '').trim()).filter(Boolean);
+  return all.find((p) => /roxylite/.test(p)) ?? all[0] ?? '';
+})();
 if (!PKG) throw new Error('No Moonfin package on the device; pass --pkg');
 const ACTIVITY = sh(`cmd package resolve-activity --brief -c android.intent.category.LEANBACK_LAUNCHER ${PKG} | tail -1`).trim();
 
