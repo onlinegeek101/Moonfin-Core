@@ -20,7 +20,7 @@ export interface View {
 }
 
 export interface Layout {
-  theme?: { accent?: string; background?: string; cardRadius?: number; posterHeight?: number; focusScale?: number };
+  theme?: { accent?: string; background?: string; cardRadius?: number; posterHeight?: number; focusScale?: number; focusRing?: number };
   hero?: { source: string; library?: string; count?: number };
   rows: { type: string; title?: string; library?: string; shape?: string; params?: Record<string, string> }[];
 }
@@ -126,6 +126,24 @@ export function signedIn(s: Session) {
   push(homeView(), true);
 }
 
+/** Server unreachable: one clear full-screen message with Try again, instead
+ * of half-empty rows (audit row 28). Back still leaves the app. */
+export function offline() {
+  if (document.querySelector('.offline')) return;
+  const el = document.createElement('div');
+  el.className = 'offline';
+  el.innerHTML = `<h1>Can't reach your server</h1><p>Check that it's on, then try again.</p>`;
+  const btn = document.createElement('button');
+  btn.className = 'btn primary focused';
+  btn.textContent = 'Try again';
+  btn.onclick = () => location.reload();
+  el.appendChild(btn);
+  document.body.appendChild(el);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopImmediatePropagation(); location.reload(); }
+  }, { capture: true });
+}
+
 export function signOut() {
   localStorage.removeItem('roxy.session');
   location.reload();
@@ -148,6 +166,7 @@ async function loadLayout() {
   if (t.background) s.setProperty('--bg', t.background);
   if (t.cardRadius != null) s.setProperty('--radius', `${t.cardRadius}px`);
   if (t.focusScale) s.setProperty('--focus-scale', String(t.focusScale));
+  if (t.focusRing != null) s.setProperty('--ring', `${t.focusRing}px`);
   const small = matchMedia('(max-width: 900px)').matches;
   app.posterH = small ? 190 : t.posterHeight ?? 300;
   s.setProperty('--poster-h', `${app.posterH}px`);

@@ -8,6 +8,8 @@
   --focus-scale: 1.08;
   --pad: 64px;
   --gap: 18px;
+  /* Focus ring width; 0 = lift only (the Apple TV way). Themes can set it. */
+  --ring: 0px;
   color-scheme: dark;
 }
 @media (max-width: 900px) {
@@ -42,8 +44,8 @@ body.tv .scroller { overflow: hidden; }
 @media (max-width: 900px) { .hero { height: 42vh; } .hero h1 { font-size: 28px; } .hero .meta { max-width: 90%; bottom: 20px; } }
 
 /* Rows */
-.row { margin: 6px 0 18px; contain: layout style; }
-.row h2 { font-size: 21px; font-weight: 600; margin: 0 var(--pad) 10px; color: #e6e6ea; }
+.row { margin: 0 0 26px; contain: layout style; }
+.row h2 { font-size: 21px; font-weight: 600; margin: 0 var(--pad) 4px; color: #e6e6ea; }
 .row .strip { display: flex; gap: var(--gap); padding: 10px var(--pad) 18px; overflow-x: auto; overflow-y: hidden;
   scroll-snap-type: x proximity; scrollbar-width: none; scroll-padding: 0 var(--pad); }
 .row .strip::-webkit-scrollbar { display: none; }
@@ -68,20 +70,32 @@ body:not(.tv) .row .lane { transition: none; }
 .card .sub { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: inherit; }
 .card .bar { position: absolute; left: 8px; right: 8px; bottom: 8px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.25); }
 .card .bar i { display: block; height: 100%; border-radius: 2px; background: var(--accent); }
-.card.focused .art, .card:focus-visible .art { transform: scale(var(--focus-scale)); box-shadow: 0 0 0 3px var(--accent); }
+.card .glow { position: absolute; left: 0; top: 0; width: 100%; height: var(--poster-h); border-radius: var(--radius);
+  box-shadow: 0 22px 40px rgba(0,0,0,.7); opacity: 0; transform: scale(1); transition: opacity 160ms ease-out, transform 160ms ease-out; pointer-events: none; }
+.card.landscape .glow { height: calc(var(--poster-h) * .62); }
+.card.square .glow { height: calc(var(--poster-h) * .62); }
+.card .sheen { position: absolute; inset: 0; opacity: 0; transition: opacity 200ms; pointer-events: none;
+  background: linear-gradient(125deg, rgba(255,255,255,.22) 0%, rgba(255,255,255,0) 42%); }
+.card.focused .art, .card:focus-visible .art { transform: scale(var(--focus-scale)); box-shadow: 0 0 0 var(--ring) var(--fg); }
+.card.focused .glow, .card:focus-visible .glow { opacity: 1; transform: scale(var(--focus-scale)); }
+.card.focused .sheen, .card:focus-visible .sheen { opacity: 1; }
+.card.focused .label { color: #fff; }
 @media (hover: hover) and (pointer: fine) { body:not(.tv) .card:hover .art { transform: scale(1.04); } }
 
 /* Buttons */
 .btn { display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 999px; padding: 12px 26px;
-  background: rgba(255,255,255,.14); font-weight: 600; outline: none; transition: transform 120ms, background 120ms; }
-.btn.primary { background: var(--fg); color: #111; }
-.btn.focused, .btn:focus-visible { transform: scale(1.06); box-shadow: 0 0 0 3px var(--accent); }
+  background: rgba(255,255,255,.12); color: var(--fg); font-weight: 600; outline: none; transition: transform 140ms ease-out; }
+/* One prominent capsule; the rest translucent. Focus = white fill, dark
+   label, lift and shadow, no ring (audit rows 1 and 29). */
+.btn.primary { background: rgba(255,255,255,.26); }
+.btn.focused, .btn:focus-visible { background: #fff; color: #111; transform: scale(1.06); box-shadow: 0 10px 24px rgba(0,0,0,.45); }
 
 /* Top bar */
 .topbar { position: absolute; top: 0; left: 0; right: 0; z-index: 5; display: flex; gap: 10px; align-items: center;
   padding: 22px var(--pad); padding-top: max(22px, env(safe-area-inset-top)); background: linear-gradient(180deg, rgba(0,0,0,.6), rgba(0,0,0,0)); }
 .topbar .logo { font-weight: 800; letter-spacing: .14em; color: var(--accent); margin-right: 18px; }
-.topbar .btn { padding: 8px 18px; background: rgba(255,255,255,.08); }
+.topbar .btn { padding: 8px 20px; background: transparent; color: #d6d6dc; }
+.topbar .btn.focused { background: #fff; color: #111; box-shadow: none; }
 
 /* Detail */
 .detail .backdrop { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 250ms; }
@@ -90,7 +104,8 @@ body:not(.tv) .row .lane { transition: none; }
 .detail .body { position: relative; padding: 18vh var(--pad) 0; max-width: 980px; }
 .detail h1 { font-size: 52px; margin: 0 0 10px; line-height: 1.05; }
 .detail .facts { color: #c9c9d0; margin-bottom: 14px; display: flex; gap: 14px; flex-wrap: wrap; }
-.detail .facts span + span::before { content: "·"; margin-right: 14px; color: var(--muted); }
+.detail .facts { align-items: center; }
+.badge { border: 1.5px solid rgba(255,255,255,.55); border-radius: 5px; padding: 0 7px; font-size: .82em; font-weight: 600; line-height: 1.5; }
 .detail .overview { color: #d8d8de; max-width: 760px; margin-bottom: 24px; }
 .detail .actions { display: flex; gap: 14px; margin-bottom: 30px; flex-wrap: wrap; }
 .detail .seasons { display: flex; gap: 10px; padding: 0 var(--pad); margin: 0 0 6px; position: relative; flex-wrap: wrap; }
@@ -98,11 +113,12 @@ body:not(.tv) .row .lane { transition: none; }
 
 /* Search */
 .search .panel { display: grid; grid-template-columns: 460px 1fr; gap: 24px; padding: 100px var(--pad) 0; }
-.search input { width: 100%; font: inherit; font-size: 24px; padding: 14px 18px; border-radius: 12px; border: 0; background: #1d1d25; color: var(--fg); outline: none; }
-.search input:focus { box-shadow: 0 0 0 3px var(--accent); }
+.search input { width: 100%; font: inherit; font-size: 38px; font-weight: 600; padding: 8px 0; border: 0; border-bottom: 1px solid rgba(255,255,255,.18);
+  background: transparent; color: var(--fg); outline: none; caret-color: var(--accent); }
+.search input::placeholder { color: rgba(255,255,255,.35); }
 .kbd { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 14px; }
-.kbd button { border: 0; border-radius: 8px; padding: 12px 0; background: #1d1d25; font-size: 19px; outline: none; }
-.kbd button.focused { background: var(--fg); color: #111; }
+.kbd button { border: 0; border-radius: 10px; padding: 12px 0; background: rgba(255,255,255,.08); color: var(--fg); font-size: 23px; outline: none; transition: transform 120ms; }
+.kbd button.focused { background: #fff; color: #111; transform: scale(1.08); }
 .kbd button.wide { grid-column: span 2; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, calc(var(--poster-h) * .6667)); gap: 22px var(--gap); align-content: start; }
 .search .status { color: var(--muted); margin: 8px 0; min-height: 22px; }
@@ -135,3 +151,20 @@ body:not(.tv) .kbd { display: none; }
 .login .err { color: #ff8a80; min-height: 22px; }
 
 .toast { position: fixed; left: 50%; bottom: 40px; transform: translateX(-50%); background: #26262f; padding: 12px 20px; border-radius: 10px; z-index: 99; }
+
+/* TV type scale, from Apple's tvOS sizes at 1080p (1 pt = 1 px): nothing
+   under 23 px, body 29, headlines 38+ (audit row 4). */
+body.tv { font-size: 29px; }
+body.tv .row h2 { font-size: 31px; }
+body.tv .card .label { font-size: 23px; margin-top: 16px; }
+body.tv .card .sub { font-size: 23px; }
+body.tv .hero h1, body.tv .detail h1 { font-size: 64px; }
+body.tv .hero p, body.tv .detail .overview { font-size: 27px; -webkit-line-clamp: 2; }
+body.tv .detail .facts, body.tv .search .status, body.tv .topbar .btn { font-size: 24px; }
+body.tv .btn { font-size: 26px; padding: 14px 32px; }
+body.tv .toast { font-size: 24px; }
+
+/* Offline / server unreachable: full screen, with Try again (audit row 28). */
+.offline { position: fixed; inset: 0; z-index: 50; display: grid; place-content: center; text-align: center; gap: 18px; background: var(--bg); }
+.offline h1 { margin: 0; font-size: 40px; }
+.offline p { margin: 0 0 12px; color: var(--muted); }

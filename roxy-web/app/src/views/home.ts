@@ -1,5 +1,5 @@
 import type { Item } from '../api';
-import { app, push, type View } from '../main';
+import { app, offline, push, type View } from '../main';
 import { FocusEngine, isTv, type Zone } from '../nav';
 import { count, mark } from '../perf';
 import { card, h, type Shape } from '../ui';
@@ -65,15 +65,23 @@ export function homeView(): View {
       if (heroShown === item.Id) return;
       heroShown = item.Id;
       heroItem = item;
-      heroTitle.textContent = item.Type === 'Episode' ? item.SeriesName ?? item.Name : item.Name;
-      heroText.textContent = item.Overview ?? '';
+      // Text and art arrive together (audit row 19): the words wait for the
+      // picture to decode, but never more than 700 ms.
+      let shown = false;
+      const showText = () => {
+        if (shown || heroShown !== item.Id) return;
+        shown = true;
+        heroTitle.textContent = item.Type === 'Episode' ? item.SeriesName ?? item.Name : item.Name;
+        heroText.textContent = item.Overview ?? '';
+      };
       const src = api.image(item, 'Backdrop', Math.round(window.innerWidth * Math.min(devicePixelRatio, 2)));
       if (src && heroImg.src !== src) {
         heroImg.classList.remove('ready');
         heroImg.decoding = 'async';
-        heroImg.onload = () => { heroImg.classList.add('ready'); mark('home-hero'); };
+        heroImg.onload = () => { heroImg.classList.add('ready'); showText(); mark('home-hero'); };
         heroImg.src = src;
-      }
+        window.setTimeout(showText, 700);
+      } else showText();
     }, delay);
   }
 
@@ -203,7 +211,7 @@ export function homeView(): View {
     else addNav('Sign out', () => import('../main').then((m) => m.signOut()));
     viewsP.then((vs) => {
       for (const v of vs) addNav(v.Name, () => push(libraryView(v)));
-    }).catch(() => {});
+    }).catch(() => offline());
   }
 
   load();

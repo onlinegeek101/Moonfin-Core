@@ -31,13 +31,17 @@ export function detailView(seed: Item): View {
 
   function render(item: Item) {
     title.textContent = item.Type === 'Episode' ? `${item.SeriesName} · ${item.Name}` : item.Name;
+    const mins = item.RunTimeTicks ? Math.round(seconds(item.RunTimeTicks) / 60) : 0;
+    const runtime = mins ? (mins >= 60 ? `${Math.floor(mins / 60)} h ${mins % 60} min` : `${mins} min`) : '';
+    // Ratings sit inline in the metadata line; the age rating is an
+    // outlined badge (audit rows 7 and 8).
     facts.replaceChildren(...[
-      item.ProductionYear && String(item.ProductionYear),
-      item.OfficialRating,
-      item.RunTimeTicks && fmtTime(seconds(item.RunTimeTicks)).replace(/:\d\d$/, '') + (seconds(item.RunTimeTicks) >= 3600 ? ' h' : ' min'),
-      item.CommunityRating && `★ ${item.CommunityRating}`,
-      item.Genres?.slice(0, 3).join(', '),
-    ].filter(Boolean).map((t) => h('span', '', t as string)));
+      item.ProductionYear && h('span', '', String(item.ProductionYear)),
+      item.OfficialRating && h('span', 'badge', item.OfficialRating),
+      runtime && h('span', '', runtime),
+      item.CommunityRating && h('span', '', `★ ${item.CommunityRating.toFixed(1)}`),
+      item.Genres?.length && h('span', '', item.Genres.slice(0, 3).join(', ')),
+    ].filter(Boolean) as HTMLElement[]);
     overview.textContent = item.Overview ?? '';
     const src = api.image(item, 'Backdrop', Math.round(window.innerWidth * Math.min(devicePixelRatio, 2)));
     if (src && bd.src !== src) {

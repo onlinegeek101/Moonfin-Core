@@ -45,6 +45,10 @@ export function card(api: Api, item: Item, shape: Shape, posterH: number): HTMLB
     bar.appendChild(fill);
     art.appendChild(bar);
   }
+  // Focus lift: a pre-drawn shadow layer and a sheen that only fade in, so
+  // focusing a card is compositor work (no repaint) on a TV's GPU.
+  art.appendChild(h('div', 'sheen'));
+  el.appendChild(h('div', 'glow'));
   el.appendChild(art);
   el.appendChild(h('div', 'label', item.Type === 'Episode' ? item.SeriesName ?? item.Name : item.Name));
   const sub = item.Type === 'Episode' ? `S${item.ParentIndexNumber}:E${item.IndexNumber} · ${item.Name}` : subtitle(item);
