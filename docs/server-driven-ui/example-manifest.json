@@ -6,7 +6,8 @@
   "defaultPage": "home",
   "topBar": [
     { "id": "search", "label": "Search", "icon": "search", "target": "search" },
-    { "id": "home", "label": "Home", "icon": "home", "target": { "kind": "page", "page": "home" } },
+    { "id": "home", "label": "Home", "icon": "home", "target": { "kind": "page", "page": "home" },
+      "styleOverrides": { "selected": { "foreground": "colors.accent" } } },
     { "id": "home-videos", "label": "Home Videos", "icon": "homeVideos", "target": "page:home-videos" },
     { "id": "movies", "label": "Movies", "icon": "movies", "target": "page:movies" },
     { "id": "shows", "label": "Shows", "icon": "shows", "target": "page:shows" },
@@ -16,7 +17,7 @@
     "home": {
       "title": "Home",
       "layout": { "template": "heroRows" },
-      "mediaBar": { "heightFraction": 0.62, "peek": true },
+      "mediaBar": { "heightFraction": 0.62, "peek": true, "infoCard": { "position": "bottomStart", "maxWidth": 760 } },
       "sections": [
         { "type": "row", "variant": "resume" },
         { "type": "row", "variant": "nextup" },
@@ -67,7 +68,8 @@
           "kind": "launch",
           "provider": "netflix",
           "url": "https://www.netflix.com/title/{providerId}",
-          "primary": true
+          "primary": true,
+          "style": "primary"
         }
       ],
       "hideButtons": ["shuffle", "playlist"]
@@ -78,15 +80,52 @@
   ],
   "searchAnswerUrl": "/Curator/SearchAnswer",
   "theme": {
-    "colors": { "accent": "#E50914", "surface": "#101014" },
-    "radii": { "card": 12, "button": 10 },
-    "spacing": { "rowGap": 24, "cardGap": 12 },
-    "typeScale": { "title": 28, "body": 16 },
-    "focus": { "scale": 1.06, "glow": true },
-    "motion": { "durationMs": 220, "curve": "easeOutCubic", "focusScale": 1.06, "mediaBarTransition": "crossfade" },
+    "tokens": {
+      "colors": {
+        "background": "#120509", "surface": "#1E0A10", "surfaceVariant": "#2A1018",
+        "accent": "#D4A24C", "onAccent": "#120509",
+        "text": "#F8E9C4", "textMuted": "#C9B48F", "focusRing": "#D4A24C",
+        "burgundy": "#5C0E20", "buttonFocused": "#F8E9C4", "onButtonFocused": "#5C0E20"
+      },
+      "radius": { "card": 10, "button": 999, "pill": 999 },
+      "spacing": { "xs": 4, "sm": 8, "md": 16, "lg": 24, "xl": 40 },
+      "typography": {
+        "title": { "size": 28, "weight": 600 },
+        "rowTitle": { "size": 18, "weight": 600, "letterSpacing": 0.2 },
+        "body": { "size": 15, "weight": 400 },
+        "caption": { "size": 12, "weight": 500 }
+      },
+      "focus": { "ringWidth": 2, "ringColor": "colors.accent", "scale": 1.05 }
+    },
+    "motion": { "durationMs": 240, "curve": "easeOutCubic", "focusScale": 1.05, "mediaBarTransition": "crossfade" },
     "components": {
-      "button.primary": { "background": "colors.accent", "radius": "radii.button" },
-      "button.ghost": { "background": "transparent", "radius": "radii.button" }
+      "button": { "radius": "radius.button" },
+      "button.primary": {
+        "background": "colors.burgundy", "foreground": "colors.text",
+        "border": { "color": "colors.accent", "width": 1 },
+        "focused": { "background": "colors.accent", "foreground": "colors.background" }
+      },
+      "button.secondary": {
+        "background": "#14F8E9C4", "foreground": "colors.text", "labelVisibility": "focused",
+        "focused": { "background": "colors.text", "foreground": "colors.burgundy" }
+      },
+      "button.ghost": {
+        "background": "transparent", "foreground": "colors.textMuted",
+        "border": { "color": "colors.textMuted", "width": 1 }, "iconOnly": true
+      },
+      "card.poster": { "radius": "radius.card" },
+      "card.landscape": { "radius": "radius.card" },
+      "row.title": { "foreground": "colors.text", "typography": "typography.rowTitle" },
+      "mediaBar.infoCard": {
+        "background": "colors.background", "opacity": 0.55, "radius": "radius.card",
+        "padding": { "horizontal": "spacing.lg", "vertical": "spacing.md" },
+        "border": { "color": "#33D4A24C", "width": 1 }
+      },
+      "topBar": { "preset": "roxy" },
+      "topBar.pill": {
+        "selected": { "foreground": "colors.accent" },
+        "focused": { "background": "colors.text", "foreground": "colors.burgundy" }
+      }
     }
   }
 }
