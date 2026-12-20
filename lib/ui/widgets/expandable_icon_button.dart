@@ -11,6 +11,8 @@ import '../../preference/preference_constants.dart';
 import '../../preference/user_preferences.dart';
 import '../../server_ui/motion/motion_tokens.dart';
 import '../../server_ui/motion/motion_widgets.dart';
+import '../../server_ui/theme/server_ui_theme.dart'; // server-ui
+import '../../server_ui/theme/server_ui_top_bar_style.dart'; // server-ui
 import '../../util/focus/dpad_keys.dart';
 import '../../util/focus/input_mode_tracker.dart';
 import '../../util/platform_detection.dart';
@@ -180,7 +182,7 @@ class _ExpandableIconButtonState extends State<ExpandableIconButton> {
     final desktopScale = _prefs.get(UserPreferences.desktopUiScale).scaleFactor;
     final btnSize = (isMobile ? 40.0 : (isTV ? 44.0 : 56.0)) * desktopScale;
     final iconSize = (isMobile ? 22.0 : (isTV ? 24.0 : 30.0)) * desktopScale;
-    final focusColor = Color(_prefs.get(UserPreferences.focusColor).colorValue);
+    final focusColor = serverUiFocusColor(Color(_prefs.get(UserPreferences.focusColor).colorValue)); // server-ui
 
     // Gate focus visuals to keyboard/D-pad input
     final focusVisible = InputModeTracker.showFocusVisuals(context, _isFocused);
@@ -200,13 +202,18 @@ class _ExpandableIconButtonState extends State<ExpandableIconButton> {
         ? AppColorScheme.onSurface.withValues(alpha: 0.16)
         : Colors.transparent;
 
-    final fgColor = leanbackFocused
+    // server-ui: a server-chosen top bar preset, null for the stock look.
+    final sui = tabline || atlas ? null : serverUiNavFace(context, focused: focusVisible || hoverActive,
+        selected: widget.selected, expanded: isExpanded, text: AppColorScheme.onSurface, accent: AppColorScheme.accent);
+    final stockFgColor = leanbackFocused
       ? AppColors.black
       : (focusVisible || hoverActive)
       ? (useBaseForFocus ? baseColor : focusColor)
       : widget.selected // server-ui: full-strength icon on the current page
       ? AppColorScheme.onSurface
       : baseColor;
+    final fgColor = sui?.foreground ?? stockFgColor; // server-ui
+    final showLabel = sui?.showLabel ?? isExpanded; // server-ui
 
     final hoverEnabled = !isTV;
     return MouseRegion(
@@ -259,12 +266,15 @@ class _ExpandableIconButtonState extends State<ExpandableIconButton> {
                       isFocused: focusVisible && isMobile,
                       radius: effectiveBorderRadius,
                       color: focusColor,
-                      backgroundColor: bgColor,
+                      backgroundColor: sui?.background ?? bgColor, // server-ui
                     ),
+              foregroundDecoration: sui?.marker, // server-ui
+              transform: sui?.transform, // server-ui
+              transformAlignment: Alignment.center, // server-ui
               padding: EdgeInsets.symmetric(
                 horizontal: atlas
                     ? (isMobile ? 12 : 16)
-                    : isExpanded
+                    : showLabel // server-ui
                     ? (isMobile ? 18 : 24)
                     : 0,
               ),
@@ -272,6 +282,7 @@ class _ExpandableIconButtonState extends State<ExpandableIconButton> {
                 mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
+                  if (sui?.showIcon ?? true) // server-ui
                   UnreadBadge(
                     count: widget.badgeCount,
                     child:
@@ -279,15 +290,15 @@ class _ExpandableIconButtonState extends State<ExpandableIconButton> {
                         Icon(widget.icon, size: iconSize, color: fgColor),
                   ),
                   // server-ui: the label fades and opens, not pops.
-                  ...motionRevealed(isExpanded, [
-                    const SizedBox(width: _kSpacing),
+                  ...motionRevealed(showLabel, [ // server-ui
+                    if (sui?.showIcon ?? true) const SizedBox(width: _kSpacing), // server-ui
                     Flexible(
                       child: Text(
                         widget.label,
                         style: TextStyle(
                           color: fgColor,
                           fontSize: isMobile ? 14 : (isTV ? 14 : 16),
-                          fontWeight: FontWeight.w600,
+                          fontWeight: sui?.weight ?? FontWeight.w600, // server-ui
                         ),
                         overflow: TextOverflow.ellipsis,
                         maxLines: 1,
