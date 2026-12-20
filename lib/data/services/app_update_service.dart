@@ -46,8 +46,11 @@ class DesktopUpdateInfo {
 class AppUpdateService {
   AppUpdateService(this._store, this._userPreferences);
 
-  static const _latestReleaseHost = 'api.github.com';
-  static const _latestReleasePath = '/repos/Moonfin-Client/Moonfin-Core/releases/latest';
+  /// Roxy: GitHub-style latest-release JSON to check, set at build time with
+  /// `--dart-define=ROXY_UPDATE_URL=https://api.github.com/repos/<owner>/<repo>/releases/latest`.
+  /// Empty (the default) disables the updater via
+  /// [AppDistribution.supportsInAppUpdates].
+  static const _latestReleaseUrl = String.fromEnvironment('ROXY_UPDATE_URL');
   static const _checkCooldown = Duration(hours: 24);
 
   static const _lastCheckMsKey = 'app_update_last_check_ms';
@@ -206,7 +209,7 @@ class AppUpdateService {
       ..connectionTimeout = const Duration(seconds: 10);
 
     try {
-      final request = await client.getUrl(Uri.https(_latestReleaseHost, _latestReleasePath));
+      final request = await client.getUrl(Uri.parse(_latestReleaseUrl));
       request.headers.set(HttpHeaders.acceptHeader, 'application/vnd.github+json');
 
       final response = await request.close().timeout(const Duration(seconds: 10));
@@ -226,8 +229,7 @@ class AppUpdateService {
         return null;
       }
 
-      final htmlUrl = decoded['html_url']?.toString() ??
-          'https://github.com/Moonfin-Client/Moonfin-Core/releases/latest';
+      final htmlUrl = decoded['html_url']?.toString() ?? _latestReleaseUrl;
 
       final assetsJson = decoded['assets'];
       final assets = <_ReleaseAsset>[];

@@ -49,18 +49,19 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER"/>
-                <data android:scheme="moonfin"/>
+                <data android:scheme="roxy"/>
             </intent-filter>
-            <!-- moonfin://item?id=... / moonfin://play?id=... / moonfin://search?query=... /
-                 moonfin://live-tv/guide / moonfin://live-tv/recordings deep links,
-                 delivered to Dart by app_links. -->
+            <!-- roxy://item?id=... / roxy://play?id=... / roxy://search?query=... /
+                 roxy://live-tv/guide / roxy://live-tv/recordings deep links,
+                 delivered to Dart by app_links. Roxy uses roxy:// rather than
+                 moonfin:// so it never competes with an installed Moonfin. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
-                <data android:scheme="moonfin"/>
+                <data android:scheme="roxy"/>
             </intent-filter>
-            <!-- Keep the engine's built-in deep linking off so raw moonfin://
+            <!-- Keep the engine's built-in deep linking off so raw roxy://
                  URIs only reach DeepLinkService. -->
             <meta-data
                 android:name="flutter_deeplinking_enabled"

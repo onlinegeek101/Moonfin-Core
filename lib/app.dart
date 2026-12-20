@@ -298,8 +298,7 @@ class _MoonfinAppState extends State<MoonfinApp> {
           animation: Listenable.merge([_themeController, ServerUiStyle.active]), // server-ui
           builder: (context, _) {
             return MaterialApp.router(
-              onGenerateTitle: (context) =>
-                  AppLocalizations.of(context).appTitle,
+              onGenerateTitle: (context) => 'Roxy',
               theme: serverUiThemeData(AppTheme.buildTheme(_themeController.activeSpec)), // server-ui
               routerConfig: appRouter,
               debugShowCheckedModeBanner: false,

@@ -70,7 +70,11 @@ class AppDistribution {
   /// Whether this build prompts about updates (linking to the releases page).
   /// Returns false for store/managed distributions (AAB, AUR, PKG, Microsoft
   /// Store, signed IPA), which update through their store.
+  ///
+  /// Roxy: also false unless `--dart-define=ROXY_UPDATE_URL=...` names a
+  /// release feed, so a Roxy build never offers an official Moonfin release.
   static bool get supportsInAppUpdates {
+    if (const String.fromEnvironment('ROXY_UPDATE_URL').isEmpty) return false;
     switch (channel) {
       case DistributionChannel.apk:
       case DistributionChannel.macosDmg:

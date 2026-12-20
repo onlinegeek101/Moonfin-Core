@@ -3,19 +3,27 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     id("com.android.application")
-    // START: FlutterFire Configuration
-    // Applied only for a normal build. google-services.json lists clients for
-    // the real application ids, so a test build under MOONFIN_TEST_ID_SUFFIX
-    // (see productFlavors) would fail with "No matching client found". Skipping
-    // it there is safe because the initializeApp call is try/caught, so a test
-    // build just runs without push.
-    id("com.google.gms.google-services")
-        .apply(System.getenv("MOONFIN_TEST_ID_SUFFIX").isNullOrEmpty())
-    // END: FlutterFire Configuration
     id("kotlin-android")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// START: FlutterFire Configuration
+// Roxy: the google-services plugin is applied only when google-services.json
+// has a client for Roxy's application id. The upstream file lists Moonfin's
+// ids only, and the plugin fails the build with "No matching client found"
+// for any other id. Skipping it is safe because the initializeApp call is
+// try/caught, so the app just runs without push. A test build under
+// MOONFIN_TEST_ID_SUFFIX (see productFlavors) skips it for the same reason.
+val roxyAppId = "io.github.onlinegeek101.roxy"
+val googleServicesJson = file("google-services.json")
+if (System.getenv("MOONFIN_TEST_ID_SUFFIX").isNullOrEmpty() &&
+    googleServicesJson.exists() &&
+    googleServicesJson.readText().contains("\"$roxyAppId\"")
+) {
+    apply(plugin = "com.google.gms.google-services")
+}
+// END: FlutterFire Configuration
 
 val keystoreProperties = Properties().apply {
     val file = rootProject.file("keystore.properties")
@@ -49,8 +57,10 @@ android {
 
     flavorDimensions += "device"
     productFlavors {
-        val baseAppId = "org.moonfin.androidtv"
-        val baseAppName = "Moonfin"
+        // Roxy installs alongside the official Moonfin, so it needs its own
+        // application id. The Kotlin namespace stays org.moonfin.androidtv.
+        val baseAppId = roxyAppId
+        val baseAppName = "Roxy"
         // Optional application-id suffix for on-device testing, set through the
         // environment so an unset build is byte-identical to before:
         //   MOONFIN_TEST_ID_SUFFIX=.hwtest flutter build apk --flavor mobile --debug
