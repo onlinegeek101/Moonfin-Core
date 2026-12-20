@@ -66,6 +66,7 @@ class _ServicesScreenState extends State<_ServicesScreen> {
     final calendarShown = GetIt.instance<PluginSyncService>().calendarAvailable;
     final notificationsShown = GetIt.instance<PluginSyncService>()
         .notificationsOffered;
+    final remoteAccessShown = RemoteAccessService.instance.supported;
     return ListView(
       children: [
         adaptiveListSection(
@@ -117,6 +118,22 @@ class _ServicesScreenState extends State<_ServicesScreen> {
                 subtitle: Text(l10n.notificationsSettingsSubtitle),
                 onTap: () => context.pushSettingsScreen(
                   const NotificationSettingsScreen(),
+                ),
+              ),
+            if (remoteAccessShown)
+              _TvSettingsListTile(
+                autofocus:
+                    !seerrShown &&
+                    !calendarShown &&
+                    !achievements.available &&
+                    !notificationsShown,
+                leading: const Icon(Icons.vpn_lock),
+                title: const Text('Remote access'),
+                subtitle: const Text(
+                  'Reach your server away from home with built-in Tailscale',
+                ),
+                onTap: () => context.pushSettingsScreen(
+                  const RemoteAccessSettingsScreen(),
                 ),
               ),
           ],
