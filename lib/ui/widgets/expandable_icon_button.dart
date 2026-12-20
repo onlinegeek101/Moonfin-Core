@@ -196,12 +196,16 @@ class _ExpandableIconButtonState extends State<ExpandableIconButton> {
         ? AppColorScheme.onSurface
         : (focusVisible || hoverActive)
         ? focusColor.withValues(alpha: 0.18)
+        : widget.selected // server-ui: the current page shows as selected
+        ? AppColorScheme.onSurface.withValues(alpha: 0.16)
         : Colors.transparent;
 
     final fgColor = leanbackFocused
       ? AppColors.black
       : (focusVisible || hoverActive)
       ? (useBaseForFocus ? baseColor : focusColor)
+      : widget.selected // server-ui: full-strength icon on the current page
+      ? AppColorScheme.onSurface
       : baseColor;
 
     final hoverEnabled = !isTV;
