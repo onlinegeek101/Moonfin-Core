@@ -1734,6 +1734,15 @@ class UserPreferences extends ChangeNotifier {
     defaultValue: '',
   );
 
+  /// Web UI mode: the address of a web UI the app shows full screen in place
+  /// of the native Home, handing playback back to the native player. Empty
+  /// turns it off. A value starting with `/` is a path on the signed-in
+  /// server. See lib/ui/screens/web_shell/web_shell_bridge.dart.
+  static final webUiUrl = Preference<String>(
+    key: 'pref_web_ui_url',
+    defaultValue: '',
+  );
+
   static final fullScreenRows = Preference(
     key: 'pref_home_rows_fullscreen',
     defaultValue: false,

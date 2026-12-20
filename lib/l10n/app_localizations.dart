@@ -1900,6 +1900,30 @@ abstract class AppLocalizations {
   /// **'Retry'**
   String get retry;
 
+  /// Settings section for web UI mode, where a web page from the server replaces the native Home
+  ///
+  /// In en, this message translates to:
+  /// **'Web UI'**
+  String get webUiSection;
+
+  /// Setting: the address of the web UI shown in place of the native Home. Empty turns web UI mode off
+  ///
+  /// In en, this message translates to:
+  /// **'Web UI address'**
+  String get webUiAddress;
+
+  /// Hint for the web UI address setting
+  ///
+  /// In en, this message translates to:
+  /// **'Empty for off, or a path on your server like /Roxy/'**
+  String get webUiAddressHint;
+
+  /// Button on the web UI error screen that leaves web UI mode for this session
+  ///
+  /// In en, this message translates to:
+  /// **'Use the app instead'**
+  String get webUiUseNativeUi;
+
   /// Empty state when user has no favorites
   ///
   /// In en, this message translates to:

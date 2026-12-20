@@ -1057,6 +1057,19 @@ class AppLocalizationsTa extends AppLocalizations {
   String get retry => 'மீண்டும் முயற்சிக்கவும்';
 
   @override
+  String get webUiSection => 'Web UI';
+
+  @override
+  String get webUiAddress => 'Web UI address';
+
+  @override
+  String get webUiAddressHint =>
+      'Empty for off, or a path on your server like /Roxy/';
+
+  @override
+  String get webUiUseNativeUi => 'Use the app instead';
+
+  @override
   String get noFavoritesYet => 'இன்னும் பிடித்தவை இல்லை';
 
   @override

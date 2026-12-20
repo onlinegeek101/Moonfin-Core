@@ -1300,6 +1300,22 @@
         "description": "Error when favorites cannot be loaded"
     },
     "retry": "Retry",
+    "webUiSection": "Web UI",
+    "@webUiSection": {
+        "description": "Settings section for web UI mode, where a web page from the server replaces the native Home"
+    },
+    "webUiAddress": "Web UI address",
+    "@webUiAddress": {
+        "description": "Setting: the address of the web UI shown in place of the native Home. Empty turns web UI mode off"
+    },
+    "webUiAddressHint": "Empty for off, or a path on your server like /Roxy/",
+    "@webUiAddressHint": {
+        "description": "Hint for the web UI address setting"
+    },
+    "webUiUseNativeUi": "Use the app instead",
+    "@webUiUseNativeUi": {
+        "description": "Button on the web UI error screen that leaves web UI mode for this session"
+    },
     "@retry": {
         "description": "Button label to retry a failed operation"
     },

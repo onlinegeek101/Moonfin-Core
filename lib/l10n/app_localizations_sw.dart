@@ -1061,6 +1061,19 @@ class AppLocalizationsSw extends AppLocalizations {
   String get retry => 'Jaribu tena';
 
   @override
+  String get webUiSection => 'Web UI';
+
+  @override
+  String get webUiAddress => 'Web UI address';
+
+  @override
+  String get webUiAddressHint =>
+      'Empty for off, or a path on your server like /Roxy/';
+
+  @override
+  String get webUiUseNativeUi => 'Use the app instead';
+
+  @override
   String get noFavoritesYet => 'Bado hakuna vipendwa';
 
   @override
