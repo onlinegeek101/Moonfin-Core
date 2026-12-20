@@ -1,0 +1,22 @@
+{
+  "_comment": "Server-driven home layout and theme. Edit this file on the server; every device picks it up on next load, no rebuild.",
+  "theme": {
+    "accent": "#e8b04a",
+    "background": "#0b0b0f",
+    "cardRadius": 10,
+    "posterHeight": 300,
+    "focusScale": 1.08
+  },
+  "hero": { "source": "latest", "library": "Movies", "count": 6 },
+  "rows": [
+    { "type": "resume", "title": "Continue Watching", "shape": "landscape" },
+    { "type": "nextup", "title": "Next Up", "shape": "landscape" },
+    { "type": "latest", "library": "Movies", "title": "New Movies" },
+    { "type": "latest", "library": "Shows", "title": "New Shows" },
+    { "type": "query", "title": "Comedy", "params": { "IncludeItemTypes": "Movie", "Genres": "Comedy", "SortBy": "Random" } },
+    { "type": "query", "title": "Top Rated", "params": { "IncludeItemTypes": "Movie", "SortBy": "CommunityRating", "SortOrder": "Descending" } },
+    { "type": "query", "title": "Sci-Fi", "params": { "IncludeItemTypes": "Movie,Series", "Genres": "Sci-Fi", "SortBy": "Random" } },
+    { "type": "query", "title": "Favorites", "params": { "IncludeItemTypes": "Movie,Series", "Filters": "IsFavorite" } },
+    { "type": "libraries", "title": "Libraries" }
+  ]
+}
