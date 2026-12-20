@@ -14,6 +14,7 @@ import 'actions/detail_rules.dart' show ServerUiLaunch;
 import 'actions/server_ui_apps.dart';
 import 'server_ui_controller.dart';
 import 'server_ui_manifest.dart';
+import 'theme/server_ui_style.dart';
 
 /// Icon names a manifest can use. Unknown names fall back to a dot.
 const Map<String, IconData> serverUiIcons = {
@@ -159,15 +160,20 @@ List<Widget>? serverUiTopBarButtons(
       if (i > 0) gap(),
       wrap(
         order++,
-        ExpandableIconButton(
-          key: ValueKey('server_ui_${b.id}'),
-          forceExpanded: forceExpanded,
-          icon: b.icon,
-          label: b.label,
-          baseColor: nextColor(),
-          selected: b.selected,
-          focusNode: b.isStart ? homeFocus : null,
-          onPressed: b.onPressed,
+        // The entry's own `style`, read by the button's top bar look.
+        ServerUiStyleScope(
+          component: 'topBar',
+          style: b.item.style,
+          child: ExpandableIconButton(
+            key: ValueKey('server_ui_${b.id}'),
+            forceExpanded: forceExpanded,
+            icon: b.icon,
+            label: b.label,
+            baseColor: nextColor(),
+            selected: b.selected,
+            focusNode: b.isStart ? homeFocus : null,
+            onPressed: b.onPressed,
+          ),
         ),
       ),
     ],
