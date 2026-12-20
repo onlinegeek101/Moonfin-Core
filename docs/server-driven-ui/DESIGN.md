@@ -161,11 +161,36 @@ the screen height with the first row peeking, so there is content below the
 fold. `mediaBar.heightFraction` / `peek` override it; `mode:"off"` or
 `layout.template:"rows"` hides it.
 
-Not in slice 1: left sidebar (`left_sidebar.dart` ~811-830), Reel/Mosaic and
-phone bottom nav (still stock); per-page media bar content (`itemTypes`,
-`libraryIds`, `collectionIds` via `media_bar_repository.dart` /
-`media_bar_view_model.dart`); endpoint rows; `launch` with `package`; instant
-per-page row cache hydration on switch (rows reconcile and reload instead).
+Also on this branch (slice 1 follow-ups):
+
+- **Every navigation surface.** `serverUiNavButtons()` resolves the
+  manifest entries once; the top toolbar, the classic left sidebar, the
+  Reel/Mosaic sidebars (`serverUiStyleEntries`) and the phone bottom bar
+  (`server_ui_bottom_bar.dart`, up to four entries plus the stock You cell)
+  draw them with their own stock widgets. Sidebars keep their own Settings;
+  Tabline drops its trailing Search when the manifest has one.
+- **Per-page banner content.** `mediaBar.libraryIds / collectionIds /
+  itemTypes` replace the user's media bar picks on that page (outside lists
+  are left out). `Video` is allowed, using the item's primary image when it
+  has no backdrop, so home videos can fill a banner. Each page has its own
+  banner cache key; switching to a page with different banner content
+  reloads it from that cache first.
+- **Instant page switch.** Home's row load reads the row cache when the
+  page changed, so the target page's last rows paint at once and refresh in
+  place.
+- **Endpoint rows.** `{kind:"endpoint", url, title, ttlSeconds, row}` →
+  `GET url?userId=` → `{rows:[{title, itemIds[], tmdb[]}]}`; row `row`
+  (default 0) shows as a stock row of library items in the endpoint's order
+  (`server_ui_endpoint_rows.dart`, one hook in `_loadConfig`). Answers are
+  cached per user and URL: fresh within `ttlSeconds` (default 15 min), then
+  shown stale while a background fetch revalidates. `tmdb` ids are parsed
+  for later cards. Relative URLs and token rules match the manifest's
+  (`server_ui_http.dart`).
+- **Motion tokens.** The `server-driven-motion` branch is merged; the
+  controller sets `MotionTokens.active` from `theme.motion` and resets it
+  to the defaults when there is no manifest.
+
+Still open: `launch` with `package`; tmdb-only cards in endpoint rows.
 
 ## Slice 2: detail actions and content, providers
 

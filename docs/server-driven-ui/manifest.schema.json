@@ -106,10 +106,10 @@
         "heightFraction": { "type": "number", "minimum": 0.2, "maximum": 1, "default": 0.62 },
         "peek": { "description": "First row overlaps the bottom of the banner so content shows below the fold.", "type": "boolean", "default": true },
         "overlay": { "description": "Info overlay position. Styling slice.", "enum": ["bottomStart", "bottomCenter", "centerStart"] },
-        "sourceType": { "description": "Slice 2.", "type": "string" },
-        "collectionIds": { "description": "Slice 2.", "type": "array", "items": { "type": "string" } },
-        "libraryIds": { "description": "Slice 2.", "type": "array", "items": { "type": "string" } },
-        "itemTypes": { "description": "Slice 2. e.g. [\"Movie\"], [\"Video\"] for home videos.", "type": "array", "items": { "type": "string" } }
+        "sourceType": { "description": "Later.", "type": "string" },
+        "collectionIds": { "description": "Banner titles come from these on this page.", "type": "array", "items": { "type": "string" } },
+        "libraryIds": { "description": "Banner titles come from these on this page.", "type": "array", "items": { "type": "string" } },
+        "itemTypes": { "description": "Banner item types on this page, e.g. [\"Movie\"], [\"Video\"] for home videos.", "type": "array", "items": { "type": "string" } }
       }
     },
     "section": {
@@ -152,14 +152,15 @@
       }
     },
     "endpointSection": {
-      "description": "Slice 2. Row(s) from a URL answering {rows:[{title, itemIds[], tmdb[]}]}; shown stale while revalidating after ttlSeconds.",
+      "description": "A row from a URL answering {rows:[{title, itemIds[], tmdb[]}]}. Relative URLs resolve against the media server; the token is only sent there.",
       "type": "object",
       "required": ["kind", "url"],
       "properties": {
         "kind": { "const": "endpoint" },
         "url": { "type": "string" },
         "title": { "type": "string" },
-        "ttlSeconds": { "type": "integer", "minimum": 1 }
+        "ttlSeconds": { "description": "Fresh this long (default 900); after it the last answer shows while a fresh one loads.", "type": "integer", "minimum": 1 },
+        "row": { "description": "Which of the answer's rows this section shows (default 0).", "type": "integer", "minimum": 0 }
       }
     },
     "detailRule": {
