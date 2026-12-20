@@ -10,12 +10,17 @@
 //     "spacing": {"xs": 4, "sm": 8, "md": 16, "lg": 24, "xl": 40},
 //     "typography": {"rowTitle": {"size": 18, "weight": 600}, ...},
 //     "focus": {"ringWidth": 2, "ringColor": "colors.accent", "scale": 1.05}}}
+// or, for a tvOS lift with no ring (server_ui_focus.dart),
+//     "focus": {"ring": "none", "lift": {"scale": 1.09,
+//               "shadow": {"blur": 30, "y": 16, "color": "#66000000"}, "sheen": 0.1}}
 // The slice 1 shorthand (colors / radii / spacing / typeScale / focus right
 // under `theme`) still reads; `tokens` wins where both are given.
 
 import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter/painting.dart';
 import 'package:moonfin_design/moonfin_design.dart' show tryParseThemeColor;
+
+import 'server_ui_focus.dart';
 
 /// A font size and weight for one step of the type scale.
 @immutable
@@ -76,6 +81,8 @@ class ServerUiTokens {
     this.focusRingWidth,
     this.focusRingColor,
     this.focusScale,
+    this.focusRingOff = false,
+    this.focusLift,
   });
 
   static const none = ServerUiTokens();
@@ -108,6 +115,12 @@ class ServerUiTokens {
   /// How much a focused card grows (1.0 to 1.15). Motion has its own.
   final double? focusScale;
 
+  /// `focus.ring: "none"` or `focus.ringWidth: 0`: cards draw no ring.
+  final bool focusRingOff;
+
+  /// `focus.lift`: the tvOS lift (scale, shadow, sheen).
+  final ServerUiFocusLift? focusLift;
+
   bool get isEmpty =>
       colors.isEmpty &&
       radius.isEmpty &&
@@ -115,7 +128,9 @@ class ServerUiTokens {
       typography.isEmpty &&
       focusRingWidth == null &&
       focusRingColor == null &&
-      focusScale == null;
+      focusScale == null &&
+      !focusRingOff &&
+      focusLift == null;
 
   Color? color(String name) => colors[name];
   ServerUiTextToken? text(String name) => typography[name];
@@ -203,13 +218,17 @@ class ServerUiTokens {
             ? colors[ringRaw.substring(7)]
             : null) ??
         colors['focusRing'];
-    final scale = focus?['scale'];
+    final lift = ServerUiFocusLift.parse(focus?['lift']);
+    final scale = focus?['scale'] ?? lift?.scale;
+    final ringWidth = _number(focus?['ringWidth'], 0, 8);
     return ServerUiTokens(
       colors: colors,
       radius: radius,
       spacing: spacing,
       typography: typography,
-      focusRingWidth: _number(focus?['ringWidth'], 0, 8),
+      focusRingWidth: ringWidth,
+      focusRingOff: focus?['ring'] == 'none' || ringWidth == 0,
+      focusLift: lift,
       focusRingColor: ringColor,
       focusScale: scale is num && scale >= 1.0 && scale <= 1.15
           ? scale.toDouble()
@@ -226,7 +245,9 @@ class ServerUiTokens {
       _mapEq(other.typography, typography) &&
       other.focusRingWidth == focusRingWidth &&
       other.focusRingColor == focusRingColor &&
-      other.focusScale == focusScale;
+      other.focusScale == focusScale &&
+      other.focusRingOff == focusRingOff &&
+      other.focusLift == focusLift;
 
   @override
   int get hashCode => Object.hash(
@@ -236,6 +257,8 @@ class ServerUiTokens {
     focusRingWidth,
     focusRingColor,
     focusScale,
+    focusRingOff,
+    focusLift,
   );
 }
 

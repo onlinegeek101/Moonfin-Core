@@ -2,6 +2,7 @@ import '../../../data/models/home_row.dart';
 import '../../../preference/home_rows.dart';
 import '../../../preference/home_section_config.dart';
 import '../../../preference/user_preferences.dart';
+import '../../../server_ui/layout/row_look.dart'; // server-ui
 import '../../../util/game_library.dart';
 import '../../../util/platform_detection.dart';
 import 'home_view_model.dart';
@@ -89,12 +90,18 @@ class HomeRowLook {
   /// All rows' look, for what isn't one row: the page around the rows,
   /// Home before its rows load, and Seerr Discover.
   static HomeRowLook forAll(HomeRowsSettings settings) =>
-      preset(settings.allType, details: settings.allDetails);
+      serverUiRowLook(preset(settings.allType, details: settings.allDetails)); // server-ui
 
   /// [row]'s look from its own type and details, or All rows' where it
   /// follows them. [settings] stands in for the saved ones, as the settings
   /// preview does.
   static HomeRowLook of(
+    HomeRow row,
+    UserPreferences prefs, {
+    HomeRowsSettings? settings,
+  }) => serverUiRowLook(_of(row, prefs, settings: settings)); // server-ui
+
+  static HomeRowLook _of( // server-ui: the stock look, before the theme's row values
     HomeRow row,
     UserPreferences prefs, {
     HomeRowsSettings? settings,

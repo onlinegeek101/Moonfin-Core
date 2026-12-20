@@ -32,6 +32,7 @@ class MotionTokens {
     this.inOutCurve = Curves.easeInOutCubic,
     this.focusScale = 1.06,
     this.mediaBarTransition = MediaBarTransition.crossfade,
+    this.scroll,
   });
 
   static const defaults = MotionTokens();
@@ -56,6 +57,10 @@ class MotionTokens {
   final double focusScale;
 
   final MediaBarTransition mediaBarTransition;
+
+  /// How long a D-pad move scrolls the rows (`scrollMs`). Null keeps the
+  /// user's Navigation Animation Speed.
+  final Duration? scroll;
 
   bool get crossfadesMediaBar =>
       mediaBarTransition == MediaBarTransition.crossfade;
@@ -102,6 +107,11 @@ class MotionTokens {
     final curve = curves[json['curve']];
     if (curve != null) tokens = tokens._copy(curve: curve);
 
+    final scrollMs = json['scrollMs'];
+    if (scrollMs is num && scrollMs >= 0 && scrollMs <= _maxDurationMs) {
+      tokens = tokens._copy(scroll: Duration(milliseconds: scrollMs.round()));
+    }
+
     final scale = json['focusScale'];
     if (scale is num && scale >= _minFocusScale && scale <= _maxFocusScale) {
       tokens = tokens._copy(focusScale: scale.toDouble());
@@ -129,6 +139,7 @@ class MotionTokens {
     Curve? curve,
     double? focusScale,
     MediaBarTransition? mediaBarTransition,
+    Duration? scroll,
   }) => MotionTokens(
     fast: fast ?? this.fast,
     standard: standard ?? this.standard,
@@ -137,6 +148,7 @@ class MotionTokens {
     inOutCurve: inOutCurve,
     focusScale: focusScale ?? this.focusScale,
     mediaBarTransition: mediaBarTransition ?? this.mediaBarTransition,
+    scroll: scroll ?? this.scroll,
   );
 
   /// The app-wide spec, set once a server theme loads. Mirrors
@@ -164,7 +176,8 @@ class MotionTokens {
       other.curve == curve &&
       other.inOutCurve == inOutCurve &&
       other.focusScale == focusScale &&
-      other.mediaBarTransition == mediaBarTransition;
+      other.mediaBarTransition == mediaBarTransition &&
+      other.scroll == scroll;
 
   @override
   int get hashCode => Object.hash(
@@ -175,6 +188,7 @@ class MotionTokens {
     inOutCurve,
     focusScale,
     mediaBarTransition,
+    scroll,
   );
 }
 

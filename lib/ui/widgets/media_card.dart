@@ -9,6 +9,7 @@ import 'package:moonfin_design/moonfin_design.dart';
 import 'seerr/seerr_media_type_badge.dart';
 import '../../preference/preference_constants.dart';
 import '../../server_ui/motion/motion_tokens.dart';
+import '../../server_ui/theme/server_ui_focus.dart'; // server-ui
 import '../../util/artwork_request_size.dart';
 import '../../util/platform_detection.dart';
 import '../../util/tv_ui_scale.dart';
@@ -555,7 +556,7 @@ class _MediaCardState extends State<MediaCard> with FocusStateMixin {
                     SizedBox(
                       height: titleLineHeight,
                       width: cardWidth,
-                      child: showMarquee
+                      child: serverUiCardLabel(context, focused: effectiveFocused, landscape: widget.aspectRatio > 1, child: showMarquee // server-ui: labels on focus only, room kept
                           ? MarqueeText(
                               text: widget.title!,
                               style: titleStyle,
@@ -565,7 +566,7 @@ class _MediaCardState extends State<MediaCard> with FocusStateMixin {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: titleStyle,
-                            ),
+                            )),
                     ),
                   ],
                   if (widget.subtitleWidget != null) ...[
@@ -576,7 +577,7 @@ class _MediaCardState extends State<MediaCard> with FocusStateMixin {
                     SizedBox(
                       height: subtitleLineHeight,
                       width: cardWidth,
-                      child: showMarquee
+                      child: serverUiCardLabel(context, focused: effectiveFocused, landscape: widget.aspectRatio > 1, child: showMarquee // server-ui
                           ? MarqueeText(
                               text: widget.subtitle!,
                               style: subtitleStyle,
@@ -586,7 +587,7 @@ class _MediaCardState extends State<MediaCard> with FocusStateMixin {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: subtitleStyle,
-                            ),
+                            )),
                     ),
                   if (widget.description != null)
                     SizedBox(
@@ -851,7 +852,7 @@ class _CardImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final radius = isCircular ? 999.0 : 8.0;
-    final showBorder = !suppressFocusBorder && (focused || hovered);
+    final showBorder = !suppressFocusBorder && (focused || hovered) && !serverUiFocusRingOff(); // server-ui: ring: none
     final borderColor =
         focusColor ??
         (GlassFocusHalo.appleStyleActive
@@ -894,6 +895,7 @@ class _CardImage extends StatelessWidget {
                 ),
               ),
             ),
+          serverUiFocusLiftLayers(focused: focused, radius: isCircular ? AppRadius.circular(radius) : borders.cardRadius, duration: navigationAnimationDuration, curve: MotionTokens.of(context).curve, child: // server-ui: tvOS lift
           ClipRRect(
             borderRadius: isCircular
                 ? AppRadius.circular(radius)
@@ -1081,7 +1083,7 @@ class _CardImage extends StatelessWidget {
                 ...imageOverlays,
               ],
             ),
-          ),
+          )), // server-ui
           if (showBorder)
             Positioned(
               top: -_focusRingInset,

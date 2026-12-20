@@ -125,6 +125,8 @@ import '../../widgets/skeleton/skeleton_home_row.dart';
 import '../../widgets/skeleton/skeleton_shimmer.dart';
 import '../../../preference/seerr_preferences.dart';
 import '../../../server_ui/server_ui_controller.dart'; // server-ui
+import '../../../server_ui/layout/stable_layout.dart'; // server-ui
+import '../../../server_ui/motion/motion_tokens.dart'; // server-ui
 import '../../../server_ui/server_ui_hooks.dart'; // server-ui
 import '../../../server_ui/theme/server_ui_style.dart'; // server-ui
 
@@ -1067,7 +1069,7 @@ class HomeRowListState extends State<HomeRowList>
   static const _previewOpenTimeout = Duration(seconds: 10);
   static const _pinTransitionDistance = 96.0;
   static const _previewStartDelay = Duration(milliseconds: 1200);
-  static Duration get _focusHandoffDuration => navigationAnimationDuration;
+  static Duration get _focusHandoffDuration => MotionTokens.current.scroll ?? navigationAnimationDuration; // server-ui: motion.scrollMs
   // Ease out so the scroll starts moving as soon as the key is pressed.
   static const _focusHandoffCurve = Curves.easeOutSine;
   static const _mediaBarFadeDuration = Duration(milliseconds: 220);
@@ -3387,7 +3389,7 @@ class HomeRowListState extends State<HomeRowList>
     final platformScale = homeRowPlatformScale(desktopScale);
 
     double childHeight = 0.0;
-    if (row.isLoading) {
+    if (row.isLoading && !serverUiLoadsAsMediaRow(row)) { // server-ui: a loading media row is measured as loaded
       if (row.rowType == HomeRowType.liveTv ||
           row.rowType == HomeRowType.watchParties ||
           row.rowType == HomeRowType.libraryTilesSmall) {
@@ -4605,7 +4607,7 @@ class HomeRowListState extends State<HomeRowList>
   ) {
     final desktopScale = _desktopUiScaleFactor();
     final metadataScale = desktopScale;
-    if (row.isLoading) {
+    if (row.isLoading && !serverUiLoadsAsMediaRow(row)) { // server-ui: a loading media row is measured as loaded
       return _libraryRowExtent(
         220 * metadataScale,
         metadataScale: metadataScale,
@@ -5576,7 +5578,8 @@ class HomeRowListState extends State<HomeRowList>
                     }
                     final l10n = AppLocalizations.of(context);
                     late final Widget rowChild;
-                    if (row.isLoading) {
+                    // server-ui: a loading media row draws _buildMediaRow's own skeleton, at the loaded row's title and card geometry, so nothing moves when it fills in.
+                    if (row.isLoading && !serverUiLoadsAsMediaRow(row)) { // server-ui
                       rowChild = LibraryRow(
                         title: _localizedRowTitle(row, l10n),
                         isLoading: true,
@@ -6363,15 +6366,15 @@ class HomeRowListState extends State<HomeRowList>
         rowIndex: rowIndex,
         hasItems: false,
         height: rowTotalHeight,
-        child: SkeletonHomeRow(
+        child: Padding(padding: EdgeInsets.only(top: rowPadding), child: SkeletonHomeRow( // server-ui: the loaded row's top padding
           cardWidth: firstCardWidth,
           imageHeight: isRowsV2
               ? v2ImageHeight
               : (posterSize.portraitHeight.toDouble() * platformScale),
           itemSpacing: _rowItemSpacing(firstCardWidth, cardExpansion),
-          leadingPadding: isRowsV2 ? _kHomeRowLabelInset : 0,
+          leadingPadding: _kHomeRowLabelInset, // server-ui: where the loaded row's first card sits
           isModern: isRowsV2,
-        ),
+        )), // server-ui
       );
     }
 

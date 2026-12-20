@@ -1,6 +1,7 @@
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
+import '../../server_ui/layout/stable_layout.dart';
 import '../../util/platform_detection.dart';
 
 /// On a TV, shows [placeholder] until its turn comes, then builds [builder].
@@ -33,6 +34,7 @@ class _StaggeredBuildState extends State<StaggeredBuild> {
   static bool _frameRequested = false;
 
   late bool _ready = !widget.stagger || !PlatformDetection.isTV;
+  bool _deferred = false; // server-ui
 
   static void _requestFrame() {
     if (_frameRequested || _waiting.isEmpty) return;
@@ -53,6 +55,7 @@ class _StaggeredBuildState extends State<StaggeredBuild> {
   void initState() {
     super.initState();
     if (_ready) return;
+    _deferred = true; // server-ui
     _waiting.add(this);
     _requestFrame();
   }
@@ -64,6 +67,9 @@ class _StaggeredBuildState extends State<StaggeredBuild> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      _ready ? widget.builder(context) : widget.placeholder;
+  Widget build(BuildContext context) => _ready
+      ? (_deferred // server-ui: a card that waited fades in
+            ? serverUiFadeInDeferred(widget.builder(context))
+            : widget.builder(context))
+      : widget.placeholder;
 }

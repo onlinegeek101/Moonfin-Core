@@ -102,6 +102,13 @@ class _Answer {
 final Map<String, _Answer> _answers = {};
 final Map<String, Future<_Answer?>> _inFlight = {};
 
+/// Forgets every answer, so a test starts cold.
+@visibleForTesting
+void debugResetServerUiEndpointRows() {
+  _answers.clear();
+  _inFlight.clear();
+}
+
 /// Loads the row [cfg] describes. Never throws for a bad answer; an empty
 /// row is dropped by Home like any other.
 Future<List<HomeRow>> serverUiLoadEndpointRow(

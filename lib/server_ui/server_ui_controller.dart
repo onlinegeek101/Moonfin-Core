@@ -17,7 +17,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart' show setEquals;
+import 'package:flutter/foundation.dart' show setEquals, visibleForTesting;
 import 'package:flutter/widgets.dart';
 import 'package:get_it/get_it.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
@@ -110,6 +110,7 @@ class ServerUiController extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   void _onAccountMaybeChanged() {
+    if (_pinned) return;
     final scope = _currentScope();
     if (scope == _scope) return;
     _scope = scope;
@@ -139,6 +140,7 @@ class ServerUiController extends ChangeNotifier with WidgetsBindingObserver {
 
   void _scheduleTtl() {
     _ttlTimer?.cancel();
+    if (_pinned) return;
     final entry = _entry;
     final ttl = entry?.manifest.ttl;
     if (entry == null || ttl == null) return;
@@ -192,7 +194,8 @@ class ServerUiController extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> revalidate() async {
     final scope = _scope;
     final getIt = GetIt.instance;
-    if (scope == null ||
+    if (_pinned ||
+        scope == null ||
         _revalidating ||
         !getIt.isRegistered<MediaServerClient>()) {
       return;
@@ -311,6 +314,26 @@ class ServerUiController extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   bool _refetchedForApps = false;
+
+  bool _pinned = false;
+
+  /// Tests: shows [manifest] as though it had just been fetched, and stops
+  /// every revalidation, so a screen renders against a fixed manifest. Null
+  /// goes back to stock and lets the controller fetch again.
+  @visibleForTesting
+  void debugUseManifest(ServerUiManifest? manifest) {
+    _pinned = manifest != null;
+    _setEntry(
+      manifest == null
+          ? null
+          : ServerUiCacheEntry(
+              manifest: manifest,
+              url: 'test:',
+              fetchedAt: DateTime.now(),
+            ),
+      force: true,
+    );
+  }
 
   // ---- derived state read by the hooks -------------------------------------
 

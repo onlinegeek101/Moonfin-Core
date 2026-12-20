@@ -4,6 +4,7 @@
 // endpoint never sees it.
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:server_core/server_core.dart';
 
 import '../data/services/moonbase_endpoint.dart';
@@ -20,6 +21,11 @@ Dio serverUiDio() {
   configureServerDio(dio);
   return _dio = dio;
 }
+
+/// Tests: the client [serverUiDio] hands out, e.g. one with a fake adapter.
+/// Null builds the real one again.
+@visibleForTesting
+set debugServerUiDio(Dio? dio) => _dio = dio;
 
 /// [configured] resolved against [client]'s server, with [query] added.
 Uri serverUiResolve(
