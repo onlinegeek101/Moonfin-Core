@@ -1,7 +1,9 @@
 // server-ui: endpoint rows. A page section `{kind:"endpoint", url, title,
-// ttlSeconds, row}` asks a URL for `{rows:[{title, itemIds[], tmdb[]}]}` and
+// ttlSeconds, row, itemTypes}` asks a URL for `{rows:[{title, itemIds[], tmdb[]}]}` and
 // shows the chosen row (index `row`, default 0) as a stock home row of
-// library items, in the endpoint's order.
+// library items, in the endpoint's order. `itemTypes` (what the endpoint
+// returns, e.g. ["Video"]) lets the loading row take the shape a card rule
+// gives those items, so nothing moves when it fills in.
 //
 // Caching is stale-while-revalidate: inside ttlSeconds the last answer is
 // used as is; after it, the last answer is still shown at once and a fresh
@@ -43,6 +45,7 @@ HomeSectionConfig serverUiEndpointConfig({
   String? title,
   int? ttlSeconds,
   int row = 0,
+  List<String> itemTypes = const [],
 }) => HomeSectionConfig.pluginDynamic(
   serverId: serverId,
   pluginSection: serverUiEndpointSection,
@@ -50,11 +53,33 @@ HomeSectionConfig serverUiEndpointConfig({
     'url': url,
     'ttlSeconds': ?ttlSeconds,
     'row': row,
+    if (itemTypes.isNotEmpty) 'itemTypes': itemTypes,
   }),
   // Empty, not null, so the loading placeholder isn't titled with the marker.
   pluginDisplayText: title ?? '',
   pluginSource: HomeSectionPluginSource.server,
 );
+
+/// The item types an endpoint row declared (`itemTypes`), read back from
+/// its row id (the config's stableId, which ends in the section's data), or
+/// empty.
+List<String> serverUiEndpointItemTypes(String rowId) {
+  const marker = ':$serverUiEndpointSection:';
+  final at = rowId.indexOf(marker);
+  if (at < 0) return const [];
+  try {
+    final data = jsonDecode(rowId.substring(at + marker.length));
+    if (data is Map && data['itemTypes'] is List) {
+      return [
+        for (final t in data['itemTypes'] as List)
+          if (t is String) t,
+      ];
+    }
+  } on FormatException {
+    // Not ours.
+  }
+  return const [];
+}
 
 bool serverUiIsEndpointRow(HomeSectionConfig cfg) =>
     cfg.isPluginDynamic && cfg.pluginSection == serverUiEndpointSection;

@@ -63,6 +63,11 @@ HomeSectionConfig? _configFor(ServerUiSection section, String serverId) {
         title: json['title'] is String ? json['title'] as String : null,
         ttlSeconds: ttl is int ? ttl : null,
         row: row is int ? row : 0,
+        itemTypes: [
+          if (json['itemTypes'] case final List types)
+            for (final t in types)
+              if (t is String) t,
+        ],
       );
   }
 }

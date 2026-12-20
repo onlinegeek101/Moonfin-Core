@@ -177,7 +177,8 @@
         "url": { "type": "string" },
         "title": { "type": "string" },
         "ttlSeconds": { "description": "Fresh this long (default 900); after it the last answer shows while a fresh one loads.", "type": "integer", "minimum": 1 },
-        "row": { "description": "Which of the answer's rows this section shows (default 0).", "type": "integer", "minimum": 0 }
+        "row": { "description": "Which of the answer's rows this section shows (default 0).", "type": "integer", "minimum": 0 },
+        "itemTypes": { "description": "What the endpoint returns (e.g. [\"Video\"]): while it loads, the row takes the shape a theme card rule gives those items, so nothing moves when it fills in.", "type": "array", "items": { "type": "string" } }
       }
     },
     "detailRule": {
@@ -567,11 +568,69 @@
         "cardAspect": { "description": "row.<rowType> (resume, nextUp, latestMedia, ...): card width / height. Above 1.2 draws landscape thumbs, otherwise posters.", "type": "number", "minimum": 0.5, "maximum": 2.5 },
         "scrim": { "description": "mediaBar: gradients in colors.background over the backdrop, so the next row and the info read on any artwork.", "type": "object", "properties": {
           "bottom": { "description": "Opacity at the bottom edge.", "type": "number", "minimum": 0, "maximum": 1 },
-          "start": { "description": "Opacity at the leading edge.", "type": "number", "minimum": 0, "maximum": 1 } }, "additionalProperties": false },
+          "start": { "description": "Opacity at the leading edge.", "type": "number", "minimum": 0, "maximum": 1 },
+          "vignette": { "description": "Darkens the corners up to this opacity; steadies a small or soft frame (a home video) at full bleed.", "type": "number", "minimum": 0, "maximum": 1 } }, "additionalProperties": false },
+        "badges": { "$ref": "#/$defs/cardBadges" },
+        "rules": { "description": "card: looks chosen by what the card shows. The first rule whose match fits the item wins.", "type": "array", "items": { "$ref": "#/$defs/cardRule" } },
+        "backdrop": { "description": "detail: the page's backdrop.", "type": "object", "properties": {
+          "fullBleed": { "description": "true: the artwork fills the screen behind everything (a home video's own frame when it has no backdrop).", "type": "boolean" },
+          "scrim": { "type": "object", "properties": {
+            "bottom": { "type": "number", "minimum": 0, "maximum": 1 },
+            "start": { "type": "number", "minimum": 0, "maximum": 1 },
+            "vignette": { "type": "number", "minimum": 0, "maximum": 1 } }, "additionalProperties": false } } },
+        "frame": { "description": "detail: the panel behind the overview. 'transparent' background and radius 0 drop it.", "type": "object", "properties": {
+          "background": { "$ref": "#/$defs/tokenOrColor" },
+          "radius": { "type": "number", "minimum": 0, "maximum": 120 } } },
+        "title": { "description": "detail: the title block.", "type": "object", "properties": {
+          "logo": { "description": "true: the title logo, large, in place of the text title when there is one.", "type": "boolean" },
+          "logoHeight": { "type": "number", "minimum": 40, "maximum": 300 },
+          "logoWidth": { "type": "number", "minimum": 120, "maximum": 900 },
+          "size": { "description": "Text title size.", "type": "number", "minimum": 24, "maximum": 120 },
+          "dateFor": { "description": "Item types that show their full premiere date under the title (home videos: [\"Video\"]).", "type": "array", "items": { "type": "string" } } } },
+        "topBar": { "description": "detail: false hides the top bar over a details page on TV (tvOS); Back returns.", "type": "boolean" },
+        "ratings": { "description": "detail.", "type": "object", "properties": { "inline": { "description": "true: ratings sit in the metadata line, unboxed.", "type": "boolean" } } },
+        "buttons": { "$ref": "#/$defs/detailBar" },
+        "tabs": { "$ref": "#/$defs/detailBar" },
         "position": { "description": "Placed components (mediaBar.infoCard).", "enum": ["bottomStart", "bottomCenter", "bottomEnd"] },
         "focused": { "description": "Laid on top while focused.", "$ref": "#/$defs/componentStyle" },
         "selected": { "description": "Laid on top while selected (the current top bar entry).", "$ref": "#/$defs/componentStyle" }
       }
+    },
+    "cardBadges": {
+      "description": "card.badges (and card.poster / card.landscape .badges on top): what a card draws over its artwork. Each left out keeps the stock badge.",
+      "type": "object",
+      "properties": {
+        "favorite": { "description": "false: no heart.", "type": "boolean" },
+        "watched": { "description": "'corner' (stock), 'focused' (a check only on the focused card) or false.", "enum": ["corner", "focused", false] },
+        "progress": { "description": "false: no resume bar.", "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "cardRule": {
+      "description": "One card.rules entry. Every value is optional.",
+      "type": "object",
+      "required": ["match"],
+      "properties": {
+        "match": { "description": "A key this client doesn't know never matches.", "type": "object", "properties": {
+          "itemTypes": { "type": "array", "items": { "type": "string" } },
+          "tags": { "description": "Any of these (case-insensitive).", "type": "array", "items": { "type": "string" } } }, "additionalProperties": false },
+        "aspect": { "description": "Card width / height (home videos: 1.78).", "type": "number", "minimum": 0.4, "maximum": 3 },
+        "fit": { "description": "'cover' crops to the card (stock); 'contain' shows the whole frame.", "enum": ["cover", "contain"] },
+        "fill": { "description": "With fit contain: 'blur' fills the sides with a blurred copy of the frame; else the card colour.", "enum": ["blur", "none"] },
+        "labelVisibility": { "enum": ["always", "focused", "never"] },
+        "subtitle": { "description": "'date': the premiere date (else the year); 'year'.", "enum": ["date", "year"] },
+        "titleAfter": { "description": "The card title is the name's text after this (' - ' turns 'May 9, 1997 - TJ's 7th birthday' into 'TJ's 7th birthday' while the date shows as the subtitle; also the detail title when it prints the date).", "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "detailBar": {
+      "description": "detail.buttons / detail.tabs.",
+      "type": "object",
+      "properties": {
+        "align": { "description": "'start': left-aligned under the metadata (tvOS); else centred (stock).", "enum": ["start", "center"] },
+        "background": { "description": "The platter behind the bar; 'transparent' drops it.", "$ref": "#/$defs/tokenOrColor" }
+      },
+      "additionalProperties": false
     },
     "topBarStyle": {
       "description": "theme.components.topBar: plain style properties for the top bar, drawn as given. Absent: the stock bar (labels open on focus; the current page has a subtle tint and a full-strength icon). Any prop left out keeps the stock value.",
@@ -674,7 +733,13 @@
                       },
                       "additionalProperties": false
                     },
-                    "sheen": { "description": "Opacity of a soft light across the top of the artwork.", "type": "number", "minimum": 0, "maximum": 0.5 }
+                    "sheen": { "description": "Opacity of a soft light across the top of the artwork.", "type": "number", "minimum": 0, "maximum": 0.5 },
+                "ring": { "description": "A thin edge on the focused artwork, lifted with it, so focus reads on dark artwork (Apple TV example: 2 px at 70% white).", "type": "object", "properties": {
+                  "width": { "type": "number", "minimum": 0, "maximum": 6 },
+                  "color": { "$ref": "#/$defs/tokenOrColor" } }, "additionalProperties": false },
+                "glow": { "description": "A soft light around the focused card.", "type": "object", "properties": {
+                  "blur": { "type": "number", "minimum": 0, "maximum": 80 },
+                  "color": { "$ref": "#/$defs/tokenOrColor" } }, "additionalProperties": false }
                   },
                   "additionalProperties": false
                 }

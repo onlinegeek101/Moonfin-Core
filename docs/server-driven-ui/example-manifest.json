@@ -27,7 +27,13 @@
     },
     "home-videos": {
       "title": "Home Videos",
-      "layout": { "template": "rows" },
+      "layout": { "template": "heroRows" },
+      "mediaBar": {
+        "heightFraction": 0.72,
+        "peek": true,
+        "itemTypes": ["Video"],
+        "libraryIds": ["HOME_VIDEOS_LIBRARY_ID"]
+      },
       "sections": [
         {
           "kind": "pluginDynamic",

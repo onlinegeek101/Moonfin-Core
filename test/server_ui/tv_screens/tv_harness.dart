@@ -23,6 +23,7 @@ import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:moonfin/auth/store/authentication_store.dart';
 import 'package:moonfin/data/database/offline_database.dart';
 import 'package:moonfin/data/offline/offline_catalog.dart';
+import 'package:moonfin/data/offline/offline_views.dart';
 import 'package:moonfin/data/preview/sample_catalog.dart';
 import 'package:moonfin/data/repositories/offline_repository.dart';
 import 'package:moonfin/data/services/connectivity_service.dart';
@@ -110,6 +111,164 @@ abstract final class SampleIds {
   ];
 }
 
+/// Home videos: Jellyfin `Video` items, camcorder frames with no poster,
+/// logo, rating or genres, titled by date and event, tagged, and filed in
+/// one folder per event. Added to [sampleLibrary] by [addHomeVideos].
+abstract final class HomeVideos {
+  static const birthdayEvent = 'a1b2c3d4e5f60718293a4b5c6d7e8f90';
+  static const lakeEvent = 'b2c3d4e5f60718293a4b5c6d7e8f9001';
+  static const cake = 'c3d4e5f60718293a4b5c6d7e8f900112';
+  static const presents = 'd4e5f60718293a4b5c6d7e8f90011223';
+  static const backyard = 'e5f60718293a4b5c6d7e8f9001122334';
+  static const dock = 'f60718293a4b5c6d7e8f900112233445';
+  static const canoe = '0718293a4b5c6d7e8f90011223344556';
+  static const sunset = '18293a4b5c6d7e8f9001122334455667';
+  static const birthday = [cake, presents, backyard];
+  static const lake = [dock, canoe, sunset];
+  static const all = [...birthday, ...lake];
+}
+
+const _fixtures = '../../test/server_ui/tv_screens/fixtures';
+
+/// Adds the [HomeVideos] (a 640x480 4:3 camcorder frame, a 1280x720 16:9
+/// one) and their event folders to the sample library JSON.
+void addHomeVideos(Map<String, dynamic> library) {
+  final items = library['items'] as List;
+  final images = library['images'] as Map;
+  // A home videos library, as Jellyfin names it, holding the event folders.
+  (library['views'] as List).add({
+    'Id': OfflineViews.videos,
+    'Name': 'Home Videos',
+    'Type': 'CollectionFolder',
+    'CollectionType': 'homevideos',
+    'IsFolder': true,
+    'ImageTags': <String, String>{},
+    'BackdropImageTags': <String>[],
+  });
+  final template = Map<String, dynamic>.from(
+    items.firstWhere((i) => i['Id'] == SampleIds.hero) as Map,
+  );
+  void folder(String id, String name, int year) {
+    items.add({
+      'Name': name,
+      'Id': id,
+      'Type': 'Folder',
+      'IsFolder': true,
+      'ProductionYear': year,
+      'ImageTags': <String, String>{},
+      'BackdropImageTags': <String>[],
+    });
+  }
+
+  void video(
+    String id,
+    String name,
+    String date,
+    String parent,
+    String frame,
+    double aspect,
+    List<String> tags,
+    String overview,
+  ) {
+    items.add({
+      ...template,
+      'Name': name,
+      'Id': id,
+      'Type': 'Video',
+      'ParentId': parent,
+      'SortName': name.toLowerCase(),
+      'PremiereDate': '${date}T12:00:00.0000000Z',
+      'ProductionYear': int.parse(date.substring(0, 4)),
+      'Overview': overview,
+      'Taglines': <String>[],
+      'Genres': <String>[],
+      'GenreItems': <Object>[],
+      'Studios': <Object>[],
+      'People': <Object>[],
+      'Tags': tags,
+      'OfficialRating': null,
+      'CommunityRating': null,
+      'PrimaryImageAspectRatio': aspect,
+      'ImageTags': {'Primary': 'hv$id'.substring(0, 32)},
+      'BackdropImageTags': <String>[],
+      'UserData': {
+        'PlaybackPositionTicks': 0,
+        'PlayCount': 0,
+        'IsFavorite': false,
+        'Played': false,
+        'Key': id,
+        'ItemId': id,
+      },
+    });
+    images[id] = {'Primary': '$_fixtures/$frame'};
+  }
+
+  folder(HomeVideos.birthdayEvent, "TJ's 7th birthday", 1997);
+  folder(HomeVideos.lakeEvent, 'Lake weekend', 2019);
+  video(
+    HomeVideos.cake,
+    "May 9, 1997 - TJ's 7th birthday",
+    '1997-05-09',
+    HomeVideos.birthdayEvent,
+    'home-video-1997-a-4x3.jpg',
+    4 / 3,
+    ['Birthday', 'Family'],
+    'Candles, the cake Grandma made, and everyone singing a little off key '
+        'in the back garden.',
+  );
+  video(
+    HomeVideos.presents,
+    'May 9, 1997 - Opening presents',
+    '1997-05-09',
+    HomeVideos.birthdayEvent,
+    'home-video-1997-b-4x3.jpg',
+    4 / 3,
+    ['Birthday', 'Family'],
+    'The bike, finally, and the long wait for Dad to find the right '
+        'screwdriver.',
+  );
+  video(
+    HomeVideos.backyard,
+    'May 10, 1997 - Backyard games',
+    '1997-05-10',
+    HomeVideos.birthdayEvent,
+    'home-video-1997-a-4x3.jpg',
+    4 / 3,
+    ['Birthday'],
+    'Water balloons the morning after.',
+  );
+  video(
+    HomeVideos.dock,
+    'July 4, 2019 - Off the dock',
+    '2019-07-04',
+    HomeVideos.lakeEvent,
+    'home-video-2019-a-16x9.jpg',
+    16 / 9,
+    ['Holiday', 'Summer'],
+    'Everyone jumping off the dock before the fireworks.',
+  );
+  video(
+    HomeVideos.canoe,
+    'July 5, 2019 - Canoe race',
+    '2019-07-05',
+    HomeVideos.lakeEvent,
+    'home-video-2019-b-16x9.jpg',
+    16 / 9,
+    ['Holiday', 'Summer'],
+    'Three canoes, one winner, and a lot of splashing.',
+  );
+  video(
+    HomeVideos.sunset,
+    'July 6, 2019 - Last night at the lake',
+    '2019-07-06',
+    HomeVideos.lakeEvent,
+    'home-video-2019-a-16x9.jpg',
+    16 / 9,
+    ['Holiday'],
+    'Sparklers on the beach as the sun goes down.',
+  );
+}
+
 /// The looks screenshots are taken in.
 enum TvLook {
   /// The manifest with no `theme`: the stock app.
@@ -142,10 +301,25 @@ Map<String, Object?> sampleManifest(TvLook look) {
     },
     'home-videos': {
       'title': 'Home Videos',
-      'layout': {'template': 'rows'},
+      'layout': {'template': 'heroRows'},
+      'mediaBar': {
+        'heightFraction': 0.72,
+        'peek': true,
+        'itemTypes': ['Video'],
+      },
       'sections': [
-        {'kind': 'endpoint', 'url': '/Test/Rows/family', 'title': 'Family'},
-        {'kind': 'endpoint', 'url': '/Test/Rows/trips', 'title': 'Trips'},
+        {
+          'kind': 'endpoint',
+          'url': '/Test/Rows/family',
+          'title': 'Family',
+          'itemTypes': ['Video'],
+        },
+        {
+          'kind': 'endpoint',
+          'url': '/Test/Rows/trips',
+          'title': 'Trips',
+          'itemTypes': ['Video'],
+        },
       ],
     },
     'movies': {
@@ -187,7 +361,15 @@ Map<String, Object?> sampleManifest(TvLook look) {
       ],
     },
   ];
-  m.remove('detailContent');
+  // Home videos: the example's rule, on the sample's event folders (its
+  // libraryIds stand for a real server's home videos library).
+  final homeVideoRule = Map<String, Object?>.from(
+    (m['detailContent'] as List).first as Map,
+  );
+  homeVideoRule['match'] = {
+    'itemTypes': ['Video'],
+  };
+  m['detailContent'] = [homeVideoRule];
   m.remove('providerLinksUrl');
   (m['search'] as Map)['answerUrl'] = '/Test/SearchAnswer';
   (m['search'] as Map).remove('suggestionsUrl');
@@ -205,6 +387,11 @@ Map<String, Object?> sampleManifest(TvLook look) {
         'heightFraction': 0.74,
         'peek': true,
       };
+      // The same height on the home videos page, so a page switch keeps the
+      // rows where they are.
+      (((m['pages'] as Map)['home-videos'] as Map)['mediaBar']
+              as Map)['heightFraction'] =
+          0.74;
   }
   return m;
 }
@@ -235,32 +422,29 @@ Object? sampleEndpoint(RequestOptions o) {
   if (path.endsWith('/Test/Rows/family')) {
     return {
       'rows': [
-        {
-          'title': 'Family',
-          'itemIds': [
-            SampleIds.coffeeRun,
-            SampleIds.dweebs,
-            SampleIds.spring,
-            SampleIds.bigBuckBunny,
-            SampleIds.hero,
-            SampleIds.charge,
-          ],
-        },
+        {'title': 'Family', 'itemIds': HomeVideos.birthday},
       ],
     };
   }
   if (path.endsWith('/Test/Rows/trips')) {
     return {
       'rows': [
+        {'title': 'Trips', 'itemIds': HomeVideos.lake},
+      ],
+    };
+  }
+  // detailContent's "More from this year" for a home video.
+  final year = RegExp(r'/Curator/HomeVideos/Year/(\d+)').firstMatch(path);
+  if (year != null) {
+    final exclude = o.uri.queryParameters['exclude'];
+    final ids = year.group(1) == '1997' ? HomeVideos.birthday : HomeVideos.lake;
+    return {
+      'rows': [
         {
-          'title': 'Trips',
+          'title': 'More from ${year.group(1)}',
           'itemIds': [
-            SampleIds.cosmos,
-            SampleIds.sintel,
-            SampleIds.elephantsDream,
-            SampleIds.sita,
-            SampleIds.wingIt,
-            SampleIds.glassHalf,
+            for (final id in ids)
+              if (id != exclude) id,
           ],
         },
       ],
@@ -516,10 +700,9 @@ Future<TvApp> startTvApp(
   );
   final json = await tester.runAsync(() => File(sampleLibrary).readAsString());
   final base = Uri.parse('${Directory('web/preview').absolute.path}/');
-  final catalog = SampleCatalog.fromJson(
-    jsonDecode(json!) as Map<String, dynamic>,
-    base,
-  );
+  final library = jsonDecode(json!) as Map<String, dynamic>;
+  addHomeVideos(library);
+  final catalog = SampleCatalog.fromJson(library, base);
   loadSampleCatalog = () async => catalog;
 
   final adapter = FakeServerUiAdapter(sampleEndpoint)..delay = endpointDelay;

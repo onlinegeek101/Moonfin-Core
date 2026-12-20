@@ -9,6 +9,9 @@ import 'package:moonfin_design/moonfin_design.dart';
 import 'seerr/seerr_media_type_badge.dart';
 import '../../preference/preference_constants.dart';
 import '../../server_ui/motion/motion_tokens.dart';
+import '../../server_ui/layout/card_badges.dart'; // server-ui
+import '../../server_ui/layout/card_rules.dart'; // server-ui
+import '../../server_ui/layout/row_look.dart' show serverUiLiftsFromCentre; // server-ui
 import '../../server_ui/theme/server_ui_focus.dart'; // server-ui
 import '../../util/artwork_request_size.dart';
 import '../../util/platform_detection.dart';
@@ -489,6 +492,10 @@ class _MediaCardState extends State<MediaCard> with FocusStateMixin {
             final cardWidth = cardConstraints.maxWidth.isFinite
                 ? cardConstraints.maxWidth
                 : (widget.width.isFinite ? widget.width : 150.0);
+            // server-ui: how far a centred lift grows past the artwork's foot.
+            final liftDrop = cardActive && serverUiLiftsFromCentre()
+                ? cardWidth / widget.aspectRatio * (MediaCard.focusScale - 1) / 2
+                : 0.0;
             final card = Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
@@ -499,7 +506,9 @@ class _MediaCardState extends State<MediaCard> with FocusStateMixin {
                     scale: cardActive ? MediaCard.focusScale : 1.0,
                     duration: navigationAnimationDuration,
                     curve: focusCurve,
-                    alignment: (widget.showLabel && widget.title != null) ||
+                    alignment: serverUiLiftsFromCentre() // server-ui: tvOS lifts in place
+                        ? Alignment.center
+                        : (widget.showLabel && widget.title != null) ||
                             widget.cardFocusExpansion
                         ? Alignment.bottomCenter
                         : Alignment.center,
@@ -556,7 +565,7 @@ class _MediaCardState extends State<MediaCard> with FocusStateMixin {
                     SizedBox(
                       height: titleLineHeight,
                       width: cardWidth,
-                      child: serverUiCardLabel(context, focused: effectiveFocused, landscape: widget.aspectRatio > 1, child: showMarquee // server-ui: labels on focus only, room kept
+                      child: serverUiCardLabel(context, focused: effectiveFocused, landscape: widget.aspectRatio > 1, itemType: widget.itemType, text: widget.title, style: titleStyle, width: cardWidth, drop: liftDrop, dropDuration: navigationAnimationDuration, child: showMarquee // server-ui: labels on focus only, room kept, overhanging the card
                           ? MarqueeText(
                               text: widget.title!,
                               style: titleStyle,
@@ -577,7 +586,7 @@ class _MediaCardState extends State<MediaCard> with FocusStateMixin {
                     SizedBox(
                       height: subtitleLineHeight,
                       width: cardWidth,
-                      child: serverUiCardLabel(context, focused: effectiveFocused, landscape: widget.aspectRatio > 1, child: showMarquee // server-ui
+                      child: serverUiCardLabel(context, focused: effectiveFocused, landscape: widget.aspectRatio > 1, itemType: widget.itemType, text: widget.subtitle, style: subtitleStyle, width: cardWidth, drop: liftDrop, dropDuration: navigationAnimationDuration, child: showMarquee // server-ui
                           ? MarqueeText(
                               text: widget.subtitle!,
                               style: subtitleStyle,
@@ -602,7 +611,7 @@ class _MediaCardState extends State<MediaCard> with FocusStateMixin {
                 ],
               ],
             );
-            if (!widget.focusGrowsDown) return card;
+            if (!widget.focusGrowsDown || serverUiLiftsFromCentre()) return card; // server-ui: a centred lift needs no shift
             // The artwork scales up from its bottom edge, so moving the whole
             // card down by that growth on the same curve holds its top still.
             final growth = cardActive
@@ -851,6 +860,8 @@ class _CardImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final badges = serverUiCardBadges(landscape: aspectRatio > 1); // server-ui: card.badges
+    final isFavorite = this.isFavorite && badges.favorite; // server-ui
     final radius = isCircular ? 999.0 : 8.0;
     final showBorder = !suppressFocusBorder && (focused || hovered) && !serverUiFocusRingOff(); // server-ui: ring: none
     final borderColor =
@@ -916,6 +927,7 @@ class _CardImage extends StatelessWidget {
                       ? Stack(
                           fit: StackFit.expand,
                           children: [
+                            serverUiLetterboxedArt(itemType, (fit) => BoundedNetworkImage(imageUrl: imageUrl!, fit: fit, fadeInDuration: Duration.zero, maxWidth: MediaCard.decodeMaxWidthFor(imageSourceAspectRatio ?? aspectRatio), errorBuilder: (_, _, _) => _PlaceholderIcon(itemType: itemType, title: title))) ?? // server-ui: card.rules fit/fill
                             BoundedNetworkImage(
                               imageUrl: imageUrl!,
                               fit:
@@ -1042,13 +1054,19 @@ class _CardImage extends StatelessWidget {
                     right: 6,
                     child: SeerrStatusDot(status: seerrStatus),
                   )
-                else if (_showWatchedIndicator)
+                else if (_showWatchedIndicator && badges.watched == ServerUiWatchedBadge.corner) // server-ui
                   Positioned(
                     top: bannerInset + 6,
                     right: 6,
                     child: _buildWatchedIndicator(),
+                  )
+                else if (_showWatchedIndicator && isPlayed && badges.watched == ServerUiWatchedBadge.focused) // server-ui: a quiet check on focus
+                  Positioned(
+                    top: bannerInset + 8,
+                    right: 8,
+                    child: serverUiFocusedWatchedCheck(focused: focused, duration: navigationAnimationDuration, curve: MotionTokens.of(context).curve),
                   ),
-                if (showsProgressBar(playedPercentage))
+                if (showsProgressBar(playedPercentage) && badges.progress) // server-ui
                   Positioned(
                     left: 6,
                     right: 6,

@@ -3,6 +3,8 @@
 // screens are written as PNGs under `<TV_SHOTS_DIR>/<look>/`; either way each
 // one must render without an exception.
 
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -72,10 +74,31 @@ Future<void> shootLook(
   expect(find.byType(SearchScreen), findsOneWidget);
   await app.shot(dir, '05-search-answer');
 
-  // The home videos page: rows only, no banner.
+  // The home videos page: a banner of their own frames, then rows of Video
+  // items (4:3 and 16:9 camcorder frames).
   await app.go('${Destinations.home}?page=home-videos');
   await app.settle(rounds: 30);
   await app.shot(dir, '06-home-videos');
+
+  // Into the Family row, one card along.
+  await app.key(LogicalKeyboardKey.arrowDown);
+  await app.key(LogicalKeyboardKey.arrowRight);
+  await app.settle(rounds: 6);
+  await app.shot(dir, '07-home-video-card-focused');
+  debugPrint('[$dir] home video card focus: ${focusedDescription()}');
+
+  // A home video's details: its frame full bleed, title and date, and the
+  // server's Same event / More from this year rows.
+  await app.push(Destinations.item(HomeVideos.cake));
+  await app.settle(rounds: 30);
+  expect(find.byType(ItemDetailScreen), findsWidgets);
+  await app.shot(dir, '08-detail-home-video');
+  // Down from the buttons to the tab bar, then right to the server's rows.
+  await app.key(LogicalKeyboardKey.arrowDown);
+  await app.key(LogicalKeyboardKey.arrowRight);
+  await app.settle(rounds: 12);
+  await app.shot(dir, '09-detail-home-video-rows');
+  debugPrint('[$dir] home video rows focus: ${focusedDescription()}');
 
   if (overflows.isNotEmpty) {
     debugPrint('[$dir] overflows:\n  ${overflows.toSet().join('\n  ')}');
@@ -85,7 +108,9 @@ Future<void> shootLook(
 }
 
 void main() {
+  final only = Platform.environment['TV_LOOK'];
   for (final look in TvLook.values) {
+    if (only != null && only.isNotEmpty && look.name != only) continue;
     testWidgets('TV screens render, ${look.name} look', (tester) async {
       await shootLook(tester, look);
     });

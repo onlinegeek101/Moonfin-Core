@@ -6,6 +6,7 @@ import '../../../data/repositories/tmdb_repository.dart';
 import '../../../preference/home_rows.dart';
 import '../../../preference/preference_constants.dart';
 import '../../../preference/user_preferences.dart';
+import '../../../server_ui/layout/card_rules.dart'; // server-ui
 import '../../../server_ui/layout/row_look.dart'; // server-ui
 import '../../../util/artwork_request_size.dart';
 import '../../../util/platform_detection.dart';
@@ -291,6 +292,7 @@ double aspectRatioForRowItem(
   if (row.id == 'mdblist_watching_now') {
     return 16 / 9;
   }
+  if (serverUiCardRuleForItem(item)?.aspect case final ruled?) return ruled; // server-ui: card.rules
   if (row.isAudio) {
     return 1.0;
   }
@@ -341,6 +343,12 @@ String? resolveRowImageUrl(
   double requestScale, {
   bool isMyMediaRow = false,
 }) {
+  // server-ui: a card.rules shape draws the item's own frame (home videos
+  // have no posters or thumbs, their Primary is the frame).
+  if (serverUiCardRuleForItem(item)?.aspect case final ruled?) {
+    final url = resolvePrimaryImageUrl(item, imageApi, maxWidth: artworkRequestWidth(height * ruled, requestScale, ArtworkShape.landscape));
+    if (url != null) return url;
+  }
   if (imageType == ImageType.poster && isMyMediaRow) {
     final primaryAr = item.rawData['PrimaryImageAspectRatio'] as num?;
     if (primaryAr != null && primaryAr >= 1.0) {

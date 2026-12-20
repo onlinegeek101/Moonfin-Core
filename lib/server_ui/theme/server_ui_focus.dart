@@ -6,7 +6,12 @@
 //     "lift": {
 //       "scale": 1.09,                      // 1.0 to 1.15
 //       "shadow": {"blur": 30, "y": 16, "color": "#66000000"},
-//       "sheen": 0.12                       // 0 to 0.5, a soft top light
+//       "sheen": 0.12,                      // 0 to 0.5, a soft top light
+//       "ring": {"width": 2, "color": "#B3FFFFFF"}, // a thin edge, tight
+//                                           // to the artwork and lifted with
+//                                           // it: the focused card reads on
+//                                           // dark artwork and a dark page
+//       "glow": {"blur": 24, "color": "#40FFFFFF"}  // a soft light around it
 //     }
 //   }
 //
@@ -18,6 +23,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../layout/card_rules.dart';
 import 'server_ui_style.dart';
 import 'server_ui_tokens.dart';
 
@@ -30,6 +36,10 @@ class ServerUiFocusLift {
     this.shadowY = 0,
     this.shadowColor,
     this.sheen = 0,
+    this.ringWidth = 0,
+    this.ringColor,
+    this.glowBlur = 0,
+    this.glowColor,
   });
 
   final double? scale;
@@ -40,16 +50,29 @@ class ServerUiFocusLift {
   /// Opacity of the light across the top of the artwork.
   final double sheen;
 
+  /// A thin edge drawn on the artwork while focused (0: none).
+  final double ringWidth;
+  final Color? ringColor;
+
+  /// A soft light around the focused card (blur 0: none).
+  final double glowBlur;
+  final Color? glowColor;
+
+  bool get hasRing => ringWidth > 0 && ringColor != null;
+  bool get hasGlow => glowBlur > 0 && glowColor != null;
+
   bool get hasShadow => shadowColor != null && shadowBlur > 0;
 
   /// The shadow a focused card casts, or null.
-  List<BoxShadow>? get shadows => hasShadow
+  List<BoxShadow>? get shadows => hasShadow || hasGlow
       ? [
-          BoxShadow(
-            color: shadowColor!,
-            blurRadius: shadowBlur,
-            offset: Offset(0, shadowY),
-          ),
+          if (hasShadow)
+            BoxShadow(
+              color: shadowColor!,
+              blurRadius: shadowBlur,
+              offset: Offset(0, shadowY),
+            ),
+          if (hasGlow) BoxShadow(color: glowColor!, blurRadius: glowBlur),
         ]
       : null;
 
@@ -59,6 +82,8 @@ class ServerUiFocusLift {
         v is num && v >= min && v <= max ? v.toDouble() : null;
     final shadow = raw['shadow'];
     final s = shadow is Map ? shadow : const {};
+    final ring = raw['ring'] is Map ? raw['ring'] as Map : const {};
+    final glow = raw['glow'] is Map ? raw['glow'] as Map : const {};
     // `opacity` is shorthand for a black shadow.
     final opacity = n(s['opacity'], 0, 1);
     final color =
@@ -70,8 +95,16 @@ class ServerUiFocusLift {
       shadowY: n(s['y'], -60, 60) ?? 0,
       shadowColor: color,
       sheen: n(raw['sheen'], 0, 0.5) ?? 0,
+      ringWidth: n(ring['width'], 0, 6) ?? 0,
+      ringColor: serverUiParseColor(ring['color']),
+      glowBlur: n(glow['blur'], 0, 80) ?? 0,
+      glowColor: serverUiParseColor(glow['color']),
     );
-    return lift.scale == null && !lift.hasShadow && lift.sheen == 0
+    return lift.scale == null &&
+            !lift.hasShadow &&
+            lift.sheen == 0 &&
+            !lift.hasRing &&
+            !lift.hasGlow
         ? null
         : lift;
   }
@@ -83,11 +116,24 @@ class ServerUiFocusLift {
       other.shadowBlur == shadowBlur &&
       other.shadowY == shadowY &&
       other.shadowColor == shadowColor &&
-      other.sheen == sheen;
+      other.sheen == sheen &&
+      other.ringWidth == ringWidth &&
+      other.ringColor == ringColor &&
+      other.glowBlur == glowBlur &&
+      other.glowColor == glowColor;
 
   @override
-  int get hashCode =>
-      Object.hash(scale, shadowBlur, shadowY, shadowColor, sheen);
+  int get hashCode => Object.hash(
+    scale,
+    shadowBlur,
+    shadowY,
+    shadowColor,
+    sheen,
+    ringWidth,
+    ringColor,
+    glowBlur,
+    glowColor,
+  );
 }
 
 /// The active theme's lift, or null for the stock focus.
@@ -109,12 +155,15 @@ Widget serverUiFocusLiftLayers({
   required Widget child,
 }) {
   final lift = serverUiFocusLift();
-  if (lift == null || (!lift.hasShadow && lift.sheen == 0)) return child;
+  if (lift == null ||
+      (!lift.hasShadow && lift.sheen == 0 && !lift.hasRing && !lift.hasGlow)) {
+    return child;
+  }
   return Stack(
     fit: StackFit.expand,
     clipBehavior: Clip.none,
     children: [
-      if (lift.hasShadow)
+      if (lift.hasShadow || lift.hasGlow)
         Positioned.fill(
           child: IgnorePointer(
             child: AnimatedOpacity(
@@ -154,6 +203,26 @@ Widget serverUiFocusLiftLayers({
             ),
           ),
         ),
+      if (lift.hasRing)
+        Positioned.fill(
+          child: IgnorePointer(
+            child: AnimatedOpacity(
+              opacity: focused ? 1 : 0,
+              duration: duration,
+              curve: curve,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: radius,
+                  border: Border.all(
+                    color: lift.ringColor!,
+                    width: lift.ringWidth,
+                    strokeAlign: BorderSide.strokeAlignOutside,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
     ],
   );
 }
@@ -162,23 +231,130 @@ Widget serverUiFocusLiftLayers({
 /// `card.poster` / `card.landscape` `labelVisibility` says: `focused` fades
 /// it in on focus only, `never` hides it. The room stays either way, so a
 /// row never changes height or reflows when focus moves.
+///
+/// With `focused` and the line's [text] and [style], the line is drawn by
+/// this hook: it may run past the card's [width], up to [overhang] times it,
+/// fading out at its end if it's longer still, the way tvOS shows a focused
+/// title. It overhangs in paint only (an [OverflowBox]), so nothing in the
+/// row lays out again. [drop] moves it down by as much as the focused
+/// artwork grows past its bottom edge, so a centred lift never covers it,
+/// over [dropDuration] (the card's own focus time, so they move as one).
 Widget serverUiCardLabel(
   BuildContext context, {
   required bool focused,
   required bool landscape,
   required Widget child,
+  String? itemType,
+  String? text,
+  TextStyle? style,
+  double? width,
+  double drop = 0,
+  Duration dropDuration = const Duration(milliseconds: 180),
+  double overhang = 1.6,
 }) {
-  final style = ServerUiStyle.of(context)
+  final cardStyle = ServerUiStyle.of(context)
       .card(landscape ? 'landscape' : 'poster');
-  if (style.isEmpty ||
-      style.labelVisibility == ServerUiLabelVisibility.auto ||
-      style.labelVisibility == ServerUiLabelVisibility.always) {
-    return child;
+  // A card.rules entry for the item's type (home videos: always) wins.
+  final visibility = switch (serverUiCardRuleFor(itemType)?.labelVisibility) {
+    'always' => ServerUiLabelVisibility.always,
+    'focused' => ServerUiLabelVisibility.focused,
+    'never' => ServerUiLabelVisibility.never,
+    _ => cardStyle.labelVisibility,
+  };
+  if (visibility == ServerUiLabelVisibility.auto) return child;
+  const duration = Duration(milliseconds: 180);
+  const curve = Curves.easeOutCubic;
+  if (visibility == ServerUiLabelVisibility.always) {
+    // Always there; it only steps down out of the lifted artwork's way.
+    return TweenAnimationBuilder<double>(
+      tween: Tween(end: focused ? drop : 0),
+      duration: dropDuration,
+      curve: curve,
+      builder: (context, dy, child) =>
+          Transform.translate(offset: Offset(0, dy), child: child),
+      child: child,
+    );
   }
-  return AnimatedOpacity(
-    opacity: style.showsLabel(stock: true, focused: focused) ? 1 : 0,
-    duration: const Duration(milliseconds: 180),
-    curve: Curves.easeOutCubic,
-    child: child,
+  final shown = visibility == ServerUiLabelVisibility.focused && focused;
+  Widget line = child;
+  if (visibility == ServerUiLabelVisibility.focused &&
+      text != null &&
+      width != null &&
+      width.isFinite) {
+    line = _OverhangingLine(
+      text: text,
+      style: style,
+      width: width,
+      overhang: overhang,
+    );
+  }
+  return TweenAnimationBuilder<double>(
+    tween: Tween(end: shown ? drop : 0),
+    duration: dropDuration,
+    curve: curve,
+    builder: (context, dy, child) => Transform.translate(
+      offset: Offset(0, dy),
+      child: child,
+    ),
+    child: AnimatedOpacity(
+      opacity: shown ? 1 : 0,
+      duration: duration,
+      curve: curve,
+      child: line,
+    ),
   );
+}
+
+/// One line of text starting at the card's leading edge, allowed past the
+/// card up to `width * overhang`, faded at its end when even that is short.
+class _OverhangingLine extends StatelessWidget {
+  const _OverhangingLine({
+    required this.text,
+    required this.style,
+    required this.width,
+    required this.overhang,
+  });
+
+  final String text;
+  final TextStyle? style;
+  final double width;
+  final double overhang;
+
+  @override
+  Widget build(BuildContext context) {
+    final max = width * overhang;
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: DefaultTextStyle.of(context).style.merge(style)),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final fits = painter.width <= max;
+    painter.dispose();
+    Widget label = Text(
+      text,
+      maxLines: 1,
+      softWrap: false,
+      overflow: TextOverflow.clip,
+      style: style,
+    );
+    if (!fits) {
+      label = ShaderMask(
+        blendMode: BlendMode.dstIn,
+        shaderCallback: (bounds) => LinearGradient(
+          begin: AlignmentDirectional.centerStart,
+          end: AlignmentDirectional.centerEnd,
+          colors: const [Colors.white, Colors.white, Colors.transparent],
+          stops: const [0, 0.82, 1],
+        ).createShader(bounds, textDirection: Directionality.of(context)),
+        child: SizedBox(width: max, child: label),
+      );
+    }
+    return OverflowBox(
+      alignment: AlignmentDirectional.centerStart,
+      minWidth: 0,
+      maxWidth: max,
+      child: Align(alignment: AlignmentDirectional.centerStart, child: label),
+    );
+  }
 }

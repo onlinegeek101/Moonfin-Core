@@ -185,12 +185,19 @@ class MediaBarViewModel extends ChangeNotifier {
     super.dispose();
   }
 
+  String _barKey = serverUiBarCacheKey(); // server-ui
+
   Future<void> load({
     BuildContext? context,
     bool preserveCurrent = true,
     bool force = false,
   }) async {
+    // server-ui: a page with banner titles of its own (home videos) reloads
+    // the bar it finds holding another page's slides.
+    final barKey = serverUiBarCacheKey(); // server-ui
+    if (barKey != _barKey) force = true; // server-ui
     if (_state is! MediaBarLoading && !force) return;
+    _barKey = barKey; // server-ui
     if (_isLoading) {
       // A forced load asks for different titles than the one running, so it
       // runs once that one is done rather than being dropped.

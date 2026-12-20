@@ -125,6 +125,8 @@ import '../../widgets/skeleton/skeleton_home_row.dart';
 import '../../widgets/skeleton/skeleton_shimmer.dart';
 import '../../../preference/seerr_preferences.dart';
 import '../../../server_ui/server_ui_controller.dart'; // server-ui
+import '../../../server_ui/layout/card_rules.dart' show serverUiCardSubtitle, serverUiCardTitle, serverUiPendingRowAspect; // server-ui
+import '../../../server_ui/layout/row_look.dart' show serverUiLiftAbove; // server-ui
 import '../../../server_ui/layout/stable_layout.dart'; // server-ui
 import '../../../server_ui/motion/motion_tokens.dart'; // server-ui
 import '../../../server_ui/server_ui_hooks.dart'; // server-ui
@@ -1049,8 +1051,9 @@ class HomeRowListState extends State<HomeRowList>
   double _rowPeekCover = 0;
   // The first row's title band as laid out, keyed by the row it was measured
   // on, since fonts and the desktop scroll buttons change it.
-  String? _rowPeekHeaderRowId;
-  double? _rowPeekHeader;
+  // server-ui: one per row, so a page switched back to starts where it was
+  // measured (no one-frame dip of the first row).
+  static final Map<String, double> _rowPeekHeaders = {}; // server-ui
   List<double> _cachedRowTargetOffsets = [];
   double _cachedRowTargetMaxScrollExtent = -1.0;
   bool _cachedRowTargetFullScreenRows = false;
@@ -2868,16 +2871,14 @@ class HomeRowListState extends State<HomeRowList>
     final extraTopPadding = isHomeRowModern(row, prefs)
         ? slack * 0.1
         : slack / 2;
-    final header = _rowPeekHeaderRowId == row.id && _rowPeekHeader != null
-        ? _rowPeekHeader!
-        : _rowHeaderHeight(row);
+    final headerKey = '${row.id}@${identityHashCode(ServerUiStyle.active.value)}'; // server-ui: per theme
+    final header = _rowPeekHeaders[headerKey] ?? _rowHeaderHeight(row); // server-ui
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final measured = _measureFirstRowHeader();
       if (measured == null || (measured - header).abs() < 0.5) return;
       setState(() {
-        _rowPeekHeaderRowId = row.id;
-        _rowPeekHeader = measured;
+        _rowPeekHeaders[headerKey] = measured; // server-ui
       });
     });
     _rowPeekCover = header + (5.0 * metadataScale) + imageHeight / 2;
@@ -2916,8 +2917,8 @@ class HomeRowListState extends State<HomeRowList>
     }
 
     final subtitle = _rowSubtitle(row, AppLocalizations.of(context));
-    return (_modernSpacing(row) ? 7.0 : 24.0) +
-        lineHeight(textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)) +
+    return (_modernSpacing(row) ? 7.0 : homeRowHeaderTop(false) + 8.0) + // server-ui: _buildTitledRow's own padding (6 + 8 off phones, not 24)
+        lineHeight(ServerUiStyle.of(context).rowTitle().textStyle(textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600))) + // server-ui: the title's own style
         (subtitle != null && subtitle.isNotEmpty
             ? (row.id == 'mdblist_watching_now' ? 14.0 : 2.0) + lineHeight(textTheme.bodySmall)
             : 0.0);
@@ -2946,6 +2947,9 @@ class HomeRowListState extends State<HomeRowList>
           platformScale;
       if (imageHeight > maxImageHeight) maxImageHeight = imageHeight;
     }
+    if (serverUiPendingRowAspect(row) case final ar?) { // server-ui: a loading row in the shape of what its endpoint returns
+      maxImageHeight = (ar > 1 ? posterSize.landscapeHeight.toDouble() : posterSize.portraitHeight.toDouble()) * platformScale;
+    } // server-ui
     return maxImageHeight == 0.0
         ? posterSize.portraitHeight.toDouble() * platformScale
         : maxImageHeight;
@@ -3450,6 +3454,10 @@ class HomeRowListState extends State<HomeRowList>
             maxCardHeight = cardHeight;
           }
         }
+        if (serverUiPendingRowAspect(row) case final ar?) { // server-ui: a loading row in the shape of what its endpoint returns
+          maxImageHeight = (ar > 1 ? posterSize.landscapeHeight.toDouble() : posterSize.portraitHeight.toDouble()) * platformScale;
+          maxCardHeight = maxImageHeight + (_classicCardMetadataFor(row) * metadataScale);
+        } // server-ui
         if (maxCardHeight == 0.0) {
           maxImageHeight = posterSize.portraitHeight.toDouble() * platformScale;
           maxCardHeight = maxImageHeight + (classicCardCaptionHeight * metadataScale);
@@ -6331,6 +6339,11 @@ class HomeRowListState extends State<HomeRowList>
         if (cardHeight > maxCardHeight) maxCardHeight = cardHeight;
         if (firstCardWidth == 0) firstCardWidth = height * ar;
       }
+      if (serverUiPendingRowAspect(row) case final ar?) { // server-ui: a loading row in the shape of what its endpoint returns
+        maxImageHeight = (ar > 1 ? posterSize.landscapeHeight.toDouble() : posterSize.portraitHeight.toDouble()) * platformScale;
+        maxCardHeight = maxImageHeight + (_classicCardMetadataFor(row) * metadataScale);
+        firstCardWidth = maxImageHeight * ar;
+      } // server-ui
       maxCardHeight += _classicRowPadding(row, prefs);
     }
 
@@ -6366,11 +6379,11 @@ class HomeRowListState extends State<HomeRowList>
         rowIndex: rowIndex,
         hasItems: false,
         height: rowTotalHeight,
-        child: Padding(padding: EdgeInsets.only(top: rowPadding), child: SkeletonHomeRow( // server-ui: the loaded row's top padding
+        child: Padding(padding: EdgeInsets.only(top: rowPadding + serverUiLiftAbove(headroom)), child: SkeletonHomeRow( // server-ui: the loaded row's top padding
           cardWidth: firstCardWidth,
           imageHeight: isRowsV2
               ? v2ImageHeight
-              : (posterSize.portraitHeight.toDouble() * platformScale),
+              : maxImageHeight, // server-ui: the loaded row's artwork height (stock: portrait)
           itemSpacing: _rowItemSpacing(firstCardWidth, cardExpansion),
           leadingPadding: _kHomeRowLabelInset, // server-ui: where the loaded row's first card sits
           isModern: isRowsV2,
@@ -6419,9 +6432,9 @@ class HomeRowListState extends State<HomeRowList>
           clipBehavior: (isRowsV2 || cardExpansion) ? Clip.none : Clip.hardEdge,
           padding: EdgeInsets.fromLTRB(
             _kHomeRowLabelInset,
-            rowPadding,
+            rowPadding + serverUiLiftAbove(headroom), // server-ui: a centred lift overflows above too
             _kHomeRowTrailingInset,
-            rowPadding + headroom,
+            rowPadding + headroom - serverUiLiftAbove(headroom), // server-ui
           ),
           onFocusChange: (has) => _onRowFocusTracked(rowIndex, has),
           onVerticalNavigation: (isUp) => _onRowVerticalNavigation(
@@ -6712,7 +6725,7 @@ class HomeRowListState extends State<HomeRowList>
             cardSubtitle = item.name;
             cardSubtitleWidget = null;
           } else {
-            cardTitle = item.name;
+            cardTitle = serverUiCardTitle(item, item.name); // server-ui: card.rules titleAfter
             final showUserRatings = item.rawData['ShowUserRatings'] == true;
             final userRating = item.rawData['UserRating'] as String? ?? '';
             if (showUserRatings && userRating.isNotEmpty) {
@@ -6724,7 +6737,7 @@ class HomeRowListState extends State<HomeRowList>
                       row.id != 'sonarr_calendar' &&
                       row.id != 'merged_calendar')
                   ? homeRowModernMetadataLine(item)
-                  : item.subtitle;
+                  : serverUiCardSubtitle(item, item.subtitle, locale: Localizations.localeOf(context).toString()); // server-ui: card.rules subtitle
             }
             cardSubtitleWidget = null;
           }

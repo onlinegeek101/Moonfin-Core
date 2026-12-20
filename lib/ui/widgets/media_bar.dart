@@ -1946,10 +1946,10 @@ class _MediaBarState extends State<MediaBar>
                     opacity: _trailerVideoShown ? 0 : 1,
                     duration: const Duration(milliseconds: 250),
                     child: _fadeBackdropBottom(
-                      _BackdropLayer(items: items, currentIndex: _currentIndex),
+                      // server-ui: mediaBar.scrim, faded out with the art so the bar ends with no edge on the page's backdrop
+                      Stack(fit: StackFit.expand, children: [_BackdropLayer(items: items, currentIndex: _currentIndex), ?serverUiMediaBarScrim()]), // server-ui
                     ),
                   ),
-                  ?serverUiMediaBarScrim(), // server-ui: mediaBar.scrim
                   ..._buildVideoOverlays(),
                   if (items.length > 1 && !_isTrailerPlaying)
                     Positioned(
@@ -3838,10 +3838,13 @@ class _SlideOverview extends StatelessWidget {
         ? theme.textTheme.bodySmall
         : theme.textTheme.bodyMedium;
     final lines = isMobile ? 2 : 3;
+    // server-ui: whole lines at the scaled size (a text scale above 1 cut the last line in half)
+    final fontSize = style?.fontSize ?? 14; // server-ui
     return SizedBox(
-      height: (style?.fontSize ?? 14) * 1.4 * lines,
+      height: MediaQuery.textScalerOf(context).scale(fontSize) * 1.4 * lines, // server-ui
       child: Text(
         cleanOverview(item.overview),
+        strutStyle: StrutStyle(fontSize: fontSize, height: 1.4, forceStrutHeight: true), // server-ui
         style: style?.copyWith(
           color: AppColorScheme.onSurface.withValues(alpha: 0.9),
           shadows: _textShadows,

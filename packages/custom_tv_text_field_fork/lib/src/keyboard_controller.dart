@@ -839,9 +839,15 @@ class CustomKeyboardState extends State<CustomKeyboard> {
       if (nextRow < 0 && chips.isNotEmpty) {
         // Up from the top row goes to the chip right above the key.
         _selectedRow.value = -1;
+        // Never the remembered chip (that was always chip 0): without boxes
+        // to measure, the chip at the same share of the width.
         _selectedChip.value =
             (from == null ? null : _nearestChip(chips.length, from.center.dx)) ??
-            _selectedChip.value.clamp(0, chips.length - 1);
+            (layout[row].length <= 1
+                    ? 0
+                    : (col * (chips.length - 1) / (layout[row].length - 1))
+                          .round())
+                .clamp(0, chips.length - 1);
         _dismissAlternates();
         return;
       }

@@ -9,11 +9,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:moonfin/data/models/home_row.dart';
 import 'package:moonfin/preference/preference_constants.dart' show ImageType;
+import 'package:moonfin/server_ui/layout/card_badges.dart';
+import 'package:moonfin/server_ui/layout/card_rules.dart';
+import 'package:moonfin/server_ui/layout/detail_look.dart';
 import 'package:moonfin/server_ui/layout/media_bar_scrim.dart';
 import 'package:moonfin/server_ui/layout/row_look.dart';
 import 'package:moonfin/server_ui/layout/stable_layout.dart';
 import 'package:moonfin/server_ui/motion/motion_tokens.dart';
 import 'package:moonfin/server_ui/theme/server_ui_focus.dart';
+import 'package:moonfin/server_ui/theme/server_ui_style.dart';
 import 'package:moonfin/server_ui/theme/server_ui_theme.dart';
 import 'package:moonfin/server_ui/theme/server_ui_tokens.dart';
 import 'package:moonfin/ui/screens/home/home_row_look.dart';
@@ -153,5 +157,163 @@ void main() {
       const Duration(milliseconds: 380),
     );
     expect(MotionTokens.fromJson({'scrollMs': 99999}).scroll, isNull);
+  });
+
+  group('card.badges', () {
+    test('stock without a theme', () {
+      final b = serverUiCardBadges(landscape: true);
+      expect(b.favorite, isTrue);
+      expect(b.watched, ServerUiWatchedBadge.corner);
+      expect(b.progress, isTrue);
+    });
+
+    test('the Apple TV look: no heart, check only when focused', () {
+      serverUiApplyTheme(_appleTvTheme());
+      final b = serverUiCardBadges(landscape: false);
+      expect(b.favorite, isFalse);
+      expect(b.watched, ServerUiWatchedBadge.focused);
+      expect(b.progress, isTrue);
+    });
+
+    test('watched false hides it; a variant overrides the card', () {
+      expect(
+        ServerUiCardBadges.parse({'watched': false}).watched,
+        ServerUiWatchedBadge.hidden,
+      );
+      serverUiApplyTheme({
+        'components': {
+          'card': {
+            'badges': {'favorite': false},
+          },
+          'card.landscape': {
+            'badges': {'favorite': true, 'progress': false},
+          },
+        },
+      });
+      expect(serverUiCardBadges(landscape: false).favorite, isFalse);
+      final wide = serverUiCardBadges(landscape: true);
+      expect(wide.favorite, isTrue);
+      expect(wide.progress, isFalse);
+    });
+  });
+
+  group('card.rules', () {
+    test('none without a theme', () {
+      expect(serverUiCardRuleFor('Video'), isNull);
+    });
+
+    test('the Apple TV look draws home videos wide, letterboxed, dated', () {
+      serverUiApplyTheme(_appleTvTheme());
+      final rule = serverUiCardRuleFor('Video')!;
+      expect(rule.aspect, closeTo(1.78, 0.001));
+      expect(rule.contain, isTrue);
+      expect(rule.blurFill, isTrue);
+      expect(rule.labelVisibility, 'always');
+      expect(rule.subtitle, 'date');
+      expect(rule.titleAfter, ' - ');
+      expect(serverUiCardRuleFor('Movie'), isNull);
+    });
+
+    test('match by tags, case-insensitive; unknown match keys never match',
+        () {
+      final rule = ServerUiCardRule.parse({
+        'match': {
+          'tags': ['Birthday'],
+        },
+        'aspect': 1.33,
+      })!;
+      expect(rule.matches(type: 'Video', itemTags: ['birthday']), isTrue);
+      expect(rule.matches(type: 'Video', itemTags: ['holiday']), isFalse);
+      expect(
+        ServerUiCardRule.parse({
+          'match': {'studio': 'x'},
+        }),
+        isNull,
+      );
+      expect(
+        ServerUiCardRule.parse({
+          'match': <String, Object?>{},
+          'aspect': 9,
+        })!.aspect,
+        isNull,
+      );
+    });
+
+    test('titleAfter keeps the text after the date', () {
+      expect(
+        serverUiTrimTitle(' - ', "May 9, 1997 - TJ's 7th birthday"),
+        "TJ's 7th birthday",
+      );
+      expect(serverUiTrimTitle(' - ', 'No date here'), 'No date here');
+      expect(serverUiTrimTitle(' - ', 'Ends with - '), 'Ends with - ');
+      expect(serverUiTrimTitle(null, 'A - B'), 'A - B');
+    });
+  });
+
+  group('detail look', () {
+    test('stock without a theme', () {
+      final look = serverUiDetailLook();
+      expect(look.fullBleed, isFalse);
+      expect(look.logo, isFalse);
+      expect(look.buttons, isNull);
+    });
+
+    test('the Apple TV look: full bleed, big logo, dated videos', () {
+      serverUiApplyTheme(_appleTvTheme());
+      final look = serverUiDetailLook();
+      expect(look.fullBleed, isTrue);
+      expect(look.scrimBottom, greaterThan(0));
+      expect(look.hasFrame, isTrue);
+      expect(look.frameBackground?.a, 0);
+      expect(look.frameRadius, 0);
+      expect(look.logo, isTrue);
+      expect(look.logoHeight, 150);
+      expect(look.dateFor, contains('Video'));
+      expect(look.inlineRatings, isTrue);
+      expect(look.buttons?.start, isTrue);
+      expect(look.tabs?.start, isTrue);
+    });
+
+    test('values out of range are clamped', () {
+      final look = ServerUiDetailLook.parse({
+        'title': {'logoHeight': 5000, 'size': 2},
+        'backdrop': {
+          'scrim': {'bottom': 3},
+        },
+      }, ServerUiStyleResolver.none);
+      expect(look.logoHeight, 300);
+      expect(look.titleSize, 24);
+      expect(look.scrimBottom, 1);
+    });
+  });
+
+  test('a centred lift splits the row headroom evenly', () {
+    expect(serverUiLiftAbove(20), 0);
+    serverUiApplyTheme(_appleTvTheme());
+    expect(serverUiLiftsFromCentre(), isTrue);
+    expect(serverUiLiftAbove(20), 10);
+  });
+
+  test('focus.lift ring and glow', () {
+    final lift = ServerUiFocusLift.parse({
+      'ring': {'width': 2, 'color': '#B3FFFFFF'},
+      'glow': {'blur': 22, 'color': '#33FFFFFF'},
+    })!;
+    expect(lift.hasRing, isTrue);
+    expect(lift.ringWidth, 2);
+    expect(lift.hasGlow, isTrue);
+    expect(lift.shadows, hasLength(1));
+    expect(ServerUiFocusLift.parse({'ring': {'width': 99}}), isNull);
+  });
+
+  test('detail.topBar', () {
+    expect(serverUiDetailShowsTopBar(), isTrue);
+    serverUiApplyTheme(_appleTvTheme());
+    expect(serverUiDetailShowsTopBar(), isFalse);
+  });
+
+  test('the Apple TV top bar draws no blur', () {
+    final bar = (_appleTvTheme()['components'] as Map)['topBar']['bar'] as Map;
+    expect(bar.containsKey('blur'), isFalse);
   });
 }

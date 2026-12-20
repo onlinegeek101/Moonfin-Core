@@ -60,8 +60,8 @@ Widget serverUiHeroStack({
 
 const double _logoGap = 12;
 
-/// The logo shown only from this height up; a smaller one reads as a smudge.
-const double _logoMinHeight = 36;
+/// The logo's smallest height; a smaller one reads as a smudge.
+const double _logoMinHeight = 44;
 
 class _HeroStack extends MultiChildRenderObjectWidget {
   const _HeroStack({
@@ -123,7 +123,12 @@ class _RenderHeroStack extends RenderBox
       0.0,
       _logoMaxHeight,
     );
-    final logoHeight = left < _logoMinHeight ? 0.0 : left;
+    // Never hidden: a banner with no title reads as broken. Short of room,
+    // the logo keeps its smallest readable height and the stack reaches a
+    // little higher.
+    final logoHeight = left < _logoMinHeight
+        ? (_logoMinHeight < _logoMaxHeight ? _logoMinHeight : _logoMaxHeight)
+        : left;
     logo.layout(
       loose.copyWith(minHeight: logoHeight, maxHeight: logoHeight),
       parentUsesSize: true,

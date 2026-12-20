@@ -691,7 +691,7 @@ found on a 1080p Android TV emulator):
 
 - The logo sits on the info card, both anchored bottom-start. The info
   card takes its own height; the logo gets what's left between the top
-  bar and the card (at most 120, hidden below 36), so the logo never runs
+  bar and the card (at most 120; pass 2: never hidden, 44 at least), so the logo never runs
   under the top bar and the card never covers it. A page needs roughly
   `heightFraction` 0.7 or more with `peek` for the logo to show; the
   default and the example home page are now 0.72 (was 0.62).
@@ -719,6 +719,69 @@ banner slides, focus moves and page switches and lists every jump (moves
 of ≤2 frames), and `tv_layout_stability_test.dart` asserts a late page
 keeps its skeleton geometry, images change no card's box, and a focus move
 rebuilds at most two cards.
+
+## TV design pass 2 (branch `roxy-tv-design-2`): details, badges, home videos
+
+More plain values on `theme.components`, all in `example-appletv-theme.json`
+and the schema. Absent, everything draws as before.
+
+| Value | What it does | Where |
+|---|---|---|
+| `card.badges {favorite, watched, progress}` (and `card.poster` / `card.landscape` `.badges` on top) | `favorite: false` drops the heart; `watched: "corner"` (stock), `"focused"` (a check only on the focused card, fading in) or `false`; `progress: false` drops the resume bar. | `layout/card_badges.dart`, hook in `media_card.dart` |
+| `card.rules [{match {itemTypes, tags}, aspect, fit, fill, labelVisibility, subtitle, titleAfter}]` | Looks chosen by what the card shows; the first match wins. Home videos (`Video`): `aspect 1.78`, `fit "contain"` + `fill "blur"` (a 4:3 camcorder frame sits whole in a 16:9 card on a blurred copy of itself, never stretched), `labelVisibility "always"`, `subtitle "date"` ("May 9, 1997"), `titleAfter " - "` (the title drops the date it starts with). A match key the client doesn't know never matches. | `layout/card_rules.dart`, hooks in `media_card.dart`, `home_row_card_image.dart`, `home_screen.dart` |
+| `mediaBar.scrim.vignette` | Darkens the corners a little; steadies a soft frame at full bleed. The scrim now fades out with the backdrop, so the banner ends on whatever the page draws below it (no step on the home backdrop). | `layout/media_bar_scrim.dart`, `media_bar.dart` |
+| `detail.backdrop {fullBleed, scrim {bottom, start, vignette}}` | Frost details: the artwork fills the screen (a home video's own frame when it has no backdrop, cover-cropped) under scrims in the page colour. | `layout/detail_look.dart`, hook in `frost_detail_content.dart` |
+| `detail.frame {background, radius}` | The panel behind the overview; `"transparent"` / `0` drops it. | same |
+| `detail.title {logo, logoHeight, logoWidth, size, dateFor}` | A large logo (150×560 box, bottom-start) or text title; `dateFor: ["Video"]` prints the full date under the title (and `titleAfter` from the card rule trims it out of the title). | same |
+| `detail.ratings.inline` | Ratings in the metadata line, unboxed, with a star icon (not a ★ glyph). | same, `rating_display.dart` |
+| `detail.buttons` / `detail.tabs` `{align: "start", background}` | tvOS pills left-aligned under the metadata; `"transparent"` drops the platter. | same |
+
+**From the emulator run** (1080p Android TV, software rendering):
+
+| Finding | Change |
+|---|---|
+| Top bar backdrop blur cost ~11 ms a frame on page cycling and search | The Apple TV example drops `topBar.bar.blur` for a dense translucent fill (`#B81C1C1F`) with brighter idle labels (`#E0FFFFFF`), which also fixes grey labels over bright art. A theme that keeps `blur` gets the bar on its own layers (`RepaintBoundary` around and inside the `BackdropFilter`). |
+| Banner work per frame | The banner scrim is its own cached layer; the backdrop was already decoded at display width (`memCacheWidth`). |
+| Focused card hard to find on dark art | `focus.lift.ring {width, color}` (a tight edge on the artwork, lifted with it) and `focus.lift.glow {blur, color}`; the example uses a 2 px 70% white ring and a faint glow. |
+| Banner with no title, last overview line cut | A sized banner's logo (or text title) never hides: short of room it keeps 44 high. The overview sizes to whole lines at the scaled text size (forced strut). |
+| Details with no backdrop were a black void | Full-bleed details fall back to the item's own image: a home video's frame as is, a poster blurred and dimmed into a wash (decoded small). The example's text title is 52, never uppercased. |
+| Top bar over details | `detail.topBar: false` hides it on TV (the example does); Back returns. |
+| Keyboard Up went to chip 0 | Up from the top row picks the chip above by position; with nothing measured, the chip at the same share of the width, never the remembered one. |
+| Native keyboard ignored when signed out | The keyboard style (and prefer-system-IME) is written device-wide as well as per account, so the server list and sign-in use it. |
+
+**Focus.** With `focus.lift.scale`, a focused card grows from its centre
+(not its bottom edge), and the room it grows into is split evenly above and
+below the row, constant whether a card is focused or not, so rows never move
+(`serverUiLiftAbove`). A focused card's title (labelVisibility `focused`)
+shows on one line up to 1.6× the card's width, overhanging its neighbours,
+and fades at the end when even that is short; no relayout.
+
+**Frost and `detailContent`.** Frost (the TV details screen) now shows a
+matched rule's item rows (`Same event`, `More from this year`) as a tab of
+their own, after Overview; with more than one row a segmented picker switches
+them. Video-only rows draw 16:9 tiles, four across.
+
+**Home videos.** A page whose `mediaBar.itemTypes` is `["Video"]` gets a
+banner of the videos' own frames (no logos: the name as a large text title,
+year and tags as metadata, the overview), the same fade. The banner now
+reloads when Home opens on a page with banner titles of its own, instead of
+keeping the last page's slides. `example-manifest.json`'s home-videos page
+is `heroRows` with such a banner; its first `detailContent` rule gives a
+Video's details `Same event` and `More from this year` and hides cast,
+similar and media badges.
+
+**Layout.** Returning to a page no longer dips its first row 7 px for a
+frame: the measured title band of each first row is kept (per theme)
+instead of only the last one.
+
+**TV keyboard** (`packages/custom_tv_text_field_fork`): Up from a key goes
+to the key above (nearest by x when rows differ in length) and Up from the
+top row to the nearest suggestion chip, not the first; while the keyboard is
+up it holds the remote's keys even when focus slips behind it. With the
+system (Native) keyboard the add-server dialog no longer eats Backspace,
+Space or Select, so typed text arrives; the session ends when the IME hides
+itself. The dialog moves up just enough to clear the on-screen keyboard
+(measured) and comes back down when it closes.
 
 ## Testing
 

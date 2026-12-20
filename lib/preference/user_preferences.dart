@@ -544,6 +544,12 @@ class UserPreferences extends ChangeNotifier {
     return '${server}_$user';
   }
 
+  // roxy: per account, and written device-wide as well (see [set]).
+  static const Set<String> _deviceWideToo = {
+    'pref_keyboard_style',
+    'pref_prefer_system_ime_keyboard',
+  };
+
   static final Set<String> _scopedPreferenceKeys = {
     // Per account but never synced: the result of this device's last
     // subscription check, and whether that account has already been told
@@ -1120,6 +1126,9 @@ class UserPreferences extends ChangeNotifier {
       final scoped = _scopedPreference(pref);
       if (scoped != null) {
         await _store.set(scoped, value);
+        // roxy: the keyboard picked last is also the device's, so screens
+        // with no account (the server list, sign-in) use it too.
+        if (_deviceWideToo.contains(pref.key)) await _store.set(pref, value);
       } else {
         await _store.set(pref, value);
       }

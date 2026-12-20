@@ -12,6 +12,7 @@
 import '../../data/models/home_row.dart';
 import '../../preference/preference_constants.dart' show ImageType;
 import '../../ui/screens/home/home_row_look.dart';
+import '../theme/server_ui_focus.dart';
 import '../theme/server_ui_style.dart';
 
 /// [look] with the active theme's `row` values applied.
@@ -43,3 +44,15 @@ ImageType serverUiRowImageType(HomeRow row, ImageType stock) {
   if (aspect is! num || aspect <= 0) return stock;
   return aspect > 1.2 ? ImageType.thumb : ImageType.poster;
 }
+
+/// Whether a focused card grows from its centre: a theme with a
+/// `tokens.focus.lift` lifts cards in place, the tvOS way, rather than
+/// growing them from their bottom edge.
+bool serverUiLiftsFromCentre() => serverUiFocusLift()?.scale != null;
+
+/// How much of a row's [headroom] (the room a focused card grows into)
+/// goes above its cards. Stock cards grow down, so it all goes under them;
+/// a centred lift overflows both edges equally. Constant whether a card is
+/// focused or not, so the row never moves.
+double serverUiLiftAbove(double headroom) =>
+    serverUiLiftsFromCentre() ? headroom / 2 : 0;

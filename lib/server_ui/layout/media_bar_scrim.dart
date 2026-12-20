@@ -6,7 +6,10 @@
 // `bottom` darkens the lower part of the backdrop into the page background,
 // so the banner runs into the rows with no edge; `start` darkens its leading
 // side behind the title and overview, so text reads on any picture without a
-// card. Each is the scrim's strongest opacity (0 to 1). The colour is the
+// card. Both fade out with the backdrop at the banner's foot, so it ends on
+// whatever the page draws behind it. `vignette` darkens the corners a little, which steadies a small or
+// soft picture (a home video's frame) at full bleed. Each is the scrim's
+// strongest opacity (0 to 1). The colour is the
 // page background (`colors.background` after the user's OLED Mode). Left out, no scrim (stock).
 
 import 'package:flutter/widgets.dart';
@@ -23,7 +26,8 @@ Widget? serverUiMediaBarScrim() {
   double n(Object? v) => v is num ? v.toDouble().clamp(0.0, 1.0) : 0.0;
   final bottom = n(scrim['bottom']);
   final start = n(scrim['start']);
-  if (bottom == 0 && start == 0) return null;
+  final vignette = n(scrim['vignette']);
+  if (bottom == 0 && start == 0 && vignette == 0) return null;
   // The page's own background (the theme's, after OLED Mode and the like),
   // so the banner runs into the rows with no step.
   final color = AppColorScheme.background;
@@ -46,11 +50,14 @@ Widget? serverUiMediaBarScrim() {
       ),
     ),
   );
+  // Its own layer: the gradients are painted once and reused while the
+  // slides crossfade or zoom under them.
   return Positioned.fill(
     child: IgnorePointer(
-      child: Stack(
+      child: RepaintBoundary(child: Stack(
         fit: StackFit.expand,
         children: [
+          if (vignette > 0) serverUiVignette(vignette),
           if (start > 0)
             layer(
               AlignmentDirectional.centerStart,
@@ -65,7 +72,22 @@ Widget? serverUiMediaBarScrim() {
               0.65,
             ]),
         ],
-      ),
+      )),
     ),
   );
 }
+
+/// A soft darkening towards the corners, at most [strength] (0 to 1).
+Widget serverUiVignette(double strength) => DecoratedBox(
+  decoration: BoxDecoration(
+    gradient: RadialGradient(
+      radius: 1.05,
+      colors: [
+        const Color(0x00000000),
+        Color.fromRGBO(0, 0, 0, strength * 0.5),
+        Color.fromRGBO(0, 0, 0, strength),
+      ],
+      stops: const [0.55, 0.85, 1],
+    ),
+  ),
+);
