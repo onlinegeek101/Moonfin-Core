@@ -416,7 +416,7 @@
         "fallbackUri": { "type": "string" },
         "hosts": { "description": "Hosts that identify this provider's links in the item's ExternalUrls.", "type": "array", "items": { "type": "string" } },
         "icon": { "type": "string" },
-        "style": { "description": "Style variant for its buttons.", "oneOf": [{ "type": "string" }, { "$ref": "#/$defs/styleRef" }] }
+        "style": { "description": "Style variant for its buttons.", "$ref": "#/$defs/styleRef" }
       }
     },
     "search": {
