@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#120509</color>
+    <!-- Splash-screen icon plate: matches the burgundy launcher icon. -->
+    <color name="ic_launcher_icon_plate">#5C0E20</color>
 </resources>

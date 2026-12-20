@@ -1,92 +1,106 @@
 #!/usr/bin/env python3
 """Generate Roxy launcher icons and the Android TV banner.
 
-Original artwork, drawn from geometry only (no fonts, no third-party art):
-a movie-palace marquee sign -- a burgundy panel with a gold border and a
-track of cream marquee bulbs -- carrying "ROXY" (TV banner) or a single
-"R" (square launcher icon) in cream block letters.
+Original artwork, drawn from geometry only (no fonts, no third-party art).
+
+Launcher icon (v2): one flat, full-bleed layer -- a burgundy field with a
+single bold cream "R" centred in the adaptive-icon safe zone. No frame, no
+badge, no rounded rectangle in the art: the launcher's own mask gives the
+shape. Three variants are kept for comparison (see VARIANTS); CHOSEN is the
+one written to Android res.
+
+TV banner: the wide ROXY marquee, flat and full-bleed -- cream lettering on
+burgundy with a row of gold bulbs along the top and bottom edges.
 
 Usage (from the repo root):
-    python3 tools/branding/generate_roxy_icons.py            # write Android res
-    python3 tools/branding/generate_roxy_icons.py --preview DIR  # previews only
+    python3 tools/branding/generate_roxy_icons.py               # write Android res
+    python3 tools/branding/generate_roxy_icons.py --preview DIR # previews only
 
 Requires Pillow (pip install pillow). The Android files keep their upstream
-names (ic_launcher*.png, moonfin_tv_banner.png) so the manifest and the
-adaptive-icon XML need no changes.
+names (ic_launcher*.png, moonfin_tv_banner.png) so the manifest needs no
+changes; the adaptive-icon XML points at the generated background and
+foreground mipmaps.
 """
 import argparse
-import math
 import os
 
 from PIL import Image, ImageDraw
 
 # Palette
-NEAR_BLACK = (18, 5, 9)        # #120509 sign surround / adaptive background
-BURGUNDY = (92, 14, 32)        # #5C0E20 marquee panel
-GOLD = (212, 162, 76)          # #D4A24C border
-CREAM = (248, 233, 196)        # #F8E9C4 letters and bulbs
-BULB_RIM = (226, 184, 104)     # warm rim around each bulb
+NEAR_BLACK = (18, 5, 9)        # #120509
+BURGUNDY = (92, 14, 32)        # #5C0E20
+BURGUNDY_LIGHT = (116, 22, 43)  # top of the gradient
+BURGUNDY_DEEP = (58, 7, 20)     # bottom of the gradient
+GOLD = (212, 162, 76)          # #D4A24C
+CREAM = (248, 233, 196)        # #F8E9C4
 
 SS = 4  # supersampling factor
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 RES = os.path.join(ROOT, "android", "app", "src", "main", "res")
 
+# All icon geometry is in dp on the 108dp adaptive-icon canvas. The launcher
+# shows the central 72dp; anything inside the 66dp circle is never cropped.
+CANVAS_DP = 108.0
 
-# ---------------------------------------------------------------- geometry
-def rounded_rect_track(x0, y0, x1, y1, r, n):
-    """n points evenly spaced along a rounded-rectangle path, clockwise."""
-    w, h = x1 - x0, y1 - y0
-    straight = [w - 2 * r, h - 2 * r, w - 2 * r, h - 2 * r]
-    arc = math.pi * r / 2
-    total = sum(straight) + 4 * arc
-    # corner centres, clockwise from top-right, with start angles
-    corners = [
-        (x1 - r, y0 + r, -90), (x1 - r, y1 - r, 0),
-        (x0 + r, y1 - r, 90), (x0 + r, y0 + r, 180),
-    ]
-    starts = [(x0 + r, y0, 1, 0), (x1, y0 + r, 0, 1),
-              (x1 - r, y1, -1, 0), (x0, y1 - r, 0, -1)]
-    pts = []
-    for i in range(n):
-        # start at top-centre so an even count is mirror-symmetric
-        d = (i * total / n + straight[0] / 2) % total
-        for side in range(4):
-            if d <= straight[side]:
-                sx, sy, dx, dy = starts[side]
-                pts.append((sx + dx * d, sy + dy * d))
-                break
-            d -= straight[side]
-            if d <= arc:
-                cx, cy, a0 = corners[side]
-                a = math.radians(a0 + 90 * d / arc)
-                pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
-                break
-            d -= arc
-    return pts
+
+# ---------------------------------------------------------------- glyphs
+def r_masks(size, cx, cy, h, weight=0.235):
+    """Masks (body, leg) for a bold geometric 'R' of height h centred on cx, cy.
+
+    body = stem + bowl, leg = the diagonal leg, so a variant can colour the
+    leg separately. Returns two 'L' images of `size`.
+    """
+    s = weight * h                    # stroke
+    w = 0.76 * h                      # advance width
+    x = cx - w / 2
+    y = cy - h / 2
+    bowl_h = 0.60 * h
+    br = bowl_h / 2
+    bx = x + w - br                   # bowl centre x
+
+    body = Image.new("L", size, 0)
+    d = ImageDraw.Draw(body)
+    d.rectangle([x, y, x + s, y + h], fill=255)                       # stem
+    d.rectangle([x, y, bx, y + bowl_h], fill=255)                     # bowl box
+    d.pieslice([bx - br, y, bx + br, y + bowl_h], -90, 90, fill=255)  # bowl round
+    ir = br - s
+    d.rectangle([x + s, y + s, bx, y + bowl_h - s], fill=0)           # counter
+    if ir > 0:
+        d.pieslice([bx - ir, y + s, bx + ir, y + bowl_h - s], -90, 90, fill=0)
+
+    leg = Image.new("L", size, 0)
+    dl = ImageDraw.Draw(leg)
+    lx = x + 0.34 * w
+    top = y + bowl_h - s
+    dl.polygon([(lx, top), (lx + 1.12 * s, top),
+                (x + w + 0.02 * h, y + h), (x + w + 0.02 * h - 1.2 * s, y + h)],
+               fill=255)
+    # keep the leg from poking into the counter
+    dl.rectangle([x + s, y + s, bx, top], fill=0)
+    return body, leg
 
 
 def draw_letter(d, ch, x, y, h, fill):
-    """Draw a geometric block letter with its top-left at (x, y).
+    """Draw a geometric block letter with its top-left at (x, y) (banner).
 
     Returns the letter's advance width. Stroke weight is 0.22 * h.
     """
     s = 0.22 * h
     if ch == "R":
         w = 0.74 * h
-        bowl_h = 0.56 * h               # top bar to bottom of bowl
-        br = bowl_h / 2                  # bowl outer radius
-        bx = x + w - br                  # bowl centre x
+        bowl_h = 0.56 * h
+        br = bowl_h / 2
+        bx = x + w - br
         by = y + br
-        d.rectangle([x, y, x + s, y + h], fill=fill)                 # stem
-        d.rectangle([x, y, bx, y + s], fill=fill)                    # top bar
-        d.rectangle([x, y + bowl_h - s, bx, y + bowl_h], fill=fill)  # mid bar
+        d.rectangle([x, y, x + s, y + h], fill=fill)
+        d.rectangle([x, y, bx, y + s], fill=fill)
+        d.rectangle([x, y + bowl_h - s, bx, y + bowl_h], fill=fill)
         d.pieslice([bx - br, y, bx + br, y + bowl_h], -90, 90, fill=fill)
         ir = br - s
         d.pieslice([bx - ir, by - ir, bx + ir, by + ir], -90, 90, fill=0)
         if ir > 0:
             d.rectangle([x + s, y + s, bx, y + bowl_h - s], fill=0)
-        # diagonal leg
         lx = x + 0.30 * w
         d.polygon([(lx, y + bowl_h - s), (lx + 1.15 * s, y + bowl_h - s),
                    (x + w, y + h), (x + w - 1.25 * s, y + h)], fill=fill)
@@ -100,7 +114,7 @@ def draw_letter(d, ch, x, y, h, fill):
         return w
     if ch == "X":
         w = 0.80 * h
-        t = 0.62 * s  # half the horizontal thickness of each stroke
+        t = 0.62 * s
         d.polygon([(x, y), (x + 2 * t, y), (x + w, y + h), (x + w - 2 * t, y + h)],
                   fill=fill)
         d.polygon([(x + w - 2 * t, y), (x + w, y), (x + 2 * t, y + h), (x, y + h)],
@@ -120,16 +134,16 @@ def draw_letter(d, ch, x, y, h, fill):
     raise ValueError(ch)
 
 
-def word_mask(size, word, h, gap):
-    """An 'L' mask with `word` centred in an image of `size`."""
+def word_mask(size, word, h, gap, cx=None, cy=None):
+    """An 'L' mask with `word` centred on (cx, cy) (default: image centre)."""
+    cx = size[0] / 2 if cx is None else cx
+    cy = size[1] / 2 if cy is None else cy
     tmp = Image.new("L", size, 0)
-    widths = []
     probe = ImageDraw.Draw(Image.new("L", (1, 1)))
-    for ch in word:
-        widths.append(draw_letter(probe, ch, 0, 0, h, 0))
+    widths = [draw_letter(probe, ch, 0, 0, h, 0) for ch in word]
     total = sum(widths) + gap * (len(word) - 1)
-    x = (size[0] - total) / 2
-    y = (size[1] - h) / 2
+    x = cx - total / 2
+    y = cy - h / 2
     for ch, w in zip(word, widths):
         m = Image.new("L", size, 0)
         draw_letter(ImageDraw.Draw(m), ch, x, y, h, 255)
@@ -138,150 +152,217 @@ def word_mask(size, word, h, gap):
     return tmp
 
 
-def draw_sign(img, box, radius, border, bulb_r, bulb_count, word, letter_h, gap):
-    """Paint a marquee sign into `img` (RGBA) inside `box`."""
-    d = ImageDraw.Draw(img)
-    x0, y0, x1, y1 = box
-    d.rounded_rectangle(box, radius=radius, fill=GOLD)
-    d.rounded_rectangle([x0 + border, y0 + border, x1 - border, y1 - border],
-                        radius=max(radius - border, 1), fill=BURGUNDY)
-    # bulb track sits just inside the gold border
-    inset = border + bulb_r * 1.9
-    track = rounded_rect_track(x0 + inset, y0 + inset, x1 - inset, y1 - inset,
-                               max(radius - inset, bulb_r), bulb_count)
-    for (bx, by) in track:
-        d.ellipse([bx - bulb_r, by - bulb_r, bx + bulb_r, by + bulb_r], fill=BULB_RIM)
-        cr = bulb_r * 0.72
-        d.ellipse([bx - cr, by - cr, bx + cr, by + cr], fill=CREAM)
-    mask = word_mask(img.size, word, letter_h, gap)
-    # centre the word on the sign, not the canvas
-    ox = int((x0 + x1) / 2 - img.size[0] / 2)
-    oy = int((y0 + y1) / 2 - img.size[1] / 2)
-    shifted = Image.new("L", img.size, 0)
-    shifted.paste(mask, (ox, oy))
-    img.paste(Image.new("RGBA", img.size, CREAM + (255,)), (0, 0), shifted)
+def vertical_gradient(size, top, bottom):
+    w, h = size
+    col = Image.new("RGB", (1, h))
+    for yy in range(h):
+        t = yy / max(h - 1, 1)
+        col.putpixel((0, yy), tuple(round(a + (b - a) * t) for a, b in zip(top, bottom)))
+    return col.resize((w, h), Image.BILINEAR)
 
 
-# ---------------------------------------------------------------- artwork
-def icon_foreground(px):
-    """Adaptive-icon foreground (108dp canvas), transparent outside the sign.
+# ---------------------------------------------------------------- variants
+# Each variant: background style, letter height (dp), letter centre (dp),
+# and the gold accent ("none", "bulbs" -- a row of marquee dots under the
+# letter -- or "leg" -- the R's leg in gold).
+VARIANTS = {
+    "a": dict(name="flat", bg="flat", h=42.0, cy=54.0, accent="none"),
+    "b": dict(name="bulbs", bg="gradient", h=36.0, cy=50.0, accent="bulbs"),
+    "c": dict(name="gold-leg", bg="gradient", h=42.0, cy=54.0, accent="leg"),
+}
+CHOSEN = "c"
 
-    The sign stays inside a circle of radius ~0.70 of the half-size, so it
-    survives the 10dp inset of ic_launcher_foreground_inset.xml, the
-    launcher's circular mask, and the Android 12 splash-screen crop.
-    """
+
+def icon_background(px, v):
+    """Full-bleed background layer (108dp canvas)."""
+    if VARIANTS[v]["bg"] == "flat":
+        return Image.new("RGB", (px, px), BURGUNDY)
+    return vertical_gradient((px, px), BURGUNDY_LIGHT, BURGUNDY_DEEP)
+
+
+def _fg_masks(S, v):
+    """(cream mask, gold mask) at supersampled canvas size S."""
+    spec = VARIANTS[v]
+    u = S / CANVAS_DP
+    cx = 54.0 * u + 0.03 * spec["h"] * u   # nudge right: optical centre of R
+    body, leg = r_masks((S, S), cx, spec["cy"] * u, spec["h"] * u)
+    gold = Image.new("L", (S, S), 0)
+    if spec["accent"] == "leg":
+        cream = body
+        gold = leg
+    else:
+        cream = Image.composite(Image.new("L", (S, S), 255), body, leg)
+    if spec["accent"] == "bulbs":
+        d = ImageDraw.Draw(gold)
+        n, pitch, r = 5, 6.6 * u, 1.55 * u
+        y = (spec["cy"] + spec["h"] / 2 + 7.0) * u
+        x0 = 54.0 * u - pitch * (n - 1) / 2
+        for i in range(n):
+            x = x0 + i * pitch
+            d.ellipse([x - r, y - r, x + r, y + r], fill=255)
+    return cream, gold
+
+
+def icon_foreground(px, v):
+    """Adaptive-icon foreground (108dp canvas), transparent apart from the mark."""
     S = px * SS
+    cream, gold = _fg_masks(S, v)
     img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-    half = S / 2
-    hw = 0.58 * half
-    box = [half - hw, half - hw, half + hw, half + hw]
-    draw_sign(img, box, radius=0.30 * half, border=0.05 * half,
-              bulb_r=0.032 * half, bulb_count=20, word="R",
-              letter_h=0.54 * half, gap=0)
+    img.paste(Image.new("RGBA", (S, S), GOLD + (255,)), (0, 0), gold)
+    img.paste(Image.new("RGBA", (S, S), CREAM + (255,)), (0, 0), cream)
     return img.resize((px, px), Image.LANCZOS)
 
 
-def icon_legacy(px):
-    """Square pre-Oreo icon: same sign, scaled up, on the near-black field."""
+def monochrome(px, v):
+    """Themed-icon layer: the same mark as a single-colour silhouette."""
     S = px * SS
-    img = Image.new("RGBA", (S, S), NEAR_BLACK + (255,))
-    half = S / 2
-    hw = 0.86 * half
-    box = [half - hw, half - hw, half + hw, half + hw]
-    draw_sign(img, box, radius=0.40 * half, border=0.07 * half,
-              bulb_r=0.048 * half, bulb_count=20, word="R",
-              letter_h=0.80 * half, gap=0)
-    return img.resize((px, px), Image.LANCZOS).convert("RGB")
+    cream, gold = _fg_masks(S, v)
+    alpha = Image.composite(Image.new("L", (S, S), 255), cream, gold)
+    alpha = alpha.resize((px, px), Image.LANCZOS)
+    return Image.merge("LA", (Image.new("L", (px, px), 255), alpha))
+
+
+def icon_composite(px, v):
+    """Background + foreground, full 108dp canvas, as one RGBA image."""
+    img = icon_background(px, v).convert("RGBA")
+    img.alpha_composite(icon_foreground(px, v))
+    return img
+
+
+def icon_legacy(px, v):
+    """Square pre-Oreo icon: the visible 72dp of the adaptive icon, unmasked."""
+    full = round(px * CANVAS_DP / 72)
+    img = icon_composite(full, v)
+    off = (full - px) // 2
+    return img.crop((off, off, off + px, off + px)).convert("RGB")
 
 
 def tv_banner(w=320, h=180):
-    """Leanback banner: the full-width ROXY marquee."""
+    """Leanback banner: flat full-bleed ROXY marquee with gold bulb rows."""
     W, H = w * SS, h * SS
-    img = Image.new("RGBA", (W, H), NEAR_BLACK + (255,))
-    m = 0.07 * H
-    box = [m, m, W - m, H - m]
-    draw_sign(img, box, radius=0.16 * H, border=0.035 * H,
-              bulb_r=0.026 * H, bulb_count=38, word="ROXY",
-              letter_h=0.36 * H, gap=0.065 * H)
+    img = vertical_gradient((W, H), BURGUNDY_LIGHT, BURGUNDY_DEEP).convert("RGBA")
+    d = ImageDraw.Draw(img)
+    r = 0.028 * H
+    pitch = 0.105 * H
+    n = int((W - 2 * pitch) // pitch) + 1
+    x0 = (W - pitch * (n - 1)) / 2
+    for y in (0.13 * H, 0.87 * H):
+        for i in range(n):
+            x = x0 + i * pitch
+            d.ellipse([x - r, y - r, x + r, y + r], fill=GOLD)
+    mask = word_mask((W, H), "ROXY", 0.40 * H, 0.07 * H)
+    img.paste(Image.new("RGBA", (W, H), CREAM + (255,)), (0, 0), mask)
     return img.resize((w, h), Image.LANCZOS).convert("RGB")
-
-
-def wordmark(w=1179, h=266):
-    """In-app wordmark (sign-in, startup, about, screensaver): the ROXY
-    marquee on a transparent canvas, same size as upstream logo_and_text.png."""
-    W, H = w * SS, h * SS
-    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    m = 0.04 * H
-    sw = min(W - 2 * m, (H - 2 * m) * 2.6)
-    x0 = (W - sw) / 2
-    box = [x0, m, x0 + sw, H - m]
-    draw_sign(img, box, radius=0.16 * H, border=0.035 * H,
-              bulb_r=0.026 * H, bulb_count=40, word="ROXY",
-              letter_h=0.40 * H, gap=0.07 * H)
-    return img.resize((w, h), Image.LANCZOS)
-
-
-def monochrome(px):
-    """Themed-icon layer: sign silhouette with the letter knocked out."""
-    fg = icon_foreground(px)
-    r, g, b, alpha = fg.split()
-    lum = Image.merge("RGB", (r, g, b)).convert("L")
-    # keep the panel, knock out the bright letter and bulbs
-    bright = lum.point(lambda v: 255 if v > 200 else 0)
-    alpha = Image.composite(Image.new("L", fg.size, 0), alpha, bright)
-    return Image.merge("LA", (Image.new("L", fg.size, 255), alpha))
 
 
 DENSITIES = {"mdpi": 1.0, "hdpi": 1.5, "xhdpi": 2.0, "xxhdpi": 3.0, "xxxhdpi": 4.0}
 
 
-def write_android():
+def write_android(v=CHOSEN):
     for name, scale in DENSITIES.items():
         folder = os.path.join(RES, f"mipmap-{name}")
-        icon_legacy(int(48 * scale)).save(os.path.join(folder, "ic_launcher.png"),
-                                          optimize=True)
-        icon_foreground(int(108 * scale)).save(
-            os.path.join(folder, "ic_launcher_foreground.png"), optimize=True)
-    monochrome(432).save(os.path.join(RES, "mipmap-xxxhdpi",
-                                      "ic_launcher_monochrome.png"), optimize=True)
+        icon_legacy(int(48 * scale), v).save(os.path.join(folder, "ic_launcher.png"),
+                                             optimize=True)
+        fg = int(108 * scale)
+        icon_foreground(fg, v).save(os.path.join(folder, "ic_launcher_foreground.png"),
+                                    optimize=True)
+        icon_background(fg, v).save(os.path.join(folder, "ic_launcher_background.png"),
+                                    optimize=True)
+    monochrome(432, v).save(os.path.join(RES, "mipmap-xxxhdpi",
+                                         "ic_launcher_monochrome.png"), optimize=True)
     tv_banner().save(os.path.join(RES, "drawable-nodpi", "moonfin_tv_banner.png"),
                      optimize=True)
-    wordmark().save(os.path.join(ROOT, "assets", "images", "logo_and_text.png"),
-                    optimize=True)
-    print("wrote Android launcher icons, TV banner and in-app wordmark under", ROOT)
+    print(f"wrote Android launcher icons (variant {v}) and TV banner under", RES)
+
+
+# ---------------------------------------------------------------- previews
+def _masked(v, S, shape):
+    """What a launcher shows at S px: the central 72dp, given a mask."""
+    full = round(S * CANVAS_DP / 72)
+    img = icon_composite(full * 2, v).resize((full, full), Image.LANCZOS)
+    off = (full - S) // 2
+    vis = img.crop((off, off, off + S, off + S))
+    m = Image.new("L", (S * SS, S * SS), 0)
+    md = ImageDraw.Draw(m)
+    if shape == "circle":
+        md.ellipse([0, 0, S * SS - 1, S * SS - 1], fill=255)
+    else:  # squircle approximation
+        md.rounded_rectangle([0, 0, S * SS - 1, S * SS - 1], radius=S * SS * 0.30,
+                             fill=255)
+    out = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    out.paste(vis, (0, 0), m.resize((S, S), Image.LANCZOS))
+    return out
+
+
+def _wallpaper(size, dark):
+    if dark:
+        return vertical_gradient(size, (34, 40, 58), (12, 14, 22)).convert("RGBA")
+    return vertical_gradient(size, (232, 226, 214), (196, 210, 222)).convert("RGBA")
+
+
+def _small_strip(v, dark):
+    """48px icons (squircle and circle) on a wallpaper, shown 1:1 and at 4x."""
+    W, H = 200, 80
+    wp = _wallpaper((W, H), dark)
+    for i, shape in enumerate(("squircle", "circle")):
+        wp.alpha_composite(_masked(v, 48, shape), (36 + i * 80, 16))
+    big = wp.resize((W * 4, H * 4), Image.NEAREST)
+    sheet = Image.new("RGBA", (W * 4, H * 5 + 8), (0, 0, 0, 255))
+    sheet.paste(wp, (0, 0))
+    sheet.paste(big, (0, H + 8))
+    return sheet
 
 
 def write_previews(out):
     os.makedirs(out, exist_ok=True)
-    # What a launcher shows: the foreground, inset 10dp by
-    # ic_launcher_foreground_inset.xml, on the adaptive background, cropped
-    # to the visible 72dp of the 108dp canvas and given a squircle mask.
-    S = 512
-    full = int(S * 108 / 72)
-    inner = int(full * 88 / 108)
-    canvas = Image.new("RGBA", (full, full), NEAR_BLACK + (255,))
-    canvas.alpha_composite(icon_foreground(inner), ((full - inner) // 2,) * 2)
-    off = (full - S) // 2
-    bg = canvas.crop((off, off, off + S, off + S))
-    mask = Image.new("L", (S * SS, S * SS), 0)
-    ImageDraw.Draw(mask).rounded_rectangle([0, 0, S * SS, S * SS], radius=S * SS * 0.22,
-                                           fill=255)
-    out_icon = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-    out_icon.paste(bg, (0, 0), mask.resize((S, S), Image.LANCZOS))
-    out_icon.save(os.path.join(out, "icon-preview.png"))
-    tv_banner().resize((1280, 720), Image.NEAREST).save(
-        os.path.join(out, "tv-banner-preview.png"))
-    icon_legacy(512).save(os.path.join(out, "icon-legacy-preview.png"))
-    wordmark().save(os.path.join(out, "wordmark-preview.png"))
-    print("wrote previews to", out)
+    files = []
+    for v, spec in VARIANTS.items():
+        tag = f"variant-{v}-{spec['name']}"
+        for shape in ("squircle", "circle"):
+            p = os.path.join(out, f"{tag}-{shape}.png")
+            _masked(v, 512, shape).save(p)
+            files.append(p)
+        for dark in (True, False):
+            p = os.path.join(out, f"{tag}-48px-{'dark' if dark else 'light'}.png")
+            _small_strip(v, dark).save(p)
+            files.append(p)
+        p = os.path.join(out, f"{tag}-monochrome.png")
+        mono = monochrome(512, v)
+        bg = Image.new("RGBA", mono.size, (40, 52, 70, 255))
+        bg.paste(Image.new("RGBA", mono.size, (200, 220, 255, 255)), (0, 0),
+                 mono.getchannel("A"))
+        bg.save(p)
+        files.append(p)
+    # side-by-side comparison of all variants
+    S, pad = 256, 24
+    cmp_ = Image.new("RGBA", (pad + len(VARIANTS) * (S + pad), 2 * S + 3 * pad + 96),
+                     (24, 26, 34, 255))
+    for i, v in enumerate(VARIANTS):
+        x = pad + i * (S + pad)
+        cmp_.alpha_composite(_masked(v, S, "squircle"), (x, pad))
+        cmp_.alpha_composite(_masked(v, S, "circle"), (x, S + 2 * pad))
+        for j, dark in enumerate((True, False)):
+            wp = _wallpaper((S // 2 - 4, 80), dark)
+            wp.alpha_composite(_masked(v, 48, "squircle"), ((S // 2 - 4 - 48) // 2, 16))
+            cmp_.alpha_composite(wp, (x + j * (S // 2 + 4), 2 * S + 3 * pad))
+    p = os.path.join(out, "compare-all-variants.png")
+    cmp_.save(p)
+    files.append(p)
+    p = os.path.join(out, "tv-banner.png")
+    tv_banner().save(p)
+    tv_banner(1280, 720).save(os.path.join(out, "tv-banner-1280.png"))
+    files += [p, os.path.join(out, "tv-banner-1280.png")]
+    print("wrote previews:\n  " + "\n  ".join(files))
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--preview", metavar="DIR",
                     help="write preview PNGs to DIR instead of Android res")
+    ap.add_argument("--variant", default=CHOSEN, choices=sorted(VARIANTS),
+                    help="icon variant to write to Android res")
     args = ap.parse_args()
     if args.preview:
         write_previews(args.preview)
     else:
-        write_android()
+        write_android(args.variant)
