@@ -13,6 +13,8 @@ fi
 API=24
 BIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
 TAGS="$(cat "$HERE/omit-tags.txt")"
+# anet (netmon_android.go) links to a net internal; Go 1.23+ refuses that
+# unless -checklinkname=0 is passed (see anet's README).
 export GOTOOLCHAIN=auto
 
 build() {
@@ -23,7 +25,7 @@ build() {
     cd "$HERE"
     CGO_ENABLED=1 GOOS=android GOARCH="$goarch" GOARM="$goarm" CC="$BIN/$cc" \
       go build -buildmode=c-shared -trimpath -tags "$TAGS" \
-      -ldflags "-s -w -extldflags=-Wl,-z,max-page-size=16384,-soname,libroxytailnet.so" \
+      -ldflags "-s -w -checklinkname=0 -extldflags=-Wl,-z,max-page-size=16384,-soname,libroxytailnet.so" \
       -o "out/$abi/libroxytailnet.so" .
   )
   rm -f "$HERE/out/$abi/libroxytailnet.h"
