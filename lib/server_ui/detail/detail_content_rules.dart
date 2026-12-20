@@ -383,14 +383,14 @@ class ServerUiDetailContentRule {
 // ---- plan -------------------------------------------------------------------
 
 /// What every rule matching an item adds up to.
-class ServerUiDetailPlan {
-  const ServerUiDetailPlan({
+class ServerUiDetailContentPlan {
+  const ServerUiDetailContentPlan({
     this.sections = const [],
     this.hide = const {},
     this.order = const [],
   });
 
-  static const empty = ServerUiDetailPlan();
+  static const empty = ServerUiDetailContentPlan();
 
   final List<ServerUiDetailSection> sections;
   final Set<String> hide;
@@ -414,7 +414,7 @@ class ServerUiDetailPlan {
 
   /// Combines every rule matching [item], in manifest order: sections are
   /// concatenated, hides added up, and orders joined (first mention wins).
-  static ServerUiDetailPlan resolve(
+  static ServerUiDetailContentPlan resolve(
     List<ServerUiDetailContentRule> rules,
     Map<String, Object?> item, {
     Set<String> libraryIds = const {},
@@ -431,20 +431,20 @@ class ServerUiDetailPlan {
       }
     }
     if (sections.isEmpty && hide.isEmpty && order.isEmpty) return empty;
-    return ServerUiDetailPlan(sections: sections, hide: hide, order: order);
+    return ServerUiDetailContentPlan(sections: sections, hide: hide, order: order);
   }
 }
 
 /// Lays a page's sections out: stock entries ([stock], each with its stock
 /// id from [idOf], null when unknown) minus hidden ones, followed by the
 /// server's [server] entries (by section id), then reordered by
-/// [ServerUiDetailPlan.effectiveOrder]: listed ids first, in that order (all
+/// [ServerUiDetailContentPlan.effectiveOrder]: listed ids first, in that order (all
 /// entries sharing an id move together), then the rest as they were.
 List<T> serverUiArrangeSections<T>({
   required List<T> stock,
   required String? Function(T entry) idOf,
   required List<(String, T)> server,
-  required ServerUiDetailPlan plan,
+  required ServerUiDetailContentPlan plan,
 }) {
   final entries = <(String?, T)>[
     for (final s in stock)

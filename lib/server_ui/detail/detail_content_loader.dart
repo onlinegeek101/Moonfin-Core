@@ -128,8 +128,8 @@ class ServerUiDetailContent extends ChangeNotifier {
   bool _ancestorsAsked = false;
   bool _disposed = false;
 
-  ServerUiDetailPlan _plan = ServerUiDetailPlan.empty;
-  ServerUiDetailPlan get plan => _plan;
+  ServerUiDetailContentPlan _plan = ServerUiDetailContentPlan.empty;
+  ServerUiDetailContentPlan get plan => _plan;
 
   /// Answers by section id, and the URL each came from.
   final Map<String, Object?> _bodies = {};
@@ -154,7 +154,7 @@ class ServerUiDetailContent extends ChangeNotifier {
     if (parent != null && !_libraryIds.contains(parent)) {
       _libraryIds = {..._libraryIds, parent};
     }
-    _plan = ServerUiDetailPlan.resolve(
+    _plan = ServerUiDetailContentPlan.resolve(
       rules,
       _item,
       libraryIds: _libraryIds,
@@ -183,7 +183,7 @@ class ServerUiDetailContent extends ChangeNotifier {
       // The library comes first, for {{libraryId}}.
       final library = ids.difference(_libraryIds);
       _libraryIds = {...library, ..._libraryIds};
-      _plan = ServerUiDetailPlan.resolve(
+      _plan = ServerUiDetailContentPlan.resolve(
         _rules,
         _item,
         libraryIds: _libraryIds,

@@ -215,7 +215,7 @@ void main() {
       expect(ServerUiManifest.tryParse(source), isNotNull);
       final rules = ServerUiDetailContentRule.fromManifestSource(source);
       expect(rules, isNotEmpty);
-      final home = ServerUiDetailPlan.resolve(
+      final home = ServerUiDetailContentPlan.resolve(
         rules,
         _video(),
         libraryIds: {'HOME_VIDEOS_LIBRARY_ID'},
@@ -273,7 +273,7 @@ void main() {
     ]);
 
     test('every matching rule adds up, in order', () {
-      final p = ServerUiDetailPlan.resolve(
+      final p = ServerUiDetailContentPlan.resolve(
         rules,
         _video(),
         libraryIds: {_homeVideos},
@@ -287,17 +287,17 @@ void main() {
 
     test('nothing matching is the stock page', () {
       expect(
-        ServerUiDetailPlan.resolve(rules, {'Type': 'Episode'}).isEmpty,
+        ServerUiDetailContentPlan.resolve(rules, {'Type': 'Episode'}).isEmpty,
         isTrue,
       );
-      final outside = ServerUiDetailPlan.resolve(rules, _video());
+      final outside = ServerUiDetailContentPlan.resolve(rules, _video());
       expect(outside.sections, isEmpty,
           reason: 'not in the home videos library');
       expect(outside.hide, {'trailers'});
     });
 
     test('placeholders give the order when there is none', () {
-      final p = ServerUiDetailPlan.resolve(
+      final p = ServerUiDetailContentPlan.resolve(
         ServerUiDetailContentRule.parseAll([
           {
             'sections': [
@@ -313,7 +313,7 @@ void main() {
   });
 
   group('arrange', () {
-    List<String> arrange(List<String> stock, ServerUiDetailPlan plan,
+    List<String> arrange(List<String> stock, ServerUiDetailContentPlan plan,
             {List<String> server = const []}) =>
         serverUiArrangeSections<String>(
           stock: stock,
@@ -323,12 +323,12 @@ void main() {
         );
 
     test('no plan keeps the stock order', () {
-      expect(arrange(['metadata', 'cast', 'similar'], ServerUiDetailPlan.empty),
+      expect(arrange(['metadata', 'cast', 'similar'], ServerUiDetailContentPlan.empty),
           ['metadata', 'cast', 'similar']);
     });
 
     test('hides, appends, then orders listed ids first', () {
-      final plan = ServerUiDetailPlan(
+      final plan = ServerUiDetailContentPlan(
         hide: {'cast', 'similar'},
         order: ['event', 'chapters', 'collections'],
       );
