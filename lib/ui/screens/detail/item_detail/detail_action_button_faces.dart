@@ -166,7 +166,7 @@ class _FrostedButtonFaceState extends State<_FrostedButtonFace> {
 
   @override
   Widget build(BuildContext context) {
-    const duration = Duration(milliseconds: 180);
+    final duration = MotionTokens.of(context).fast; // server-ui:
     final focused = widget.focused;
     final compact = widget.compact;
     final size = compact ? 46.0 : 60.0;
@@ -180,6 +180,7 @@ class _FrostedButtonFaceState extends State<_FrostedButtonFace> {
       return AnimatedScale(
         scale: focused ? 1.06 : 1,
         duration: duration,
+        curve: MotionTokens.of(context).curve, // server-ui:
         child: AnimatedContainer(
           duration: duration,
           height: compact ? 48 : size,
@@ -240,6 +241,7 @@ class _FrostedButtonFaceState extends State<_FrostedButtonFace> {
     final face = AnimatedScale(
       scale: focused ? 1.12 : 1,
       duration: duration,
+      curve: MotionTokens.of(context).curve, // server-ui:
       child: AnimatedContainer(
         duration: duration,
         width: size,
@@ -584,8 +586,8 @@ class _DetailActionButtonState extends State<_DetailActionButton>
             .clamp(0.0, maxWidth);
 
     final circle = AnimatedContainer(
-      duration: const Duration(milliseconds: 150),
-      curve: Curves.easeOut,
+      duration: MotionTokens.of(context).standard, // server-ui:
+      curve: MotionTokens.of(context).curve, // server-ui:
       height: height,
       constraints: BoxConstraints(minWidth: minWidth, maxWidth: maxWidth),
       padding: EdgeInsets.only(

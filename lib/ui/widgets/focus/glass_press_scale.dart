@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../server_ui/motion/motion_tokens.dart';
 import '../../../util/idiom/glass_capability.dart';
 
 /// Ceiling on the press multiplier, so a small target doesn't balloon.
@@ -77,10 +78,11 @@ class _GlassPressScaleState extends State<GlassPressScale> {
       onPointerCancel: (_) => _release(),
       child: AnimatedScale(
         scale: _scale,
-        duration: Duration(milliseconds: pressed ? 110 : 280),
-        // easeOutBack dips under the rest size on the way back, the undershoot
-        // a spring would give.
-        curve: pressed ? Curves.easeOut : Curves.easeOutBack,
+        // server-ui: token motion, no easeOutBack undershoot on release.
+        duration: pressed
+            ? MotionTokens.of(context).fast
+            : MotionTokens.of(context).standard,
+        curve: MotionTokens.of(context).curve,
         child: widget.child,
       ),
     );

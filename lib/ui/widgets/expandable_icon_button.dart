@@ -9,6 +9,8 @@ import 'unread_badge.dart';
 
 import '../../preference/preference_constants.dart';
 import '../../preference/user_preferences.dart';
+import '../../server_ui/motion/motion_tokens.dart';
+import '../../server_ui/motion/motion_widgets.dart';
 import '../../util/focus/dpad_keys.dart';
 import '../../util/focus/input_mode_tracker.dart';
 import '../../util/platform_detection.dart';
@@ -16,7 +18,6 @@ import 'focus/focus_theme.dart';
 import 'focus/glass_press_scale.dart';
 import 'nav_styles/nav_button_style.dart';
 
-const _kExpandDuration = Duration(milliseconds: 150);
 const _kSpacing = 10.0;
 
 class ExpandableIconButton extends StatefulWidget {
@@ -195,12 +196,16 @@ class _ExpandableIconButtonState extends State<ExpandableIconButton> {
         ? AppColorScheme.onSurface
         : (focusVisible || hoverActive)
         ? focusColor.withValues(alpha: 0.18)
+        : widget.selected // server-ui: the current page shows as selected
+        ? AppColorScheme.onSurface.withValues(alpha: 0.16)
         : Colors.transparent;
 
     final fgColor = leanbackFocused
       ? AppColors.black
       : (focusVisible || hoverActive)
       ? (useBaseForFocus ? baseColor : focusColor)
+      : widget.selected // server-ui: full-strength icon on the current page
+      ? AppColorScheme.onSurface
       : baseColor;
 
     final hoverEnabled = !isTV;
@@ -229,8 +234,8 @@ class _ExpandableIconButtonState extends State<ExpandableIconButton> {
                 )
               : GlassPressScale(
             child: AnimatedContainer(
-              duration: _kExpandDuration,
-              curve: Curves.easeOut,
+              duration: MotionTokens.of(context).standard, // server-ui:
+              curve: MotionTokens.of(context).curve, // server-ui:
               // A growing label can push a button at the end of a crowded
               // navbar off screen, so it scrolls into view again once grown.
               onEnd: () {
@@ -239,7 +244,7 @@ class _ExpandableIconButtonState extends State<ExpandableIconButton> {
               height: isMobile ? btnSize : null,
               constraints: BoxConstraints(
                 minWidth: btnSize,
-                maxWidth: isExpanded ? 200 : btnSize,
+                maxWidth: 200, // server-ui: the label reveal sizes it now
               ),
               decoration: atlas
                   ? BoxDecoration(
@@ -273,7 +278,8 @@ class _ExpandableIconButtonState extends State<ExpandableIconButton> {
                         widget.iconBuilder?.call(iconSize, fgColor) ??
                         Icon(widget.icon, size: iconSize, color: fgColor),
                   ),
-                  if (isExpanded) ...[
+                  // server-ui: the label fades and opens, not pops.
+                  ...motionRevealed(isExpanded, [
                     const SizedBox(width: _kSpacing),
                     Flexible(
                       child: Text(
@@ -294,7 +300,7 @@ class _ExpandableIconButtonState extends State<ExpandableIconButton> {
                         child: trailing,
                       ),
                     ],
-                  ],
+                  ]),
                 ],
               ),
             ),

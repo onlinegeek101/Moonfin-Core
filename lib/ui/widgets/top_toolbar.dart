@@ -22,6 +22,8 @@ import '../../data/services/plugin_sync_service.dart';
 import '../../preference/preference_constants.dart';
 import '../../preference/seerr_preferences.dart';
 import '../../preference/user_preferences.dart';
+import '../../server_ui/motion/motion_tokens.dart';
+import '../../server_ui/motion/motion_widgets.dart';
 import '../../util/audio_artwork_url.dart';
 import '../../util/clock_format.dart';
 import '../../util/game_library.dart';
@@ -60,6 +62,8 @@ import '../../util/focus/input_mode_tracker.dart';
 import '../navigation/app_router.dart';
 import 'adaptive/sf_symbol.dart';
 import 'user_avatar_image.dart';
+import '../../server_ui/server_ui_controller.dart'; // server-ui
+import '../../server_ui/server_ui_top_bar.dart'; // server-ui
 
 const _kToolbarHeightTV = 95.0;
 const _kToolbarHeightDesktop = 80.0;
@@ -204,6 +208,7 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
     _loadUserImage();
     _userSub = _userRepo.currentUserStream.listen((_) => _loadUserImage());
     _prefs.addListener(_onPrefsChanged);
+    ServerUiController.instance.addListener(_onServerUiChanged); // server-ui
     _viewsRepo.addListener(_onUserViewsChanged);
     GetIt.instance<PluginSyncService>().addListener(_onPrefsChanged);
     if (GetIt.instance.isRegistered<AchievementsService>()) {
@@ -293,6 +298,7 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
       );
     } catch (_) {}
     _prefs.removeListener(_onPrefsChanged);
+    ServerUiController.instance.removeListener(_onServerUiChanged); // server-ui
     _currentTime.dispose();
     _playSub?.cancel();
     _queueSub?.cancel();
@@ -851,6 +857,7 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (!serverUiTopBarHasSearch()) // server-ui
           _orderButton(
             order: 95,
             child: ExpandableIconButton(
@@ -1348,7 +1355,8 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
         onTap: _showUserMenu,
         child: AnimatedScale(
           scale: avatarFocusVisible ? 1.08 : 1.0,
-          duration: const Duration(milliseconds: 200),
+          duration: MotionTokens.of(context).fast, // server-ui:
+          curve: MotionTokens.of(context).curve, // server-ui:
           child: Container(
             width: avatarSize,
             height: avatarSize,
@@ -1456,6 +1464,10 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
       return c;
     }
 
+    // server-ui: a manifest top bar replaces the stock entries up to libraries.
+    final serverUiItems = serverUiTopBarButtons(context, _serverUiHost(), forceExpanded: alwaysExpanded,
+        nextColor: nextNavColor, wrap: (o, c) => _orderButton(order: o, child: c), gap: _gap, homeFocus: _homeFocus);
+
     return Align(
       alignment: style == TopNavbarStyle.classic
           ? Alignment.center
@@ -1468,6 +1480,8 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              ...?serverUiItems, // server-ui
+              if (serverUiItems == null) ...[ // server-ui
               _orderButton(
                 order: (order++).toDouble(),
                 child: ExpandableIconButton(
@@ -1701,6 +1715,7 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
                         ),
                 ),
               ],
+              ], // server-ui
               _gap(),
               if (DownloadsNavSlot.isOffered())
                 _orderButton(
@@ -1739,8 +1754,9 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
                 ),
               // The TV avatar menu has no settings, so Tabline keeps a
               // Settings tab there.
-              if (style == TopNavbarStyle.classic ||
-                  (tabline && PlatformDetection.isTV))
+              if ((style == TopNavbarStyle.classic ||
+                  (tabline && PlatformDetection.isTV)) &&
+                  !serverUiTopBarHasSettings()) // server-ui
                 _buildSettingsButton(
                   // Settings ends the classic row. Tabline has search and the
                   // avatar after it.
@@ -1758,6 +1774,20 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
       ),
     );
   }
+
+  void _onServerUiChanged() => mounted ? setState(() {}) : null; // server-ui
+
+  // server-ui: lends the manifest top bar this toolbar's actions.
+  ServerUiNavHost _serverUiHost() => ServerUiNavHost(
+        activeRoute: widget.activeRoute,
+        openSettings: () => SettingsPanel.open(context, const SettingsSidePanel()),
+        openLibrary: (id) {
+          for (final lib in _navLibraries) {
+            if (lib.id == id) return _openLibrary(lib);
+          }
+        },
+        isLibraryActive: (id) => _navLibraries.any((l) => l.id == id && _isLibraryActive(l)),
+      );
 
   /// A center button that, in Atlas, can also drop a panel.
   Widget _navButton({
@@ -2166,8 +2196,8 @@ class _AndroidTvExpandableLibrariesButtonState
             },
           ),
           AnimatedSize(
-            duration: const Duration(milliseconds: 220),
-            curve: Curves.easeOut,
+            duration: MotionTokens.of(context).standard, // server-ui:
+            curve: MotionTokens.of(context).curve, // server-ui:
             child: _expanded
                 ? Padding(
                     padding: const EdgeInsets.only(left: 8),
@@ -2344,8 +2374,8 @@ class _ToolbarLibrariesTriggerButtonState
                   ),
                 )
               : AnimatedContainer(
-            duration: const Duration(milliseconds: 150),
-            curve: Curves.easeOut,
+            duration: MotionTokens.of(context).standard, // server-ui:
+            curve: MotionTokens.of(context).curve, // server-ui:
             constraints: const BoxConstraints(minHeight: 44),
             padding: EdgeInsets.symmetric(horizontal: showLabel ? 18 : 10),
             decoration: BoxDecoration(
@@ -2363,7 +2393,8 @@ class _ToolbarLibrariesTriggerButtonState
                   color: fgColor,
                   fit: BoxFit.contain,
                 ),
-                if (showLabel) ...[
+                // server-ui: the label fades and opens, not pops.
+                ...motionRevealed(showLabel, [
                   const SizedBox(width: 10),
                   Text(
                     widget.label,
@@ -2373,7 +2404,7 @@ class _ToolbarLibrariesTriggerButtonState
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                ],
+                ], flexible: false),
               ],
             ),
           ),
@@ -2490,8 +2521,8 @@ class _ToolbarLibraryLabelButtonState
                   ),
                 )
               : AnimatedContainer(
-            duration: const Duration(milliseconds: 120),
-            curve: Curves.easeOut,
+            duration: MotionTokens.of(context).fast, // server-ui:
+            curve: MotionTokens.of(context).curve, // server-ui:
             constraints: const BoxConstraints(minHeight: 44),
             alignment: Alignment.center,
             padding: const EdgeInsets.symmetric(horizontal: 14),

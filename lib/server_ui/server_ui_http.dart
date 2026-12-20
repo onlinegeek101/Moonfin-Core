@@ -1,0 +1,51 @@
+// server-ui: one way to call a manifest-configured URL. Relative URLs resolve
+// against the media server; the account's token is only attached when the
+// URL is on the media server's own origin, so a third-party manifest or row
+// endpoint never sees it.
+
+import 'package:dio/dio.dart';
+import 'package:server_core/server_core.dart';
+
+import '../data/services/moonbase_endpoint.dart';
+import '../data/services/plugin_sync_service.dart';
+
+Dio? _dio;
+
+/// The shared client for manifest and endpoint calls, set up like the
+/// plugin's (certificates, user agent, self-signed rules).
+Dio serverUiDio() {
+  final existing = _dio;
+  if (existing != null) return existing;
+  final dio = Dio(pluginRequestOptions());
+  configureServerDio(dio);
+  return _dio = dio;
+}
+
+/// [configured] resolved against [client]'s server, with [query] added.
+Uri serverUiResolve(
+  MediaServerClient client,
+  String configured, [
+  Map<String, String> query = const {},
+]) {
+  final base = Uri.parse(
+    client.baseUrl.endsWith('/') ? client.baseUrl : '${client.baseUrl}/',
+  );
+  final resolved = base.resolve(
+    configured.startsWith('/') ? configured.substring(1) : configured,
+  );
+  if (query.isEmpty) return resolved;
+  return resolved.replace(
+    queryParameters: {...resolved.queryParameters, ...query},
+  );
+}
+
+/// The media server's auth headers when [url] is on its origin, else none.
+Future<Map<String, String>> serverUiAuthHeaders(
+  MediaServerClient client,
+  Uri url,
+) async {
+  final base = Uri.parse(client.baseUrl);
+  if (url.origin != base.origin) return const {};
+  final ep = await moonbaseEndpoint(client, serverUiDio());
+  return ep?.headers ?? const {};
+}

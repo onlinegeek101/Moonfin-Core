@@ -38,6 +38,7 @@ import 'l10n/app_localizations.dart';
 import 'l10n/current_app_localizations.dart';
 import 'preference/preference_constants.dart' show GlassSettledQuality;
 import 'preference/user_preferences.dart';
+import 'server_ui/motion/motion_tokens.dart';
 import 'preview/preview_session.dart';
 import 'syncplay/syncplay_manager.dart';
 import 'ui/navigation/app_router.dart';
@@ -288,7 +289,8 @@ class _MoonfinAppState extends State<MoonfinApp> {
   @override
   Widget build(BuildContext context) {
     return ProviderScope(
-      child: AppThemeScope(
+      // server-ui: motion tokens for the whole app.
+      child: MotionScope.root(child: AppThemeScope(
         controller: _themeController,
         child: AnimatedBuilder(
           animation: _themeController,
@@ -467,7 +469,7 @@ class _MoonfinAppState extends State<MoonfinApp> {
             );
           },
         ),
-      ),
+      )),
     );
   }
 }

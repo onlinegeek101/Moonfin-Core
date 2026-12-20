@@ -124,6 +124,8 @@ import '../../widgets/seerr/seerr_genre_label.dart';
 import '../../widgets/skeleton/skeleton_home_row.dart';
 import '../../widgets/skeleton/skeleton_shimmer.dart';
 import '../../../preference/seerr_preferences.dart';
+import '../../../server_ui/server_ui_controller.dart'; // server-ui
+import '../../../server_ui/server_ui_hooks.dart'; // server-ui
 
 Color get _homeBackground => AppColorScheme.background;
 
@@ -204,6 +206,7 @@ class _HomeShellState extends State<_HomeShell>
       : null;
   bool _lastCanReachServer = true;
   late final HomeViewModel _viewModel;
+  ServerUiHomeWatcher? _serverUi; // server-ui
 
   /// Counts returns to Home, so a quick second return can tell an earlier
   /// one's refresh from its own.
@@ -292,6 +295,11 @@ class _HomeShellState extends State<_HomeShell>
     _lastCanReachServer = _connectivity?.canReachServer ?? true;
     _connectivity?.addListener(_onServerReachabilityChanged);
     _maybeRegisterThemeMusic();
+    _serverUi = ServerUiHomeWatcher(({required mediaBar}) { // server-ui
+      if (!mounted) return;
+      _viewModel.refresh();
+      if (mediaBar) _viewModel.mediaBarViewModel.load(force: true, preserveCurrent: false);
+    }); // server-ui
     _viewModel.load(preserveExisting: _viewModel.rows.isNotEmpty);
     _partyRooms?.addListener(_onPartyRoomsChanged);
     _onPartyRoomsChanged();
@@ -355,6 +363,7 @@ class _HomeShellState extends State<_HomeShell>
     _pluginSyncService.removeListener(_onPluginSyncChanged);
     _userPrefs.removeListener(_onPrefsChanged);
     _connectivity?.removeListener(_onServerReachabilityChanged);
+    _serverUi?.dispose(); // server-ui
     if (_themeMusicRegistered) {
       _themeMusicService.unregisterDetailScreen(this);
       _themeMusicRegistered = false;
@@ -1302,6 +1311,7 @@ class HomeRowListState extends State<HomeRowList>
 
   bool _isMediaBarEnabledByMode() {
     if (widget.mediaBarViewModel == null) return false;
+    if (serverUiHeroEnabled() == false) return false; // server-ui
     final mode = widget.prefs.effectiveMediaBarMode;
     return UserPreferences.isMediaBarModeEnabled(mode);
   }
@@ -2769,6 +2779,7 @@ class HomeRowListState extends State<HomeRowList>
     final screenHeight = size.height;
     final screenWidth = size.width;
 
+    if (serverUiHeroHeightFraction() case final share?) return screenHeight * share; // server-ui
     if (activeMediaBarLayout(widget.prefs)?.height case final share?) {
       return screenHeight * share;
     }
@@ -2808,7 +2819,8 @@ class HomeRowListState extends State<HomeRowList>
   /// How tall the bar draws under a peeking row: the whole screen, or the
   /// height a theme's tree gives it.
   double _peekedBarHeight() =>
-      (activeMediaBarLayout(widget.prefs)?.height ?? 1) *
+      (serverUiHeroHeightFraction() ?? // server-ui
+          activeMediaBarLayout(widget.prefs)?.height ?? 1) *
       MediaQuery.sizeOf(context).height;
 
   /// Places the middle of the first row's artwork on the bottom edge of the
@@ -2828,7 +2840,7 @@ class HomeRowListState extends State<HomeRowList>
     // there.
     final peeks = PlatformDetection.useMobileUi
         ? makd
-        : prefs.get(UserPreferences.mediaBarRowPeek) &&
+        : (serverUiHeroPeek() ?? prefs.get(UserPreferences.mediaBarRowPeek)) && // server-ui
               UserPreferences.mediaBarModeAllowsRowPeek(mode);
     if (!peeks ||
         expandedHomeRows(prefs) ||

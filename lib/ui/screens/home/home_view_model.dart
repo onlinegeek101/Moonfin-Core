@@ -56,6 +56,8 @@ import '../../navigation/app_router.dart' show PlayerRouteObserver;
 import 'external_row_sort.dart';
 import 'home_row_source.dart';
 import 'seerr_row_loader.dart';
+import '../../../server_ui/server_ui_endpoint_rows.dart'; // server-ui
+import '../../../server_ui/server_ui_hooks.dart'; // server-ui
 
 class HomeViewModel extends ChangeNotifier implements HomeRowSource {
   /// Cards in a merged row, matching what a single library row shows.
@@ -142,6 +144,10 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
   String? _seasonalMemoKey;
 
   String get _serverId => _client.baseUrl;
+
+  // server-ui: a manifest page's rows, else the user's own.
+  List<HomeSectionConfig> get _activeSectionConfigs =>
+      serverUiHomeSections(_serverId) ?? _prefs.activeHomeSectionConfigs;
   MediaBarViewModel get mediaBarViewModel => _mediaBarViewModel;
 
   // TV can't download, so it never enters offline browsing mode and keeps
@@ -222,7 +228,8 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
     // an offline home (and vice versa).
     final offline = _isOffline;
     final shape = RowDataSource.fieldShapeToken;
-    return '$_serverId|$userId|$sections|$multiServer|$merge|$blocked|kids:$kids|offline:$offline|fields:$shape';
+    return '$_serverId|$userId|$sections|$multiServer|$merge|$blocked|kids:$kids|offline:$offline|fields:$shape'
+        '${serverUiHomeCacheKey()}'; // server-ui
   }
 
   /// Called again when the resume and next up rows refresh on their own, or
@@ -418,16 +425,17 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
     notifyListeners();
     try {
       var hydratedFromCache = false;
-      if (_rows.isEmpty) {
+      final pageSwitched = serverUiTakePageSwitch(); // server-ui: paint the new page's cached rows
+      if (_rows.isEmpty || pageSwitched) {
         final cached = await _cacheStore.read(_homeCacheKey());
-        if (cached != null && _rows.isEmpty) {
+        if (cached != null && (_rows.isEmpty || pageSwitched)) {
           _rows = cached;
           hydratedFromCache = true;
           notifyListeners();
         }
       }
 
-      final activeConfigs = _prefs.activeHomeSectionConfigs;
+      final activeConfigs = _activeSectionConfigs; // server-ui
       final fallbackUsed = activeConfigs.isEmpty;
       final configs = fallbackUsed
           ? const [
@@ -639,7 +647,7 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
             sectionRows = const <HomeRow>[];
           }
         }
-        final currentConfigs = _prefs.activeHomeSectionConfigs;
+        final currentConfigs = _activeSectionConfigs; // server-ui
         final isStillActive = currentConfigs.any((c) => c.stableId == cfg.stableId);
         if (!isStillActive) return;
         // Cleanup runs even when the load failed, so the section's loading
@@ -1356,6 +1364,7 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
 
   Future<List<HomeRow>> _loadConfig(HomeSectionConfig cfg, {bool forceRefresh = false}) async {
     if (isSeerrSliderSection(cfg)) return _seerrRows.loadSliderRow(cfg);
+    if (serverUiIsEndpointRow(cfg)) return serverUiLoadEndpointRow(cfg, serverId: _serverId, forceRefresh: forceRefresh); // server-ui
     if (cfg.isPluginDynamic) {
       final section = cfg.pluginSection;
       if (section == null || section.isEmpty) return const [];

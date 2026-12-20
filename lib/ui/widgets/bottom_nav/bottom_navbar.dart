@@ -23,6 +23,10 @@ import 'dock_bar.dart';
 import 'libraries_sheet.dart';
 import 'split_bar.dart';
 import 'strip_bar.dart';
+import '../../../server_ui/server_ui_bottom_bar.dart'; // server-ui
+import '../../../server_ui/server_ui_controller.dart'; // server-ui
+import '../../../server_ui/server_ui_top_bar.dart'; // server-ui
+import '../../../util/game_library.dart' show libraryRoute; // server-ui
 
 /// How much of the bottom of the screen the bottom navbar covers, for content
 /// that scrolls underneath it. Only present while the bottom navbar is.
@@ -140,6 +144,7 @@ class _BottomNavbarState extends State<BottomNavbar> {
   void initState() {
     super.initState();
     _controller.addListener(_onChanged);
+    ServerUiController.instance.addListener(_onChanged); // server-ui
     _hasTrack = bottomMiniPlayerHasTrack();
     final playback = GetIt.instance<PlaybackManager>();
     _subs.addAll([
@@ -165,11 +170,27 @@ class _BottomNavbarState extends State<BottomNavbar> {
       sub.cancel();
     }
     _controller.removeListener(_onChanged);
+    ServerUiController.instance.removeListener(_onChanged); // server-ui
     _controller.dispose();
     super.dispose();
   }
 
   BottomNavbarStyle get _style => _controller.style;
+
+  // server-ui: lends the manifest entries this bar's actions.
+  ServerUiNavHost _serverUiHost() => ServerUiNavHost(
+        activeRoute: widget.activeRoute,
+        openSettings: () {},
+        openLibrary: (id) {
+          for (final lib in _controller.navLibraries) {
+            if (lib.id == id) {
+              context.navigateTopLevel(libraryRoute(lib.id, lib.collectionType, lib.name, serverId: lib.serverId));
+              return;
+            }
+          }
+        },
+        isLibraryActive: (_) => false,
+      );
 
   void _onTap(BottomNavBarItem item, BottomNavTheme theme) {
     final route = widget.activeRoute ?? '';
@@ -244,21 +265,28 @@ class _BottomNavbarState extends State<BottomNavbar> {
     final horizontalInset =
         padding.left > padding.right ? padding.left : padding.right;
     final style = _style;
+    final ui = serverUiBottomBar(context, _serverUiHost(), views: views, active: active, // server-ui
+        youIndex: items.indexWhere((i) => i.kind == BottomNavItemKind.you), hubOpen: _controller.hubOpen,
+        withoutSearch: style == BottomNavbarStyle.split); // server-ui
+    void onTap(int i) { // server-ui
+      final stock = ui.stockIndexFor(i);
+      if (stock != null) _onTap(items[stock], theme);
+    }
 
     Widget? player(BottomMiniPlayerVariant variant) => _hasTrack
         ? BottomMiniPlayer(variant: variant, theme: theme)
         : null;
 
     Widget split(bool minimized) => SplitBarView(
-          items: views,
-          activeIndex: active,
+          items: ui.views, // server-ui
+          activeIndex: ui.active, // server-ui
           theme: theme,
           bottomInset: padding.bottom,
           horizontalInset: horizontalInset,
           tabsVisible: widget.chromeVisible,
           minimized: minimized,
           onExpand: widget.onExpand,
-          onTap: (i) => _onTap(items[i], theme),
+          onTap: onTap, // server-ui
           searchLabel: l10n.search,
           searchActive: !_controller.hubOpen &&
               widget.activeRoute == Destinations.search,
@@ -274,23 +302,23 @@ class _BottomNavbarState extends State<BottomNavbar> {
 
     final Widget bar = switch (style) {
       BottomNavbarStyle.dock => DockBarView(
-          items: views,
-          activeIndex: active,
+          items: ui.views, // server-ui
+          activeIndex: ui.active, // server-ui
           theme: theme,
           bottomInset: padding.bottom,
           horizontalInset: horizontalInset,
           tabsVisible: widget.chromeVisible,
-          onTap: (i) => _onTap(items[i], theme),
+          onTap: onTap, // server-ui
           miniPlayer: player(BottomMiniPlayerVariant.capsule),
         ),
       BottomNavbarStyle.strip => StripBarView(
-          items: views,
-          activeIndex: active,
+          items: ui.views, // server-ui
+          activeIndex: ui.active, // server-ui
           theme: theme,
           bottomInset: padding.bottom,
           horizontalInset: horizontalInset,
           tabsVisible: widget.chromeVisible,
-          onTap: (i) => _onTap(items[i], theme),
+          onTap: onTap, // server-ui
           miniPlayer: player(BottomMiniPlayerVariant.row),
         ),
       BottomNavbarStyle.split => widget.minimized == null

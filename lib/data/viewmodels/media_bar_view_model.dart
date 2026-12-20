@@ -16,6 +16,7 @@ import '../repositories/mdblist_repository.dart';
 import '../repositories/media_bar_repository.dart';
 import '../services/media_bar_cache_store.dart';
 import '../services/plugin_sync_service.dart';
+import '../../server_ui/server_ui_hooks.dart'; // server-ui
 
 class MediaBarViewModel extends ChangeNotifier {
   final MediaBarRepository _repository;
@@ -273,6 +274,7 @@ class MediaBarViewModel extends ChangeNotifier {
     _lastItemCount,
     _lastSources,
     _prefs.resolveDevicePerformanceTier().name,
+    serverUiBarCacheKey(), // server-ui
   ].join('|');
 
   Future<List<MediaBarSlideItem>> _withNewReleases(
