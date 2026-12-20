@@ -319,6 +319,12 @@ class ServerUiController extends ChangeNotifier with WidgetsBindingObserver {
   String get homeSignature =>
       '${manifest?.raw.hashCode ?? 0}:${activePage?.id ?? ''}';
 
+  /// Changes whenever the banner has to load different titles.
+  String get mediaBarSignature {
+    final bar = activePage?.mediaBar;
+    return bar != null && bar.hasContent ? bar.contentKey : '';
+  }
+
   /// Rows for Home, or null to use the user's own. Kids Mode keeps its own
   /// allow-listed rows.
   List<HomeSectionConfig>? homeSections(String serverId) {
@@ -358,21 +364,27 @@ class ServerUiController extends ChangeNotifier with WidgetsBindingObserver {
 
 /// Calls [onChanged] when the manifest or the active page changes, so
 /// `_HomeShell` reloads its rows like it does for its other refresh triggers.
+/// `mediaBar` is true when the banner's titles change too.
 class ServerUiHomeWatcher {
   ServerUiHomeWatcher(this.onChanged) {
     _last = _controller.homeSignature;
+    _lastBar = _controller.mediaBarSignature;
     _controller.addListener(_check);
   }
 
-  final VoidCallback onChanged;
+  final void Function({required bool mediaBar}) onChanged;
   final _controller = ServerUiController.instance;
   late String _last;
+  late String _lastBar;
 
   void _check() {
     final next = _controller.homeSignature;
     if (next == _last) return;
+    final bar = _controller.mediaBarSignature;
+    final barChanged = bar != _lastBar;
     _last = next;
-    onChanged();
+    _lastBar = bar;
+    onChanged(mediaBar: barChanged);
   }
 
   void dispose() => _controller.removeListener(_check);

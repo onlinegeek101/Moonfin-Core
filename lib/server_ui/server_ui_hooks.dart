@@ -4,6 +4,7 @@
 // create the controller, so code that also runs in tests stays inert.
 
 import '../preference/home_section_config.dart';
+import 'server_ui_manifest.dart';
 import 'server_ui_controller.dart';
 
 /// Home's rows for the active page, or null for the user's own.
@@ -26,3 +27,59 @@ double? serverUiHeroHeightFraction() =>
 
 /// Whether the first row peeks over the media bar on the active page.
 bool? serverUiHeroPeek() => ServerUiController.maybe?.heroPeek;
+
+// ---- media bar content (media_bar_repository.dart) -------------------------
+
+ServerUiMediaBar? _barContent() {
+  final bar = ServerUiController.maybe?.activePage?.mediaBar;
+  return bar != null && bar.hasContent ? bar : null;
+}
+
+/// The page's banner libraries, or null for the user's picks. An empty list
+/// means every library that can hold the page's item types.
+List<String>? serverUiBarLibraryIds() => _barContent()?.libraryIds;
+
+List<String>? serverUiBarCollectionIds() => _barContent()?.collectionIds;
+
+/// The page's banner item types (e.g. ["Video"] for home videos).
+List<String>? serverUiBarItemTypes() {
+  final types = _barContent()?.itemTypes;
+  return types == null || types.isEmpty ? null : types;
+}
+
+/// Library collection types the page's item types live in.
+List<String>? serverUiBarCollectionTypes() {
+  final types = _barContent()?.collectionTypes;
+  return types == null || types.isEmpty ? null : types;
+}
+
+/// A page that picks its own banner titles leaves the outside lists out.
+List<String>? serverUiBarExternalLists() =>
+    _barContent() == null ? null : const <String>[];
+
+bool get _barAllowsVideo =>
+    _barContent()?.itemTypes.contains('Video') ?? false;
+
+/// Home videos rarely have backdrops, so their own image stands in.
+String serverUiBarImageTypes(String stock) =>
+    _barAllowsVideo ? '$stock,Primary' : stock;
+
+/// Whether [item] can show in the banner on its primary image alone.
+bool serverUiBarUsesPrimaryArt(Map<String, dynamic> item) =>
+    _barAllowsVideo &&
+    item['Type'] == 'Video' &&
+    (item['ImageTags'] as Map?)?['Primary'] != null;
+
+/// The primary image URL for such an item, built by [url] from its tag.
+String? serverUiBarPrimaryArt(
+  Map<String, dynamic> item,
+  String Function(String tag) url,
+) => serverUiBarUsesPrimaryArt(item)
+    ? url((item['ImageTags'] as Map)['Primary'] as String)
+    : null;
+
+/// Appended to the banner's cache key, so each page keeps its own slides.
+String serverUiBarCacheKey() {
+  final bar = _barContent();
+  return bar == null ? '' : 'ui:${bar.contentKey}';
+}

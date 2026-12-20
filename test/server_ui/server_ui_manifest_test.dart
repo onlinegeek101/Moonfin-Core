@@ -196,6 +196,22 @@ void main() {
     });
   });
 
+  group('media bar content', () {
+    test('a page can pick its own banner titles, home videos included', () {
+      final bar = ServerUiPage.parse({
+        'id': 'p',
+        'mediaBar': {
+          'itemTypes': ['Video', 'Movie'],
+          'libraryIds': ['lib1'],
+        },
+      })!.mediaBar;
+      expect(bar.hasContent, isTrue);
+      expect(bar.collectionTypes, ['homevideos', 'movies']);
+      expect(bar.contentKey, 'lib1;;Video,Movie');
+      expect(ServerUiPage.parse({'id': 'q'})!.mediaBar.hasContent, isFalse);
+    });
+  });
+
   group('cache', () {
     const raw = '{"ttlSeconds": 60, "pages": {"home": {}}}';
 

@@ -263,6 +263,26 @@ class ServerUiMediaBar {
   final List<String> libraryIds;
   final List<String> itemTypes;
 
+  /// Whether the page picks its own banner titles.
+  bool get hasContent =>
+      libraryIds.isNotEmpty || collectionIds.isNotEmpty || itemTypes.isNotEmpty;
+
+  /// Library collection types that can hold [itemTypes].
+  List<String> get collectionTypes => {
+    for (final t in itemTypes)
+      ?switch (t) {
+        'Movie' => 'movies',
+        'Series' || 'Episode' => 'tvshows',
+        'Video' => 'homevideos',
+        'MusicVideo' => 'musicvideos',
+        _ => null,
+      },
+  }.toList();
+
+  /// Signature of the content fields, for the banner's cache key.
+  String get contentKey =>
+      '${libraryIds.join(',')};${collectionIds.join(',')};${itemTypes.join(',')}';
+
   static ServerUiMediaBar parse(Object? raw, {Object? hero}) {
     final json = {...?_map(hero), ...?_map(raw)};
     final h = json['heightFraction'];

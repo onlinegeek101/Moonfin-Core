@@ -27,6 +27,7 @@ import '../utils/blocked_ratings.dart';
 import '../utils/bounded_concurrency.dart';
 import '../utils/latest_media_row_normalizer.dart';
 import 'tmdb_repository.dart';
+import '../../server_ui/server_ui_hooks.dart'; // server-ui
 
 class MediaBarRepository {
 
@@ -40,7 +41,7 @@ class MediaBarRepository {
       'Overview,ProviderIds,PremiereDate,DateCreated,DateLastMediaAdded,'
       'Taglines,ChildCount,OriginalTitle';
 
-  static const _imageTypes = 'Backdrop,Logo,Banner,Thumb';
+  static String get _imageTypes => serverUiBarImageTypes('Backdrop,Logo,Banner,Thumb'); // server-ui
 
   // A series reached through its episodes or seasons carries their newest
   // dates under these keys, so the sort order uses them over its own.
@@ -77,28 +78,28 @@ class MediaBarRepository {
         int.tryParse(_prefs.get(UserPreferences.mediaBarItemCount)) ?? 10;
     // The pickers in settings are open to everyone and the filtering below is
     // plain item queries, so a plugin is not needed to honour the choice.
-    final libraryIds = _splitCsv(UserPreferences.mediaBarLibraryIds);
-    final collectionIds = _splitCsv(UserPreferences.mediaBarCollectionIds);
+    final libraryIds = serverUiBarLibraryIds() ?? _splitCsv(UserPreferences.mediaBarLibraryIds); // server-ui
+    final collectionIds = serverUiBarCollectionIds() ?? _splitCsv(UserPreferences.mediaBarCollectionIds); // server-ui
     final excludedGenres = _splitCsv(
       UserPreferences.mediaBarExcludedGenres,
     ).toSet();
 
     final fetchLimit = maxItems + 2;
 
-    final includeTypes = switch (contentType) {
+    final includeTypes = serverUiBarItemTypes() ?? switch (contentType) { // server-ui
       'movies' => const ['Movie'],
       'tvshows' => const ['Series'],
       _ => const ['Movie', 'Series'],
     };
 
-    final preferredCollectionTypes = switch (contentType) {
+    final preferredCollectionTypes = serverUiBarCollectionTypes() ?? switch (contentType) { // server-ui
       'movies' => const ['movies'],
       'tvshows' => const ['tvshows'],
       _ => const ['tvshows', 'movies'],
     };
 
     final externalPool = await _fetchExternalPool(
-      _splitCsv(UserPreferences.mediaBarExternalLists),
+      serverUiBarExternalLists() ?? _splitCsv(UserPreferences.mediaBarExternalLists), // server-ui
       includeTypes,
     );
     // Lists picked on their own fill the bar alone. When they come back empty
@@ -1314,6 +1315,7 @@ class MediaBarRepository {
   bool _hasArt(Map<String, dynamic> item, {required bool thumbs}) {
     final tags = item['BackdropImageTags'] as List?;
     if (tags != null && tags.isNotEmpty) return true;
+    if (serverUiBarUsesPrimaryArt(item)) return true; // server-ui
     return thumbs && (item['ImageTags'] as Map?)?['Thumb'] != null;
   }
 
@@ -1383,7 +1385,7 @@ class MediaBarRepository {
             tag: backdropTags[0] as String,
             maxWidth: _backdropWidth,
           )
-        : null;
+        : serverUiBarPrimaryArt(data, (tag) => _client.imageApi.getPrimaryImageUrl(itemId, tag: tag, maxWidth: _backdropWidth)); // server-ui
 
     final thumbTag = (data['ImageTags'] as Map?)?['Thumb'] as String?;
     final thumbUrl = thumbTag != null

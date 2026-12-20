@@ -295,7 +295,11 @@ class _HomeShellState extends State<_HomeShell>
     _lastCanReachServer = _connectivity?.canReachServer ?? true;
     _connectivity?.addListener(_onServerReachabilityChanged);
     _maybeRegisterThemeMusic();
-    _serverUi = ServerUiHomeWatcher(() { if (mounted) _viewModel.refresh(); }); // server-ui
+    _serverUi = ServerUiHomeWatcher(({required mediaBar}) { // server-ui
+      if (!mounted) return;
+      _viewModel.refresh();
+      if (mediaBar) _viewModel.mediaBarViewModel.load(force: true, preserveCurrent: false);
+    }); // server-ui
     _viewModel.load(preserveExisting: _viewModel.rows.isNotEmpty);
     _partyRooms?.addListener(_onPartyRoomsChanged);
     _onPartyRoomsChanged();
