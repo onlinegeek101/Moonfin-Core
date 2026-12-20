@@ -94,6 +94,7 @@ import '../../../preference/preference_constants.dart';
 import '../../../preference/user_preferences.dart';
 import '../../../preference/seerr_preferences.dart';
 import '../../../server_ui/motion/motion_tokens.dart';
+import '../../../server_ui/actions/server_ui_detail.dart'; // server-ui
 import '../../../ui/mixins/focus_state_mixin.dart';
 import '../../../auth/repositories/user_repository.dart';
 import '../../../util/focus/key_event_utils.dart';
@@ -189,6 +190,7 @@ part 'item_detail/detail_metadata_section.dart';
 part 'item_detail/detail_seasons_episodes.dart';
 part 'item_detail/detail_person.dart';
 part 'item_detail/detail_music.dart';
+part '../../../server_ui/actions/server_ui_detail_buttons.dart'; // server-ui
 
 const _textShadows = [Shadow(blurRadius: 4, color: Colors.black54)];
 
