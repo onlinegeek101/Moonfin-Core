@@ -12,6 +12,7 @@
 import 'dart:convert';
 
 import 'actions/detail_rules.dart';
+import 'detail/detail_content_rules.dart';
 
 /// The manifest schema version this client speaks. A manifest with a higher
 /// version is rejected whole (feature stays on the cached copy, or off).
@@ -63,6 +64,7 @@ class ServerUiCapabilities {
     'installedProviders': [...installedProviders],
     'installedPackages': [...installedPackages],
     'layouts': ['heroRows', 'rows'],
+    'detailContent': serverUiDetailContentCapabilities(),
   };
 }
 

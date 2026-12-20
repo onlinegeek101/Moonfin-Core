@@ -1183,8 +1183,85 @@ class _DetailContentState extends State<_DetailContent> {
 
   /// The D-pad stops among [specs], top to bottom.
   List<FocusNode> _stopsOf(List<_SectionSpec> specs) => [
-    for (final spec in specs) ?spec.focusNode,
+    for (final spec in _serverUiSpecs(specs)) ?spec.focusNode, // server-ui
   ];
+
+  // server-ui: the manifest's detail content (server sections, hides, order)
+  // laid over the page's own sections; [specs] as is without one. Kept for
+  // the list it was given, since _stopsOf and _composeSections both ask.
+  (List<_SectionSpec>, List<_SectionSpec>)? _serverUiLast;
+  List<_SectionSpec> _serverUiSpecs(List<_SectionSpec> specs) {
+    if (_serverUiLast case (final from, final to)
+        when identical(specs, from) || identical(specs, to)) {
+      return to;
+    }
+    final content = serverUiDetailContentOf(context);
+    final arranged = content == null || content.plan.isEmpty
+        ? specs
+        : serverUiArrangeSections(
+            stock: specs,
+            idOf: (spec) => switch (_serverUiLabel(spec.focusNode)) {
+              final label? => serverUiClassicStockId(label),
+              null => null,
+            },
+            server: [
+              for (final block in content.blocks)
+                if (_serverUiSpec(block) case final spec?) (block.id, spec),
+            ],
+            plan: content.plan,
+          );
+    _serverUiLast = (specs, arranged);
+    return arranged;
+  }
+
+  String? _serverUiLabel(FocusNode? node) {
+    if (node == null) return null;
+    if (node == _firstChapterFocusNode) return 'chapters';
+    for (final e in _featureFocusNodes.entries) {
+      if (e.value == node) return 'extra:${e.key}';
+    }
+    for (final e in _sectionFocusNodes.entries) {
+      if (e.value == node) return e.key;
+    }
+    return null;
+  }
+
+  _SectionSpec? _serverUiSpec(ServerUiDetailBlock block) {
+    final label = 'serverUi:${block.id}';
+    final node = _sectionFocusNode(label);
+    KeyEventResult down(_SectionLinks links) => links.endsChain
+        ? KeyEventResult.handled
+        : _requestSectionFocus(links.down);
+    return switch (block) {
+      ServerUiDetailItemsBlock(:final title, :final items) => _itemRowSpec(
+        label: label,
+        title: title,
+        items: items,
+        titleStyle: _rowTitleStyle(context),
+      ),
+      ServerUiDetailTextBlock() => _SectionSpec(
+        focusNode: node,
+        build: (links) => ServerUiDetailTextView(
+          block: block,
+          focusNode: node,
+          titleStyle: _rowTitleStyle(context),
+          onUp: () => _requestSectionFocus(links.up),
+          onDown: () => down(links),
+        ),
+      ),
+      ServerUiDetailFactsBlock() => _SectionSpec(
+        focusNode: node,
+        build: (links) => ServerUiDetailFactsView(
+          block: block,
+          focusNode: node,
+          titleStyle: _rowTitleStyle(context),
+          onUp: () => _requestSectionFocus(links.up),
+          onDown: () => down(links),
+        ),
+      ),
+      ServerUiDetailStockBlock() => null,
+    };
+  }
 
   /// Lays [specs] out under the action buttons and chains their focus. Up from
   /// the first stop goes to [head], Down from the last one goes nowhere. A
@@ -1207,7 +1284,7 @@ class _DetailContentState extends State<_DetailContent> {
     }
 
     return [
-      for (final spec in specs) ...[
+      for (final spec in _serverUiSpecs(specs)) ...[ // server-ui
         SizedBox(height: spec.gap),
         spec.build(linksFor(spec.focusNode)),
       ],

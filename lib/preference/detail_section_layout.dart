@@ -4,6 +4,7 @@ import 'package:get_it/get_it.dart';
 
 import '../data/services/plugin_sync_service.dart';
 import '../l10n/app_localizations.dart';
+import '../server_ui/detail/detail_hidden_sections.dart'; // server-ui
 import '../util/platform_detection.dart';
 import 'button_layout.dart';
 import 'preference_constants.dart';
@@ -389,7 +390,10 @@ class DetailSectionVisibility {
   const DetailSectionVisibility(this._hidden);
 
   factory DetailSectionVisibility.of(UserPreferences prefs) =>
-      DetailSectionVisibility(detailSectionLayout.hidden(prefs));
+      DetailSectionVisibility({
+        ...detailSectionLayout.hidden(prefs),
+        ...serverUiDetailHiddenSections(), // server-ui
+      });
 
   /// Everything on, for callers with no preferences to read.
   static const all = DetailSectionVisibility({});
