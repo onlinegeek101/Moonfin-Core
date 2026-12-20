@@ -29,6 +29,7 @@ import '../preference/user_preferences.dart';
 import '../ui/navigation/app_router.dart';
 import '../ui/navigation/destinations.dart';
 import '../util/platform_detection.dart';
+import 'motion/motion_tokens.dart';
 import 'server_ui_cache.dart';
 import 'server_ui_http.dart';
 import 'server_ui_manifest.dart';
@@ -116,6 +117,12 @@ class ServerUiController extends ChangeNotifier with WidgetsBindingObserver {
   void _setEntry(ServerUiCacheEntry? entry, {bool force = false}) {
     final changed = force || entry?.manifest.raw != _entry?.manifest.raw;
     _entry = entry;
+    // The manifest's motion tokens, or the calm defaults without one.
+    if (changed) {
+      MotionTokens.active.value = entry == null
+          ? MotionTokens.defaults
+          : MotionTokens.fromTheme(entry.manifest.theme);
+    }
     _scheduleTtl();
     if (changed) {
       _pageId = _routePageId();

@@ -181,7 +181,8 @@ void main() {
     expect(_homeLabel, findsOneWidget);
 
     await mouse.moveTo(const Offset(2000, 2000));
-    await tester.pump();
+    // server-ui: the label fades and closes over the motion token duration.
+    await tester.pumpAndSettle();
 
     expect(_homeLabel, findsNothing);
   });
