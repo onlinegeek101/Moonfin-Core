@@ -18,6 +18,11 @@ String serverUiHomeCacheKey() {
   return page == null ? '' : '|ui:${page.id}';
 }
 
+/// True once after Home switched to another page, so the next row load
+/// paints that page's cached rows straight away.
+bool serverUiTakePageSwitch() =>
+    ServerUiController.maybe?.takePageSwitch() ?? false;
+
 /// false hides the media bar on the active page; null follows the user.
 bool? serverUiHeroEnabled() => ServerUiController.maybe?.heroEnabled;
 

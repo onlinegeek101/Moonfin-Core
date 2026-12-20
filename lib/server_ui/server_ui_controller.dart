@@ -159,7 +159,17 @@ class ServerUiController extends ChangeNotifier with WidgetsBindingObserver {
     final id = _routePageId();
     if (id == _pageId) return;
     _pageId = id;
+    _pageSwitched = true;
     notifyListeners();
+  }
+
+  bool _pageSwitched = false;
+
+  /// Whether Home switched page since the last call.
+  bool takePageSwitch() {
+    final switched = _pageSwitched;
+    _pageSwitched = false;
+    return switched;
   }
 
   // ---- fetching -------------------------------------------------------------

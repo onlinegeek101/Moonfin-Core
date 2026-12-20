@@ -424,9 +424,10 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
     notifyListeners();
     try {
       var hydratedFromCache = false;
-      if (_rows.isEmpty) {
+      final pageSwitched = serverUiTakePageSwitch(); // server-ui: paint the new page's cached rows
+      if (_rows.isEmpty || pageSwitched) {
         final cached = await _cacheStore.read(_homeCacheKey());
-        if (cached != null && _rows.isEmpty) {
+        if (cached != null && (_rows.isEmpty || pageSwitched)) {
           _rows = cached;
           hydratedFromCache = true;
           notifyListeners();
