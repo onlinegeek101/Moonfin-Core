@@ -966,9 +966,10 @@ class _FrostDetailContentState extends State<FrostDetailContent>
       fullWidthPrimary: phone,
       centerRow: phone || !(serverUiDetailLook().buttons?.start ?? false), // server-ui
       overflowAsMenu: true,
-      maxVisibleButtonsOverride: prefLimit > 0
-          ? math.min(prefLimit + 1, cap)
-          : cap,
+      maxVisibleButtonsOverride: switch (serverUiDetailLook().buttons?.max) { // server-ui: buttons.max beside the primary, then "..."
+        final max? => max + 2,
+        null => prefLimit > 0 ? math.min(prefLimit + 1, cap) : cap,
+      },
       capsAll: true,
       actionsExpanded: widget.actionsExpanded,
       onActionsExpandedChanged: widget.onActionsExpandedChanged,

@@ -68,7 +68,11 @@ const sampleLibrary = 'web/preview/library.json';
 /// other way round, which hands screens the panel's size.)
 Widget _tvAppBuilder(BuildContext context, Widget? child) => MediaQuery(
   data: MediaQuery.of(context)
-      .copyWith(textScaler: TextScaler.linear(ThemeRegistry.active.textScale)),
+      .copyWith(
+        textScaler: TextScaler.linear(
+          ThemeRegistry.active.textScale * serverUiTypeScale(),
+        ),
+      ),
   child: TvUiScale(child: child ?? const SizedBox.shrink()),
 );
 

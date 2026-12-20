@@ -183,7 +183,9 @@ import '../../../util/wheel_scroll_controller.dart';
 import 'detail_hold.dart';
 import 'detail_layout_metrics.dart';
 import 'play_item_on_screen.dart';
-import '../../../server_ui/layout/detail_look.dart' show serverUiDetailShowsTopBar, serverUiPinnedDetailStyle; // server-ui
+import '../../../server_ui/layout/detail_look.dart' show serverUiDetailLook, serverUiDetailShowsTopBar, serverUiPinnedDetailStyle; // server-ui
+import '../../../server_ui/layout/action_sheet.dart' show serverUiShowActionSheet; // server-ui
+import '../../../server_ui/layout/unreachable.dart' show serverUiUnreachable; // server-ui
 
 part 'item_detail/classic_detail_content.dart';
 part 'item_detail/classic_header.dart';
@@ -918,7 +920,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen>
           ],
         ),
       ),
-      ItemDetailState.error => Center(
+      ItemDetailState.error => serverUiUnreachable(context, _viewModel.error, onRetry: _viewModel.load) ?? Center( // server-ui: offline
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [

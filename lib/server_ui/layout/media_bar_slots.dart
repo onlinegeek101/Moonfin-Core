@@ -13,10 +13,15 @@
 // - fades its backdrop into the page over the lower part of the banner on
 //   every platform, TV included.
 
+import 'dart:async';
+
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
+import '../../ui/widgets/media_bar.dart' show MediaBar;
+import '../../ui/widgets/offline_aware_image.dart' show offlineAwareImageProvider;
 import '../server_ui_hooks.dart';
+import '../theme/server_ui_style.dart';
 
 /// Whether the active page sized the banner.
 bool serverUiHeroSized() => serverUiHeroHeightFraction() != null;
@@ -40,21 +45,90 @@ Widget serverUiHeroStack({
   required double logoInset,
   required Widget? logo,
   required Widget info,
+  String? art,
 }) {
+  Widget stack;
   if (!serverUiHeroSized() || logo == null) {
-    return KeyedSubtree(key: key, child: info);
+    stack = info;
+  } else {
+    stack = _HeroStack(
+      room: room,
+      logoMaxHeight: logoMaxHeight,
+      children: [
+        Padding(
+          padding: EdgeInsetsDirectional.only(start: logoInset),
+          child: SizedBox(width: logoWidth, child: logo),
+        ),
+        info,
+      ],
+    );
   }
-  return _HeroStack(
-    key: key,
-    room: room,
-    logoMaxHeight: logoMaxHeight,
-    children: [
-      Padding(
-        padding: EdgeInsetsDirectional.only(start: logoInset),
-        child: SizedBox(width: logoWidth, child: logo),
-      ),
-      info,
-    ],
+  // `mediaBar.textAfterArt`: the slide's text waits for its art.
+  final after =
+      ServerUiStyle.active.value.components['mediaBar']?['textAfterArt'] ==
+      true;
+  if (after && art != null) stack = _AfterArt(url: art, child: stack);
+  return KeyedSubtree(key: key, child: stack);
+}
+
+/// [child] hidden until [url] has decoded (at most 1.5 s), then faded in. A
+/// slide whose art showed once this session shows its text at once.
+class _AfterArt extends StatefulWidget {
+  const _AfterArt({required this.url, required this.child});
+
+  final String url;
+  final Widget child;
+
+  static final Set<String> _ready = {};
+
+  @override
+  State<_AfterArt> createState() => _AfterArtState();
+}
+
+class _AfterArtState extends State<_AfterArt> {
+  late bool _shown = _AfterArt._ready.contains(widget.url);
+  ImageStream? _stream;
+  ImageStreamListener? _listener;
+  Timer? _cap;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_shown || _stream != null) return;
+    void show() {
+      _AfterArt._ready.add(widget.url);
+      if (mounted && !_shown) setState(() => _shown = true);
+      _stop();
+    }
+
+    _listener = ImageStreamListener(
+      (_, _) => show(),
+      onError: (_, _) => show(),
+    );
+    _stream = offlineAwareImageProvider(
+      widget.url,
+      maxWidth: MediaBar.backdropDecodeWidth(context),
+    ).resolve(createLocalImageConfiguration(context))
+      ..addListener(_listener!);
+    _cap = Timer(const Duration(milliseconds: 1500), show);
+  }
+
+  void _stop() {
+    _cap?.cancel();
+    if (_listener != null) _stream?.removeListener(_listener!);
+  }
+
+  @override
+  void dispose() {
+    _stop();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedOpacity(
+    opacity: _shown ? 1 : 0,
+    duration: const Duration(milliseconds: 220),
+    child: widget.child,
   );
 }
 
@@ -65,7 +139,6 @@ const double _logoMinHeight = 44;
 
 class _HeroStack extends MultiChildRenderObjectWidget {
   const _HeroStack({
-    super.key,
     required this.room,
     required this.logoMaxHeight,
     required super.children,

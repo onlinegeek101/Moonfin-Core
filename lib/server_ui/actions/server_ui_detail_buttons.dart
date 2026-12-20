@@ -114,4 +114,21 @@ extension _ServerUiDetailButtons on DetailActionButtonsState {
         runServerUiDetailAction(context, action, item);
     }
   }
+
+  /// The actions behind "..." on the theme's action sheet; the picked one
+  /// runs once the sheet has closed and focus is back on "...".
+  Future<void> _serverUiSheet(
+    BuildContext context,
+    List<_DetailActionButton> actions,
+  ) async {
+    final picked = await serverUiShowActionSheet(
+      context,
+      title: viewModel.item?.name,
+      actions: [for (final a in actions) (icon: a.icon, label: a.label)],
+    );
+    if (picked == null) return;
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => actions[picked].onPressed(),
+    );
+  }
 }

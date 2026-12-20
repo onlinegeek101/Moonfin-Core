@@ -15,7 +15,11 @@ double serverUiClockRoom(
   required bool use24Hour,
 }) {
   final painter = TextPainter(
-    text: TextSpan(text: use24Hour ? '00:00' : '00:00 PM', style: style),
+    text: TextSpan(
+      text: use24Hour ? '00:00' : '00:00 PM',
+      // In the clock's own font: a bare style measures in a wider fallback.
+      style: DefaultTextStyle.of(context).style.merge(style),
+    ),
     textDirection: TextDirection.ltr,
     textScaler: MediaQuery.textScalerOf(context),
     maxLines: 1,

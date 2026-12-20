@@ -171,6 +171,10 @@ class ServerUiController extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   void _onRouteChanged() {
+    // Offline no settings sync runs, and the session can settle its account
+    // after its last state event: the first route after sign-in picks the
+    // cached manifest up, so its top bar shows instead of the stock tabs.
+    if (_scope == null) _onAccountMaybeChanged();
     final id = _routePageId();
     if (id == _pageId) return;
     _pageId = id;

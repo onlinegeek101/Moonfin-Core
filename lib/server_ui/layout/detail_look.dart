@@ -6,7 +6,8 @@
 //     "frame": {"background": "transparent", "radius": 0},
 //     "title": {"logo": true, "logoHeight": 150, "logoWidth": 560, "size": 72},
 //     "ratings": {"inline": true},
-//     "buttons": {"align": "start", "background": "transparent"},
+//     "buttons": {"align": "start", "background": "transparent", "max": 2,
+//                 "more": "sheet"},
 //     "tabs": {"align": "start", "background": "transparent"},
 //     "style": "frost"
 //   }
@@ -29,6 +30,9 @@
 //   not centred columns between rules.
 // - `buttons` / `tabs`: where the action row and the tab bar sit (`start`
 //   under the text, or `center`) and their platter (`transparent` for none).
+//   `buttons.max` keeps that many buttons beside the primary one and puts
+//   the rest behind "..."; `buttons.more: "sheet"` opens them as a centred
+//   action sheet over the blurred page.
 //
 // Lengths are on Frost's stage (1280 wide). Left out, Frost draws as stock.
 
@@ -54,7 +58,20 @@ import 'media_bar_scrim.dart' show serverUiVignette;
 /// Where a bar sits and what it sits on.
 @immutable
 class ServerUiDetailBar {
-  const ServerUiDetailBar({this.start = false, this.background});
+  const ServerUiDetailBar({
+    this.start = false,
+    this.background,
+    this.max,
+    this.sheet = false,
+  });
+
+  /// `buttons.max`: how many buttons sit beside the primary one; the rest go
+  /// behind "...". Null: the user's setting.
+  final int? max;
+
+  /// `buttons.more: "sheet"`: "..." opens a centred action sheet over the
+  /// blurred page instead of the More Actions card.
+  final bool sheet;
 
   /// Under the text, from its leading edge, rather than centred.
   final bool start;
@@ -64,9 +81,12 @@ class ServerUiDetailBar {
 
   static ServerUiDetailBar? parse(Object? raw, ServerUiStyleResolver resolver) {
     if (raw is! Map) return null;
+    final max = raw['max'];
     return ServerUiDetailBar(
       start: raw['align'] == 'start',
       background: resolver.color(raw['background']),
+      max: max is num && max >= 0 && max <= 8 ? max.toInt() : null,
+      sheet: raw['more'] == 'sheet',
     );
   }
 }

@@ -11,6 +11,7 @@ import 'package:moonfin/preference/user_preferences.dart';
 import 'package:moonfin/ui/navigation/destinations.dart';
 import 'package:moonfin/ui/screens/detail/frost/frost_detail_content.dart';
 import 'package:moonfin/ui/screens/detail/premiere/premiere_detail_content.dart';
+import 'package:moonfin/server_ui/layout/action_sheet.dart';
 import 'package:moonfin/ui/widgets/offline_aware_image.dart';
 
 import 'tv_harness.dart';
@@ -97,6 +98,35 @@ void main() {
       expect(find.byType(FrostDetailContent), findsOneWidget);
       expect(find.byType(PremiereDetailContent), findsNothing);
       await app.shot('appleTv', '10-detail-home-video-pinned-frost');
+    } finally {
+      await tearDownTvApp(tester);
+    }
+  });
+
+  testWidgets('appleTv: Play, two buttons and "..." opening the action sheet', (
+    tester,
+  ) async {
+    _ignoreOverflow();
+    final app = await startTvApp(tester, sampleManifest(TvLook.appleTv));
+    try {
+      await app.settle(rounds: 20);
+      await app.push(Destinations.item(SampleIds.sintel));
+      await app.settle(rounds: 30);
+      await app.shot('appleTv', '12-detail-buttons-play-focused');
+      await app.key(LogicalKeyboardKey.arrowRight);
+      await app.settle(rounds: 4);
+      await app.shot('appleTv', '13-detail-buttons-secondary-focused');
+      for (var i = 0; i < 4; i++) {
+        await app.key(LogicalKeyboardKey.arrowRight);
+      }
+      await app.settle(rounds: 4);
+      await app.key(LogicalKeyboardKey.select);
+      await app.settle(rounds: 10);
+      expect(find.byType(ServerUiActionSheet), findsOneWidget);
+      await app.shot('appleTv', '14-detail-more-sheet');
+      await app.key(LogicalKeyboardKey.escape);
+      await app.settle(rounds: 6);
+      expect(find.byType(ServerUiActionSheet), findsNothing);
     } finally {
       await tearDownTvApp(tester);
     }

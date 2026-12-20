@@ -9,6 +9,11 @@
 // used as is; after it, the last answer is still shown at once and a fresh
 // one is fetched in the background for the next Home load (Home's own row
 // cache covers cold starts). A failed fetch keeps the last answer.
+//
+// A row never reorders under the viewer: the order first shown this session
+// (Home's cached row, or the first answer) is kept; titles the server adds
+// go at the end and ones it drops leave. A new session takes the server's
+// order.
 
 import 'dart:async';
 import 'dart:convert';
@@ -127,11 +132,25 @@ class _Answer {
 final Map<String, _Answer> _answers = {};
 final Map<String, Future<_Answer?>> _inFlight = {};
 
+/// Each row's item order as first shown this session, by row id.
+final Map<String, List<String>> _sessionOrder = {};
+
+/// [ids] in [order]'s sequence, then the ones [order] lacks, in theirs.
+@visibleForTesting
+List<String> serverUiKeepOrder(List<String> ids, List<String>? order) {
+  if (order == null || order.isEmpty) return ids;
+  final rank = {for (final (i, id) in order.indexed) id: i};
+  final known = [for (final id in ids) if (rank.containsKey(id)) id]
+    ..sort((a, b) => rank[a]!.compareTo(rank[b]!));
+  return [...known, for (final id in ids) if (!rank.containsKey(id)) id];
+}
+
 /// Forgets every answer, so a test starts cold.
 @visibleForTesting
 void debugResetServerUiEndpointRows() {
   _answers.clear();
   _inFlight.clear();
+  _sessionOrder.clear();
 }
 
 /// Loads the row [cfg] describes. Never throws for a bad answer; an empty
@@ -140,6 +159,7 @@ Future<List<HomeRow>> serverUiLoadEndpointRow(
   HomeSectionConfig cfg, {
   required String serverId,
   bool forceRefresh = false,
+  List<AggregatedItem>? shown,
 }) async {
   final getIt = GetIt.instance;
   if (!getIt.isRegistered<MediaServerClient>()) return const [];
@@ -172,7 +192,13 @@ Future<List<HomeRow>> serverUiLoadEndpointRow(
   }
   if (answer == null || index >= answer.rows.length) return const [];
   final row = answer.rows[index];
-  final items = await _items(client, row.itemIds, serverId);
+  final rowId = cfg.stableId;
+  final order = _sessionOrder[rowId] ??= [
+    for (final i in shown ?? const <AggregatedItem>[]) i.id,
+  ];
+  final ids = serverUiKeepOrder(row.itemIds, order);
+  _sessionOrder[rowId] = ids;
+  final items = await _items(client, ids, serverId);
   final title = cfg.pluginDisplayText ?? row.title;
   return [
     HomeRow(

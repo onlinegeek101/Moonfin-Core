@@ -60,6 +60,9 @@ class ServerUiComponentStyle {
     this.position,
     this.focused,
     this.selected,
+    this.scale,
+    this.shadow,
+    this.monochrome,
   });
 
   static const none = ServerUiComponentStyle();
@@ -86,6 +89,16 @@ class ServerUiComponentStyle {
   /// For placed components (the info card): bottomStart, bottomCenter,
   /// bottomEnd.
   final String? position;
+
+  /// How much the component grows (focused: about 1.05), 0.8 to 1.3.
+  final double? scale;
+
+  /// `shadow {blur, y, color}`: a soft shadow under the component.
+  final BoxShadow? shadow;
+
+  /// true: icons draw in the foreground colour, active ones too (no red
+  /// heart).
+  final bool? monochrome;
 
   /// Applied on top while focused (or hovered).
   final ServerUiComponentStyle? focused;
@@ -135,6 +148,9 @@ class ServerUiComponentStyle {
             : o.labelVisibility,
         text: o.text ?? text,
         position: o.position ?? position,
+        scale: o.scale ?? scale,
+        shadow: o.shadow ?? shadow,
+        monochrome: o.monochrome ?? monochrome,
       );
 
   ServerUiComponentStyle _withoutText() => ServerUiComponentStyle(
@@ -151,6 +167,9 @@ class ServerUiComponentStyle {
     iconOnly: iconOnly,
     labelVisibility: labelVisibility,
     position: position,
+    scale: scale,
+    shadow: shadow,
+    monochrome: monochrome,
   );
 
   /// [base] with this style's text props.
@@ -196,7 +215,10 @@ class ServerUiComponentStyle {
       other.text == text &&
       other.position == position &&
       other.focused == focused &&
-      other.selected == selected;
+      other.selected == selected &&
+      other.scale == scale &&
+      other.shadow == shadow &&
+      other.monochrome == monochrome;
 
   @override
   int get hashCode => Object.hash(
@@ -216,6 +238,7 @@ class ServerUiComponentStyle {
     position,
     focused,
     selected,
+    Object.hash(scale, shadow, monochrome),
   );
 }
 
@@ -346,6 +369,24 @@ class ServerUiStyleResolver {
       position: position is String ? position : null,
       focused: state('focused'),
       selected: state('selected'),
+      scale: number(p['scale'], 0.8, 1.3),
+      shadow: shadow(p['shadow']),
+      monochrome: p['monochrome'] is bool ? p['monochrome']! as bool : null,
+    );
+  }
+
+  /// `{blur, y, color}` (or `opacity` for black), or null.
+  BoxShadow? shadow(Object? v) {
+    if (v is! Map) return null;
+    final opacity = number(v['opacity'], 0, 1);
+    final c =
+        color(v['color']) ??
+        (opacity == null ? null : Color.fromRGBO(0, 0, 0, opacity));
+    if (c == null) return null;
+    return BoxShadow(
+      color: c,
+      blurRadius: number(v['blur'], 0, 120) ?? 20,
+      offset: Offset(0, number(v['y'], -60, 60) ?? 0),
     );
   }
 

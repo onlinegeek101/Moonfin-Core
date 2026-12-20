@@ -2045,6 +2045,7 @@ class _MediaBarState extends State<MediaBar>
                             logo: !_isTrailerPlaying && (!isMobile || isTablet)
                                 ? _buildLogoWithShadow(currentItem.logoUrl, currentItem.title)
                                 : null,
+                            art: currentItem.artUrl(), // server-ui: mediaBar.textAfterArt
                             info: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             mainAxisSize: MainAxisSize.min,
@@ -2081,7 +2082,7 @@ class _MediaBarState extends State<MediaBar>
                         ),
                       ),
                     ),
-                  if (items.length > 1 && !PlatformDetection.useMobileUi)
+                  if (items.length > 1 && !PlatformDetection.useMobileUi && serverUiMediaBarArrows()) // server-ui: mediaBar.arrows
                     ..._buildNavArrows(
                       context,
                       items.length,
@@ -4031,13 +4032,14 @@ class _IndicatorDots extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final plain = serverUiMediaBarPlainDots(); // server-ui: mediaBar.dots plain
     return Center(
       widthFactor: 1,
       heightFactor: 1,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
-          color: overlayColor.withValues(alpha: overlayOpacity * 0.6),
+          color: plain ? null : overlayColor.withValues(alpha: overlayOpacity * 0.6), // server-ui
           borderRadius: AppRadius.circular(12),
         ),
         child: Row(
@@ -4047,9 +4049,9 @@ class _IndicatorDots extends StatelessWidget {
             return AnimatedContainer(
               duration: MotionTokens.of(context).fast, // server-ui:
               curve: MotionTokens.of(context).curve, // server-ui:
-              margin: const EdgeInsets.symmetric(horizontal: 4),
-              width: isActive ? 10 : 8,
-              height: isActive ? 10 : 8,
+              margin: EdgeInsets.symmetric(horizontal: plain ? 3 : 4), // server-ui
+              width: plain ? (isActive ? 7 : 6) : (isActive ? 10 : 8), // server-ui
+              height: plain ? (isActive ? 7 : 6) : (isActive ? 10 : 8), // server-ui
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: isActive

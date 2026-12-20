@@ -559,6 +559,13 @@
         "maxWidth": { "$ref": "#/$defs/tokenOrNumber" },
         "opacity": { "type": "number", "minimum": 0, "maximum": 1 },
         "iconOnly": { "type": "boolean" },
+        "scale": { "description": "Growth in this state (button focused: about 1.05). 0.8-1.3.", "type": "number", "minimum": 0.8, "maximum": 1.3 },
+        "shadow": { "description": "A soft shadow under the component in this state (button focused), in place of the stock focus ring.", "type": "object", "properties": { "blur": { "type": "number", "minimum": 0, "maximum": 120 }, "y": { "type": "number", "minimum": -60, "maximum": 60 }, "color": { "$ref": "#/$defs/tokenOrColor" }, "opacity": { "type": "number", "minimum": 0, "maximum": 1 } } },
+        "monochrome": { "description": "button: icons draw in the foreground colour, active ones too (no red heart).", "type": "boolean" },
+        "arrows": { "description": "mediaBar: false hides the previous / next arrows (the remote pages the banner).", "type": "boolean" },
+        "dots": { "description": "mediaBar: 'plain' draws small dots straight on the art, no pill.", "enum": ["plain"] },
+        "textAfterArt": { "description": "mediaBar: true holds a slide's text until its art has decoded (at most 1.5 s), then fades it in.", "type": "boolean" },
+        "fadeInMs": { "description": "card: how long artwork fades in when it arrives, 0-600. Absent: at once.", "type": "number", "minimum": 0, "maximum": 600 },
         "labelVisibility": { "enum": ["auto", "always", "focused", "never"] },
         "typography": { "description": "A typography token path ('typography.rowTitle') or an inline text token.", "oneOf": [{ "type": "string" }, { "$ref": "#/$defs/textToken" }] },
         "fontSize": { "$ref": "#/$defs/tokenOrNumber" },
@@ -629,7 +636,9 @@
       "type": "object",
       "properties": {
         "align": { "description": "'start': left-aligned under the metadata (tvOS); else centred (stock).", "enum": ["start", "center"] },
-        "background": { "description": "The platter behind the bar; 'transparent' drops it.", "$ref": "#/$defs/tokenOrColor" }
+        "background": { "description": "The platter behind the bar; 'transparent' drops it.", "$ref": "#/$defs/tokenOrColor" },
+        "max": { "description": "detail.buttons: buttons beside the primary one; the rest go behind '...'. Absent: the user's setting.", "type": "integer", "minimum": 0, "maximum": 8 },
+        "more": { "description": "detail.buttons: 'sheet' opens '...' as a centred action sheet over the blurred page instead of the More Actions card.", "enum": ["sheet"] }
       },
       "additionalProperties": false
     },
@@ -711,7 +720,7 @@
             },
             "radius": { "description": "card, button, pill, and custom names. 0-999.", "type": "object", "additionalProperties": { "type": "number", "minimum": 0, "maximum": 999 } },
             "spacing": { "description": "Scale steps; defaults xs 4, sm 8, md 16, lg 24, xl 40.", "type": "object", "additionalProperties": { "type": "number", "minimum": 0, "maximum": 400 } },
-            "typography": { "description": "title, rowTitle (capped at 24), body, caption.", "type": "object", "additionalProperties": { "$ref": "#/$defs/textToken" } },
+            "typography": { "description": "title, rowTitle (capped at 24), body, caption; scale multiplies every text in the app (0.8-1.6, on top of the user's text size).", "type": "object", "properties": { "scale": { "type": "number", "minimum": 0.8, "maximum": 1.6 } }, "additionalProperties": { "$ref": "#/$defs/textToken" } },
             "focus": {
               "type": "object",
               "properties": {
@@ -740,7 +749,10 @@
                   "color": { "$ref": "#/$defs/tokenOrColor" } }, "additionalProperties": false },
                 "glow": { "description": "A soft light around the focused card.", "type": "object", "properties": {
                   "blur": { "type": "number", "minimum": 0, "maximum": 80 },
-                  "color": { "$ref": "#/$defs/tokenOrColor" } }, "additionalProperties": false }
+                  "color": { "$ref": "#/$defs/tokenOrColor" } }, "additionalProperties": false },
+                "press": { "description": "OK pressed on a focused card: it dips to scale and brightens by brighten (white over the art), then springs back.", "type": "object", "properties": {
+                  "scale": { "type": "number", "minimum": 0.85, "maximum": 1 },
+                  "brighten": { "type": "number", "minimum": 0, "maximum": 0.4 } }, "additionalProperties": false }
                   },
                   "additionalProperties": false
                 }

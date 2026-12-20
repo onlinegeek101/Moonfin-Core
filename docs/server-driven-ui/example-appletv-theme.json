@@ -1,5 +1,5 @@
 {
-  "$comment": "An Apple TV (tvOS) look as a manifest theme block: copy `theme` into a manifest. Lengths are on the TV design canvas, 1150 wide (multiply by 1.67 for pixels on a 1080p panel). Home videos (Jellyfin Video items) get wide frame cards with their title and date always shown (card.rules), a banner of their own frames with tags as metadata, and a full-bleed details page; the matching page and detailContent pieces are in example-manifest.json (pages.home-videos, detailContent[0]).",
+  "$comment": "An Apple TV (tvOS) look as a manifest theme block: copy `theme` into a manifest. Lengths are on the TV design canvas, 1150 wide (multiply by 1.67 for pixels on a 1080p panel). Home videos (Jellyfin Video items) get wide frame cards with their title and date always shown (card.rules), a banner of their own frames with tags as metadata, and a full-bleed details page; the matching page and detailContent pieces are in example-manifest.json (pages.home-videos, detailContent[0]). Focus is one look everywhere: a focused button (detail, sheet, dialog, Watch Party lobby) is a white capsule with dark ink, lifted 1.05 with a soft shadow and no outline; a focused card lifts 1.08 with a soft shadow and a faint sheen, and dips briefly on OK (focus.lift.press). typography.scale 1.15 keeps every text at 22 px or more on a 1080p panel.",
   "theme": {
     "tokens": {
       "colors": {
@@ -12,7 +12,9 @@
         "textMuted": "#8E8E93",
         "focusRing": "#FFFFFF",
         "pillFill": "#3DFFFFFF",
-        "pillText": "#111111"
+        "pillText": "#111111",
+        "buttonFocused": "#FFFFFF",
+        "onButtonFocused": "#111111"
       },
       "radius": {
         "card": 8,
@@ -44,25 +46,22 @@
         "caption": {
           "size": 12,
           "weight": 500
-        }
+        },
+        "scale": 1.15
       },
       "focus": {
         "ring": "none",
         "lift": {
-          "scale": 1.09,
+          "scale": 1.08,
           "shadow": {
-            "blur": 18,
-            "y": 10,
-            "color": "#66000000"
+            "blur": 24,
+            "y": 14,
+            "color": "#73000000"
           },
-          "sheen": 0.1,
-          "ring": {
-            "width": 2,
-            "color": "#B3FFFFFF"
-          },
-          "glow": {
-            "blur": 22,
-            "color": "#33FFFFFF"
+          "sheen": 0.08,
+          "press": {
+            "scale": 0.96,
+            "brighten": 0.12
           }
         }
       }
@@ -70,7 +69,7 @@
     "motion": {
       "durationMs": 260,
       "curve": "easeOutCubic",
-      "focusScale": 1.09,
+      "focusScale": 1.08,
       "mediaBarTransition": "crossfade",
       "scrollMs": 380
     },
@@ -109,7 +108,8 @@
             "subtitle": "date",
             "titleAfter": " - "
           }
-        ]
+        ],
+        "fadeInMs": 180
       },
       "card.poster": {
         "radius": "radius.card",
@@ -127,15 +127,28 @@
         "foreground": "#FF111111",
         "focused": {
           "background": "#FFFFFFFF",
-          "foreground": "#FF000000"
+          "foreground": "#FF000000",
+          "scale": 1.05,
+          "shadow": {
+            "blur": 22,
+            "y": 10,
+            "color": "#59000000"
+          }
         }
       },
       "button.secondary": {
-        "background": "colors.pillFill",
+        "background": "#33FFFFFF",
         "foreground": "colors.text",
+        "monochrome": true,
         "focused": {
           "background": "#FFFFFFFF",
-          "foreground": "colors.pillText"
+          "foreground": "#FF111111",
+          "scale": 1.05,
+          "shadow": {
+            "blur": 22,
+            "y": 10,
+            "color": "#59000000"
+          }
         }
       },
       "button.ghost": {
@@ -143,7 +156,13 @@
         "foreground": "colors.textMuted",
         "focused": {
           "background": "#FFFFFFFF",
-          "foreground": "colors.pillText"
+          "foreground": "colors.pillText",
+          "scale": 1.05,
+          "shadow": {
+            "blur": 22,
+            "y": 10,
+            "color": "#59000000"
+          }
         }
       },
       "button.provider": {
@@ -151,7 +170,13 @@
         "foreground": "#FF111111",
         "focused": {
           "background": "#FFFFFFFF",
-          "foreground": "#FF000000"
+          "foreground": "#FF000000",
+          "scale": 1.05,
+          "shadow": {
+            "blur": 22,
+            "y": 10,
+            "color": "#59000000"
+          }
         }
       },
       "mediaBar": {
@@ -159,7 +184,10 @@
           "bottom": 0.95,
           "start": 0.6,
           "vignette": 0.3
-        }
+        },
+        "arrows": false,
+        "dots": "plain",
+        "textAfterArt": true
       },
       "mediaBar.infoCard": {
         "background": "transparent",
@@ -179,7 +207,7 @@
             4,
             6
           ],
-            "alignment": "center"
+          "alignment": "center"
         },
         "item": {
           "showIcon": false,
@@ -235,7 +263,9 @@
         },
         "buttons": {
           "align": "start",
-          "background": "transparent"
+          "background": "transparent",
+          "max": 2,
+          "more": "sheet"
         },
         "tabs": {
           "align": "start",

@@ -101,3 +101,12 @@ Widget serverUiFocusedWatchedCheck({
     ),
   ),
 );
+
+/// `card.fadeInMs`: how long a card's artwork fades in when it arrives (0
+/// to 600). Absent: it appears at once (stock).
+Duration serverUiCardFadeIn() {
+  final ms = ServerUiStyle.active.value.components['card']?['fadeInMs'];
+  return ms is num && ms > 0 && ms <= 600
+      ? Duration(milliseconds: ms.round())
+      : Duration.zero;
+}

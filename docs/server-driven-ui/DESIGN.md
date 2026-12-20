@@ -758,6 +758,29 @@ below the row, constant whether a card is focused or not, so rows never move
 shows on one line up to 1.6× the card's width, overhanging its neighbours,
 and fades at the end when even that is short; no relayout.
 
+**UI audit P0s (pass 4).** All plain style values; absent, the stock look.
+
+| Value | What it does |
+|---|---|
+| `button.<variant>.scale`, `.shadow {blur, y, color}`, `.monochrome` | Per state (put them in `focused`): the focused detail button grows (1.05) and casts a soft shadow in place of the stock outline glow; `monochrome` draws every icon in the foreground colour, active ones too (no red heart). |
+| `detail.buttons.max` | Buttons beside the primary capsule (Play / Resume / Play on Netflix); the rest go behind "...". |
+| `detail.buttons.more: "sheet"` | "..." opens a centred action sheet over the blurred page (capsules in `button.secondary`'s look) instead of the More Actions card. |
+| `button.secondary.focused` | Also the focus of every Material button (dialogs, the Watch Party lobby, the offline page): that fill and ink, no outline. |
+| `focus.lift.press {scale, brighten}` | OK on a focused card dips it (0.96) and brightens it for a beat; the key still reaches the card. |
+| colour pairs | A derived ink that no longer reads on its fill (white focused chip, white text) becomes `onAccent`, or black or white, unless the server set it. |
+| `typography.scale` | Every text in the app this much larger, on top of the user's size. The Apple TV example uses 1.15: captions 12 → 23 px, body 15 → 29 px at 1080p. |
+| `mediaBar.arrows: false`, `mediaBar.dots: "plain"` | No banner arrows; small dots with no pill. |
+| `mediaBar.textAfterArt` | A slide's text waits (at most 1.5 s) for its art, then fades in. |
+| `card.fadeInMs` | Card artwork fades in when it arrives. |
+
+Not values, but on with any manifest: an unreachable server (no connection,
+a timeout, 404/502/503/504) shows "Can't reach your server" with Try Again
+and Back on the details page, and Back leaves the page rather than the
+app; endpoint rows keep the order first shown this session (titles added
+go last); the cached manifest is picked up on the first route if the
+session settled its account after its last event (offline sign-in), so the
+server's top bar shows instead of the stock tabs.
+
 **Frost and `detailContent`.** Frost (the TV details screen) now shows a
 matched rule's item rows (`Same event`, `More from this year`) as a tab of
 their own, after Overview; with more than one row a segmented picker switches

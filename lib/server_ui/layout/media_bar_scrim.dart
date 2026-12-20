@@ -91,3 +91,13 @@ Widget serverUiVignette(double strength) => DecoratedBox(
     ),
   ),
 );
+
+/// `mediaBar.arrows: false`: no previous / next arrows on the banner (tvOS;
+/// the remote's Left and Right page it). Absent: stock.
+bool serverUiMediaBarArrows() =>
+    ServerUiStyle.active.value.components['mediaBar']?['arrows'] != false;
+
+/// `mediaBar.dots: "plain"`: small dots straight on the art, no pill behind
+/// them. Absent: stock.
+bool serverUiMediaBarPlainDots() =>
+    ServerUiStyle.active.value.components['mediaBar']?['dots'] == 'plain';

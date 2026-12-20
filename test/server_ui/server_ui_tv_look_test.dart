@@ -90,7 +90,7 @@ void main() {
       expect(serverUiFocusLift(), isNull);
       expect(serverUiFocusRingOff(), isFalse);
       serverUiApplyTheme(_appleTvTheme());
-      expect(serverUiFocusLift()!.scale, 1.09);
+      expect(serverUiFocusLift()!.scale, 1.08);
       expect(serverUiFocusRingOff(), isTrue);
     });
   });

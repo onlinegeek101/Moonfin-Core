@@ -458,7 +458,7 @@ class _MoonfinAppState extends State<MoonfinApp> {
                     return MediaQuery(
                       data: MediaQuery.of(context).copyWith(
                         textScaler: TextScaler.linear(
-                          scale * systemScale * pixelScale,
+                          scale * systemScale * pixelScale * serverUiTypeScale(), // server-ui: typography.scale
                         ),
                       ),
                       child: mainChild,

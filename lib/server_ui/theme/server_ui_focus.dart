@@ -11,7 +11,9 @@
 //                                           // to the artwork and lifted with
 //                                           // it: the focused card reads on
 //                                           // dark artwork and a dark page
-//       "glow": {"blur": 24, "color": "#40FFFFFF"}  // a soft light around it
+//       "glow": {"blur": 24, "color": "#40FFFFFF"}, // a soft light around it
+//       "press": {"scale": 0.96, "brighten": 0.12}  // OK pressed: the card
+//                                           // dips and brightens for a beat
 //     }
 //   }
 //
@@ -22,6 +24,7 @@
 // cards keep their stock focus (ring, theme glow).
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../layout/card_rules.dart';
 import 'server_ui_style.dart';
@@ -40,7 +43,17 @@ class ServerUiFocusLift {
     this.ringColor,
     this.glowBlur = 0,
     this.glowColor,
+    this.pressScale,
+    this.pressBrighten = 0,
   });
+
+  /// `press.scale`: the focused card's size while OK is held (0.85 to 1).
+  final double? pressScale;
+
+  /// `press.brighten`: white laid over it while pressed (0 to 0.4).
+  final double pressBrighten;
+
+  bool get hasPress => pressScale != null || pressBrighten > 0;
 
   final double? scale;
   final double shadowBlur;
@@ -84,6 +97,7 @@ class ServerUiFocusLift {
     final s = shadow is Map ? shadow : const {};
     final ring = raw['ring'] is Map ? raw['ring'] as Map : const {};
     final glow = raw['glow'] is Map ? raw['glow'] as Map : const {};
+    final press = raw['press'] is Map ? raw['press'] as Map : const {};
     // `opacity` is shorthand for a black shadow.
     final opacity = n(s['opacity'], 0, 1);
     final color =
@@ -99,12 +113,15 @@ class ServerUiFocusLift {
       ringColor: serverUiParseColor(ring['color']),
       glowBlur: n(glow['blur'], 0, 80) ?? 0,
       glowColor: serverUiParseColor(glow['color']),
+      pressScale: n(press['scale'], 0.85, 1),
+      pressBrighten: n(press['brighten'], 0, 0.4) ?? 0,
     );
     return lift.scale == null &&
             !lift.hasShadow &&
             lift.sheen == 0 &&
             !lift.hasRing &&
-            !lift.hasGlow
+            !lift.hasGlow &&
+            !lift.hasPress
         ? null
         : lift;
   }
@@ -120,7 +137,9 @@ class ServerUiFocusLift {
       other.ringWidth == ringWidth &&
       other.ringColor == ringColor &&
       other.glowBlur == glowBlur &&
-      other.glowColor == glowColor;
+      other.glowColor == glowColor &&
+      other.pressScale == pressScale &&
+      other.pressBrighten == pressBrighten;
 
   @override
   int get hashCode => Object.hash(
@@ -133,6 +152,8 @@ class ServerUiFocusLift {
     ringColor,
     glowBlur,
     glowColor,
+    pressScale,
+    pressBrighten,
   );
 }
 
@@ -355,6 +376,101 @@ class _OverhangingLine extends StatelessWidget {
       minWidth: 0,
       maxWidth: max,
       child: Align(alignment: AlignmentDirectional.centerStart, child: label),
+    );
+  }
+}
+
+
+/// The lift's press: while OK (Select, Enter, gamepad A) is down on the
+/// focused card ([active]), [child] (the artwork) dips to `press.scale` and
+/// brightens by `press.brighten`, then springs back. It only listens to the
+/// keyboard: the key still reaches the card. Without a press, [child] as it
+/// is.
+class ServerUiPress extends StatefulWidget {
+  const ServerUiPress({
+    super.key,
+    required this.active,
+    required this.radius,
+    required this.child,
+  });
+
+  final bool active;
+  final BorderRadius radius;
+  final Widget child;
+
+  @override
+  State<ServerUiPress> createState() => _ServerUiPressState();
+}
+
+class _ServerUiPressState extends State<ServerUiPress> {
+  bool _down = false;
+  bool _listening = false;
+
+  static bool _isOk(LogicalKeyboardKey key) =>
+      key == LogicalKeyboardKey.select ||
+      key == LogicalKeyboardKey.enter ||
+      key == LogicalKeyboardKey.numpadEnter ||
+      key == LogicalKeyboardKey.gameButtonA;
+
+  bool _onKey(KeyEvent event) {
+    if (!_isOk(event.logicalKey)) return false;
+    final down = widget.active && event is! KeyUpEvent;
+    if (down != _down && mounted) setState(() => _down = down);
+    return false;
+  }
+
+  void _listen(bool on) {
+    if (on == _listening) return;
+    _listening = on;
+    if (on) {
+      HardwareKeyboard.instance.addHandler(_onKey);
+    } else {
+      HardwareKeyboard.instance.removeHandler(_onKey);
+      _down = false;
+    }
+  }
+
+  @override
+  void dispose() {
+    _listen(false);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final lift = serverUiFocusLift();
+    final on = widget.active && lift != null && lift.hasPress;
+    _listen(on);
+    if (lift == null || !lift.hasPress) return widget.child;
+    final down = on && _down;
+    const duration = Duration(milliseconds: 90);
+    return AnimatedScale(
+      scale: down ? lift.pressScale ?? 1 : 1,
+      duration: duration,
+      curve: Curves.easeOut,
+      child: Stack(
+        fit: StackFit.passthrough,
+        children: [
+          widget.child,
+          if (lift.pressBrighten > 0)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: AnimatedOpacity(
+                  opacity: down ? 1 : 0,
+                  duration: duration,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: widget.radius,
+                      color: Colors.white.withValues(
+                        alpha: lift.pressBrighten,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

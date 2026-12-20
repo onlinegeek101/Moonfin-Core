@@ -83,6 +83,7 @@ class ServerUiTokens {
     this.focusScale,
     this.focusRingOff = false,
     this.focusLift,
+    this.typeScale = 1,
   });
 
   static const none = ServerUiTokens();
@@ -121,6 +122,10 @@ class ServerUiTokens {
   /// `focus.lift`: the tvOS lift (scale, shadow, sheen).
   final ServerUiFocusLift? focusLift;
 
+  /// `typography.scale`: every text in the app drawn this much larger (0.8
+  /// to 1.6), on top of the user's own text size. 1: stock.
+  final double typeScale;
+
   bool get isEmpty =>
       colors.isEmpty &&
       radius.isEmpty &&
@@ -130,7 +135,8 @@ class ServerUiTokens {
       focusRingColor == null &&
       focusScale == null &&
       !focusRingOff &&
-      focusLift == null;
+      focusLift == null &&
+      typeScale == 1;
 
   Color? color(String name) => colors[name];
   ServerUiTextToken? text(String name) => typography[name];
@@ -205,10 +211,12 @@ class ServerUiTokens {
             for (final e in spacingRaw.entries)
               e.key: ?_number(e.value, 0, 400),
           };
+    final typographyRaw = merged(const ['typeScale', 'typography']);
     final typography = <String, ServerUiTextToken>{
-      for (final e in merged(const ['typeScale', 'typography']).entries)
-        e.key: ?ServerUiTextToken.parse(e.value),
+      for (final e in typographyRaw.entries)
+        if (e.key != 'scale') e.key: ?ServerUiTextToken.parse(e.value),
     };
+    final typeScale = _number(typographyRaw['scale'], 0.8, 1.6) ?? 1;
 
     final focus = pick(const ['focus']) as Map?;
     final ringRaw = focus?['ringColor'];
@@ -229,6 +237,7 @@ class ServerUiTokens {
       focusRingWidth: ringWidth,
       focusRingOff: focus?['ring'] == 'none' || ringWidth == 0,
       focusLift: lift,
+      typeScale: typeScale,
       focusRingColor: ringColor,
       focusScale: scale is num && scale >= 1.0 && scale <= 1.15
           ? scale.toDouble()
@@ -247,7 +256,8 @@ class ServerUiTokens {
       other.focusRingColor == focusRingColor &&
       other.focusScale == focusScale &&
       other.focusRingOff == focusRingOff &&
-      other.focusLift == focusLift;
+      other.focusLift == focusLift &&
+      other.typeScale == typeScale;
 
   @override
   int get hashCode => Object.hash(
@@ -259,6 +269,7 @@ class ServerUiTokens {
     focusScale,
     focusRingOff,
     focusLift,
+    typeScale,
   );
 }
 

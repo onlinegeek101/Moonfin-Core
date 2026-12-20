@@ -906,7 +906,7 @@ class _CardImage extends StatelessWidget {
                 ),
               ),
             ),
-          serverUiFocusLiftLayers(focused: focused, radius: isCircular ? AppRadius.circular(radius) : borders.cardRadius, duration: navigationAnimationDuration, curve: MotionTokens.of(context).curve, child: // server-ui: tvOS lift
+          serverUiFocusLiftLayers(focused: focused, radius: isCircular ? AppRadius.circular(radius) : borders.cardRadius, duration: navigationAnimationDuration, curve: MotionTokens.of(context).curve, child: ServerUiPress(active: focused, radius: isCircular ? AppRadius.circular(radius) : borders.cardRadius, child: // server-ui: tvOS lift, press
           ClipRRect(
             borderRadius: isCircular
                 ? AppRadius.circular(radius)
@@ -927,7 +927,7 @@ class _CardImage extends StatelessWidget {
                       ? Stack(
                           fit: StackFit.expand,
                           children: [
-                            serverUiLetterboxedArt(itemType, (fit) => BoundedNetworkImage(imageUrl: imageUrl!, fit: fit, fadeInDuration: Duration.zero, maxWidth: MediaCard.decodeMaxWidthFor(imageSourceAspectRatio ?? aspectRatio), errorBuilder: (_, _, _) => _PlaceholderIcon(itemType: itemType, title: title))) ?? // server-ui: card.rules fit/fill
+                            serverUiLetterboxedArt(itemType, (fit) => BoundedNetworkImage(imageUrl: imageUrl!, fit: fit, fadeInDuration: serverUiCardFadeIn(), maxWidth: MediaCard.decodeMaxWidthFor(imageSourceAspectRatio ?? aspectRatio), errorBuilder: (_, _, _) => _PlaceholderIcon(itemType: itemType, title: title))) ?? // server-ui: card.rules fit/fill
                             BoundedNetworkImage(
                               imageUrl: imageUrl!,
                               fit:
@@ -936,7 +936,7 @@ class _CardImage extends StatelessWidget {
                                       itemType == 'Studio'
                                   ? BoxFit.contain
                                   : BoxFit.cover,
-                              fadeInDuration: Duration.zero,
+                              fadeInDuration: serverUiCardFadeIn(), // server-ui: card.fadeInMs
                               maxWidth: MediaCard.decodeMaxWidthFor(
                                 imageSourceAspectRatio ?? aspectRatio,
                               ),
@@ -1101,7 +1101,7 @@ class _CardImage extends StatelessWidget {
                 ...imageOverlays,
               ],
             ),
-          )), // server-ui
+          ))), // server-ui
           if (showBorder)
             Positioned(
               top: -_focusRingInset,
