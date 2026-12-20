@@ -104,6 +104,45 @@
       ]
     }
   ],
+  "detailContent": [
+    {
+      "match": { "itemTypes": ["Video"], "libraryIds": ["HOME_VIDEOS_LIBRARY_ID"] },
+      "hide": ["cast", "similar", "mediaInfoBadges"],
+      "sections": [
+        {
+          "id": "same-event",
+          "type": "row",
+          "variant": "collection",
+          "props": { "id": "{{parentId}}", "title": "Same event", "limit": 40 }
+        },
+        {
+          "id": "this-year",
+          "type": "row",
+          "variant": "endpoint",
+          "props": { "url": "/Curator/HomeVideos/Year/{{year}}?exclude={{id}}", "title": "More from this year", "ttlSeconds": 3600 }
+        },
+        { "type": "chapters" }
+      ],
+      "order": ["chapters", "same-event", "this-year"]
+    },
+    {
+      "match": { "itemTypes": ["Movie", "Series"], "providerIds": ["Tmdb"] },
+      "sections": [
+        {
+          "id": "why",
+          "type": "text",
+          "props": { "title": "Why you'll like it", "url": "/Curator/Why/{{id}}?tmdb={{providerIds.Tmdb}}", "ttlSeconds": 86400 }
+        },
+        {
+          "id": "facts",
+          "type": "facts",
+          "props": { "facts": [ { "label": "Year", "value": "{{year}}" }, { "label": "TMDB", "value": "{{providerIds.Tmdb}}" } ] }
+        },
+        { "id": "related", "type": "related", "props": { "url": "/Curator/Related/{{id}}", "title": "Because you watched {{name}}" } }
+      ],
+      "order": ["why", "people", "related"]
+    }
+  ],
   "providers": [
     {
       "id": "netflix",

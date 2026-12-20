@@ -29,6 +29,11 @@
       "type": "array",
       "items": { "$ref": "#/$defs/detailRule" }
     },
+    "detailContent": {
+      "description": "Details page content sections. Every rule whose match fits the item applies, in order: sections add up, hides add up, orders join (first mention wins). Kept apart from 'detail' (slice 2 action buttons). Without rules the page is stock.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/detailContentRule" }
+    },
     "providers": {
       "description": "Slice 2. Third-party apps the server can launch into. The client checks which of their packages are installed, reports them in the capability header (installedProviders, installedPackages) and drops launch actions whose app is missing (unless they have a fallbackUri).",
       "type": "array",
@@ -257,6 +262,137 @@
         "package": { "oneOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }] },
         "provider": { "description": "Any of that provider's packages installed.", "type": "string" }
       }
+    },
+    "itemMatch": {
+      "description": "Declarative predicate over the item. All given fields must match (AND); values within a list are OR (a string is a one-item list). Empty or absent matches every item. A key the client doesn't know makes the rule never match.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "itemTypes": { "description": "Item Type, e.g. Movie, Series, Episode, Video.", "$ref": "#/$defs/stringOrList" },
+        "types": { "description": "Alias of itemTypes.", "$ref": "#/$defs/stringOrList" },
+        "libraryIds": { "description": "The item sits in one of these libraries (its ancestors' CollectionFolder ids, or its parent).", "$ref": "#/$defs/stringOrList" },
+        "tags": { "description": "Any of these tags, any case.", "$ref": "#/$defs/stringOrList" },
+        "genres": { "description": "Any of these genres, any case.", "$ref": "#/$defs/stringOrList" },
+        "pathContains": { "description": "Case-insensitive substrings of the item's path.", "$ref": "#/$defs/stringOrList" },
+        "providerIds": { "description": "The item has any of these ProviderIds keys (any case).", "$ref": "#/$defs/stringOrList" },
+        "providerId": { "description": "Slice 2 spelling of providerIds.", "$ref": "#/$defs/stringOrList" }
+      }
+    },
+    "stringOrList": {
+      "oneOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }]
+    },
+    "stockDetailSectionId": {
+      "description": "A stock details section. Aliases: people=cast, moreLikeThis/related=similar, mediaInfo/mediaBadges/versionBadge=mediaInfoBadges, episodes=moreEpisodes. Hides reach every details style; trailers, seasons, metadata and seerr are placed or hidden only by styles that list their sections (Classic).",
+      "enum": ["metadata", "cast", "crew", "studios", "chapters", "extras", "trailers", "collections", "similar", "reviews", "seasons", "moreEpisodes", "upNext", "mediaInfoBadges", "tagline", "seerr", "people", "moreLikeThis", "related", "mediaInfo", "mediaBadges", "versionBadge", "episodes"]
+    },
+    "detailContentRule": {
+      "type": "object",
+      "properties": {
+        "match": { "$ref": "#/$defs/itemMatch" },
+        "sections": { "type": "array", "items": { "$ref": "#/$defs/detailSection" } },
+        "hide": { "description": "Stock sections to leave out for matching items.", "type": "array", "items": { "$ref": "#/$defs/stockDetailSectionId" } },
+        "order": { "description": "Stock and server section ids, top to bottom. Listed ones come first in this order (every section sharing an id moves together), then the rest as the style had them. Without it, sections that place stock ones (chapters, people) give the order; otherwise server sections follow the stock ones.", "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "detailSection": {
+      "description": "A typed details page section. 'id' names it for 'order' (default '<type>:<n>'). Common props (title, url, body, ttlSeconds, row) may also sit at the top level. URL, title, body and fact templates take {{id}} {{name}} {{type}} {{year}} {{parentId}} {{seriesId}} {{seasonId}} {{libraryId}} {{serverId}} {{providerIds.<Key>}} or any top-level scalar item field ({{ProductionYear}}). In URLs values are percent-encoded and a missing value skips the section. Unknown types and variants are skipped. Answers from URLs are cached per user and URL for ttlSeconds (default 900), then shown stale while revalidating.",
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["type", "variant"],
+          "properties": {
+            "id": { "type": "string" },
+            "type": { "const": "row" },
+            "variant": { "enum": ["collection", "endpoint"] },
+            "props": {
+              "type": "object",
+              "properties": {
+                "id": { "description": "collection: a collection or folder id, may be templated, e.g. {{parentId}} for the item's own folder. The item itself is left out.", "type": "string" },
+                "url": { "description": "endpoint: answers {rows:[{title, itemIds[], tmdb[]}]}.", "type": "string" },
+                "row": { "description": "endpoint: which answer row (default 0).", "type": "integer", "minimum": 0 },
+                "title": { "description": "Defaults to the endpoint row's title.", "type": "string" },
+                "limit": { "type": "integer", "minimum": 1 },
+                "sortBy": { "description": "collection: server sort (default PremiereDate,SortName).", "type": "string" },
+                "sortOrder": { "enum": ["Ascending", "Descending"] },
+                "ttlSeconds": { "type": "integer", "minimum": 1 }
+              }
+            }
+          }
+        },
+        { "$ref": "#/$defs/endpointSection" },
+        {
+          "type": "object",
+          "required": ["type"],
+          "properties": {
+            "id": { "type": "string" },
+            "type": { "const": "related" },
+            "props": {
+              "description": "An endpoint row keyed by the item: url should carry {{id}}.",
+              "type": "object",
+              "required": ["url"],
+              "properties": {
+                "url": { "type": "string" },
+                "row": { "type": "integer", "minimum": 0 },
+                "title": { "type": "string" },
+                "limit": { "type": "integer", "minimum": 1 },
+                "ttlSeconds": { "type": "integer", "minimum": 1 }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["type"],
+          "properties": {
+            "id": { "type": "string" },
+            "type": { "const": "text" },
+            "props": {
+              "description": "Either a templated body, or a url answering {title?, body}.",
+              "type": "object",
+              "properties": {
+                "title": { "type": "string" },
+                "body": { "type": "string" },
+                "url": { "type": "string" },
+                "ttlSeconds": { "type": "integer", "minimum": 1 }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["type"],
+          "properties": {
+            "id": { "type": "string" },
+            "type": { "const": "facts" },
+            "props": {
+              "description": "Label/value chips: facts, or a url answering {facts:[...]}. A fact whose value comes out empty is left out.",
+              "type": "object",
+              "properties": {
+                "title": { "type": "string" },
+                "facts": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": ["label", "value"],
+                    "properties": { "label": { "type": "string" }, "value": { "type": ["string", "number", "boolean"] } }
+                  }
+                },
+                "url": { "type": "string" },
+                "ttlSeconds": { "type": "integer", "minimum": 1 }
+              }
+            }
+          }
+        },
+        {
+          "description": "Places a stock section here: chapters, or people (the stock cast).",
+          "type": "object",
+          "required": ["type"],
+          "properties": {
+            "id": { "type": "string" },
+            "type": { "enum": ["chapters", "people"] }
+          }
+        }
+      ]
     },
     "provider": {
       "type": "object",
