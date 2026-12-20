@@ -114,6 +114,11 @@ class AppThemeController extends ChangeNotifier {
         oled == _activeOled) {
       // A refetch of the same content, so later checks stay on the fast path.
       _baseSpec = resolved;
+      // server-ui: a server theme layered over the same pick.
+      if (!identical(_activeSpec, ThemeRegistry.active)) {
+        _activeSpec = ThemeRegistry.active;
+        notifyListeners();
+      }
       return;
     }
     _baseSpec = resolved;
