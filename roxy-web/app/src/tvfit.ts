@@ -36,3 +36,19 @@ if (new URLSearchParams(location.search).has('trace') || localStorage.getItem('r
     }));
   }, true);
 }
+
+/** With the trace on, the last key timings also show in a corner (for screencap). */
+if (new URLSearchParams(location.search).has('trace') || localStorage.getItem('roxy.trace') === '1') {
+  const box = document.createElement('pre');
+  box.style.cssText = 'position:fixed;right:8px;bottom:8px;z-index:99;margin:0;padding:6px 10px;font:16px monospace;color:#0f0;background:rgba(0,0,0,.75);pointer-events:none';
+  const lines: string[] = [];
+  addEventListener('keydown', (e) => {
+    const t0 = performance.now();
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      lines.push(`${e.key.padEnd(10)} queue ${(t0 - e.timeStamp).toFixed(0).padStart(4)}ms  paint ${(performance.now() - t0).toFixed(0).padStart(4)}ms`);
+      if (lines.length > 12) lines.shift();
+      box.textContent = lines.join('\n');
+      if (!box.isConnected) document.body.append(box);
+    }));
+  }, true);
+}

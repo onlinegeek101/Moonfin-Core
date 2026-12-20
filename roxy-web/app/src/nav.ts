@@ -101,6 +101,8 @@ export class FocusEngine {
       }
       return;
     }
+    // A row that already fits (the top bar) never slides.
+    if (lane.scrollWidth <= strip.clientWidth) { lane.style.transform = ''; return; }
     const prev = el.previousElementSibling as HTMLElement | null;
     const target = prev ? prev.offsetLeft - lane.offsetLeft + prev.offsetWidth * 0.55 : 0;
     const max = Math.max(0, lane.scrollWidth - strip.clientWidth + 120);
