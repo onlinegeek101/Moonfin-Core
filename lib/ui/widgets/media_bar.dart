@@ -1778,10 +1778,12 @@ class _MediaBarState extends State<MediaBar>
     );
 
     return switch (state) {
-      MediaBarLoading() => _wrapStatusFocus(
-          SizedBox(
-            height: widget.height,
-            child: const Center(
+      // server-ui: the slot's height includes the focus border, so the bar
+      // keeps its size when the slides arrive.
+      MediaBarLoading() => SizedBox(
+          height: widget.height,
+          child: _wrapStatusFocus(
+            const Center(
               child: CircularProgressIndicator(),
             ),
           ),

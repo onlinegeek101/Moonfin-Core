@@ -183,7 +183,7 @@ import '../../../util/wheel_scroll_controller.dart';
 import 'detail_hold.dart';
 import 'detail_layout_metrics.dart';
 import 'play_item_on_screen.dart';
-import '../../../server_ui/layout/detail_look.dart' show serverUiDetailShowsTopBar; // server-ui
+import '../../../server_ui/layout/detail_look.dart' show serverUiDetailShowsTopBar, serverUiPinnedDetailStyle; // server-ui
 
 part 'item_detail/classic_detail_content.dart';
 part 'item_detail/classic_header.dart';
@@ -665,7 +665,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen>
 
   DetailScreen get _screen => pickDetailScreen(
     type: _knownType,
-    style: _prefs.get(UserPreferences.detailScreenStyle),
+    style: serverUiPinnedDetailStyle() ?? _prefs.get(UserPreferences.detailScreenStyle), // server-ui: detail.style
     kidsMode: _prefs.get(UserPreferences.kidsModeEnabled),
     quickLook: widget.quickLook,
     detailsTree: activeDetailsLayout(_prefs) != null,

@@ -207,6 +207,7 @@
         }
       },
       "detail": {
+        "style": "frost",
         "topBar": false,
         "backdrop": {
           "fullBleed": true,

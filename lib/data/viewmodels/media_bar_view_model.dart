@@ -185,19 +185,41 @@ class MediaBarViewModel extends ChangeNotifier {
     super.dispose();
   }
 
+  /// server-ui: the page (and so the banner's titles) changed. The bar never
+  /// shows another page's slides: the new page's own come back at once if it
+  /// had some this session (as Home's cached rows do), else it loads, from a
+  /// placeholder in the same slot. True when nothing is left to load.
+  bool _switchPage() {
+    if (_state case final MediaBarReady ready) _pageSlides[_barKey] = ready;
+    _barKey = serverUiBarCacheKey();
+    _loadGeneration++; // a load still running is for the old page
+    final kept = _pageSlides[_barKey];
+    if (kept != null) {
+      _reloadAfterLoad = false;
+      _state = kept;
+      notifyListeners();
+      _keepLookupsFor(kept.items);
+      return true;
+    }
+    _state = const MediaBarLoading();
+    notifyListeners();
+    if (_isLoading) {
+      _reloadAfterLoad = true;
+      return true;
+    }
+    return false;
+  }
+
   String _barKey = serverUiBarCacheKey(); // server-ui
+  final Map<String, MediaBarReady> _pageSlides = {}; // server-ui: each page's own slides
 
   Future<void> load({
     BuildContext? context,
     bool preserveCurrent = true,
     bool force = false,
   }) async {
-    // server-ui: a page with banner titles of its own (home videos) reloads
-    // the bar it finds holding another page's slides.
-    final barKey = serverUiBarCacheKey(); // server-ui
-    if (barKey != _barKey) force = true; // server-ui
+    if (serverUiBarCacheKey() != _barKey && _switchPage()) return; // server-ui
     if (_state is! MediaBarLoading && !force) return;
-    _barKey = barKey; // server-ui
     if (_isLoading) {
       // A forced load asks for different titles than the one running, so it
       // runs once that one is done rather than being dropped.

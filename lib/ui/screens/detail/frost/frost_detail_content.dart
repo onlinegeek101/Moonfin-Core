@@ -50,6 +50,7 @@ import '../../../../util/original_title.dart';
 import '../detail_hold.dart';
 import '../../../../util/episode_labels.dart';
 import '../../../../server_ui/layout/detail_look.dart'; // server-ui
+import '../../../../server_ui/layout/card_rules.dart' show serverUiCardSubtitle, serverUiCardTitle; // server-ui
 
 enum _Tab {
   overview,
@@ -72,6 +73,7 @@ enum _Seg { recommended, similar, about }
 /// library one has none.
 typedef _Poster = ({
   String title,
+  String? subtitle, // server-ui: card.rules subtitle (a home video's date)
   String? imageUrl,
   int? seerrStatus,
   VoidCallback open,
@@ -571,6 +573,7 @@ class _FrostDetailContentState extends State<FrostDetailContent>
   _Poster _itemPoster(AggregatedItem item) => item.serverId == 'seerr'
       ? (
           title: item.name,
+          subtitle: null, // server-ui
           imageUrl: switch (item.rawData['PosterPath']) {
             final String path when path.isNotEmpty => '$seerrPosterBase$path',
             _ => null,
@@ -587,7 +590,8 @@ class _FrostDetailContentState extends State<FrostDetailContent>
       : _libraryPoster(item);
 
   _Poster _libraryPoster(AggregatedItem item) => (
-    title: item.name,
+    title: serverUiCardTitle(item, item.name), // server-ui: card.rules titleAfter
+    subtitle: serverUiCardSubtitle(item, null, locale: Localizations.localeOf(context).toString()), // server-ui: card.rules subtitle
     imageUrl: item.primaryImageTag == null
         ? null
         : _vm.imageApi.getPrimaryImageUrl(
@@ -625,6 +629,7 @@ class _FrostDetailContentState extends State<FrostDetailContent>
       for (final item in items)
         (
           title: item.title ?? item.name ?? '',
+          subtitle: null, // server-ui
           imageUrl: item.posterPath == null
               ? null
               : '$seerrPosterBase${item.posterPath}',
@@ -2653,6 +2658,13 @@ class _FrostDetailContentState extends State<FrostDetailContent>
                 fontWeight: FontWeight.w600,
               ),
             ),
+            if (poster.subtitle case final subtitle?) // server-ui
+              Text(
+                subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: _ink(0.6), fontSize: phone ? 12 : 13),
+              ),
             if (status != null)
               Text(
                 seerrMediaStatusLabel(status, l10n),

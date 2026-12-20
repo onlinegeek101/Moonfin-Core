@@ -7,9 +7,14 @@
 //     "title": {"logo": true, "logoHeight": 150, "logoWidth": 560, "size": 72},
 //     "ratings": {"inline": true},
 //     "buttons": {"align": "start", "background": "transparent"},
-//     "tabs": {"align": "start", "background": "transparent"}
+//     "tabs": {"align": "start", "background": "transparent"},
+//     "style": "frost"
 //   }
 //
+// - `style`: pins the TV details layout to one of the app's detail styles by
+//   its name (`frost`, `premiere`, `stage`, `classic`, `modern`, ...),
+//   whatever the user picked in settings. Phones keep the user's. Left out (or a name this build
+//   doesn't know), the user's own style draws the page.
 // - `backdrop.fullBleed`: the item's art sharp and edge to edge behind the
 //   whole screen (top bar included) instead of blurred behind a framed card.
 //   `scrim.bottom` / `scrim.start` fade it into the page background at the
@@ -35,6 +40,8 @@ import 'package:moonfin_design/moonfin_design.dart';
 
 import '../../data/models/aggregated_item.dart';
 import '../../preference/detail_section_layout.dart';
+import '../../preference/preference_constants.dart' show DetailScreenStyle;
+import '../../util/platform_detection.dart';
 import '../../ui/screens/detail/detail_logo.dart';
 import '../../ui/widgets/logo_view.dart';
 import '../../ui/widgets/offline_aware_image.dart';
@@ -84,7 +91,12 @@ class ServerUiDetailLook {
     this.buttons,
     this.tabs,
     this.topBar = true,
+    this.style,
   });
+
+  /// `detail.style`: the detail style that draws every details page, by
+  /// name; null leaves the user's.
+  final String? style;
 
   final bool fullBleed;
   final double scrimBottom;
@@ -146,9 +158,16 @@ class ServerUiDetailLook {
       buttons: ServerUiDetailBar.parse(raw['buttons'], resolver),
       tabs: ServerUiDetailBar.parse(raw['tabs'], resolver),
       topBar: raw['topBar'] != false,
+      style: raw['style'] is String ? raw['style'] as String : null,
     );
   }
 }
+
+/// The detail style the theme pins on TV (`detail.style`), or null: the
+/// user's.
+DetailScreenStyle? serverUiPinnedDetailStyle() => PlatformDetection.isTV
+    ? DetailScreenStyle.values.asNameMap()[serverUiDetailLook().style]
+    : null;
 
 /// Whether the top bar shows over a details page (`detail.topBar`).
 bool serverUiDetailShowsTopBar() => serverUiDetailLook().topBar;

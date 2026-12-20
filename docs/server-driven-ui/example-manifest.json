@@ -221,6 +221,7 @@
         "border": { "color": "#33D4A24C", "width": 1 }
       },
       "button.provider": { "foreground": "colors.accent" },
+      "detail": { "style": "frost" },
       "topBar": {
         "item": {
           "selected": { "background": "#29F8E9C4", "foreground": "colors.accent" },

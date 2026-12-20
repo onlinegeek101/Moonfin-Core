@@ -746,6 +746,8 @@ and the schema. Absent, everything draws as before.
 | Banner with no title, last overview line cut | A sized banner's logo (or text title) never hides: short of room it keeps 44 high. The overview sizes to whole lines at the scaled text size (forced strut). |
 | Details with no backdrop were a black void | Full-bleed details fall back to the item's own image: a home video's frame as is, a poster blurred and dimmed into a wash (decoded small). The example's text title is 52, never uppercased. |
 | Top bar over details | `detail.topBar: false` hides it on TV (the example does); Back returns. |
+| Switching back to Home from Home Videos or Shows showed the old page's banner for ~1.4 s, then the rows snapped ~42 px | The banner keeps each page's own slides (by page key) for the session and never shows another page's; a page it hasn't loaded shows the loading slot, sized like the banner (its focus border inside the slot), so the rows never move. |
+| `detailContent` ignored on Premiere (synced user setting) | Premiere and Stage take the rule's rows, hides and order as their own sections, and a matched item with no backdrop gets its own image behind the title. `detail.style` (TV only) pins the details layout by style name whatever the user picked; both examples pin `frost`. |
 | Keyboard Up went to chip 0 | Up from the top row picks the chip above by position; with nothing measured, the chip at the same share of the width, never the remembered one. |
 | Native keyboard ignored when signed out | The keyboard style (and prefer-system-IME) is written device-wide as well as per account, so the server list and sign-in use it. |
 

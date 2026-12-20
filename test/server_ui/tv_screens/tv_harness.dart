@@ -25,6 +25,8 @@ import 'package:moonfin/data/database/offline_database.dart';
 import 'package:moonfin/data/offline/offline_catalog.dart';
 import 'package:moonfin/data/offline/offline_views.dart';
 import 'package:moonfin/data/preview/sample_catalog.dart';
+import 'package:moonfin/data/models/media_bar_state.dart';
+import 'package:moonfin/data/repositories/media_bar_repository.dart';
 import 'package:moonfin/data/repositories/offline_repository.dart';
 import 'package:moonfin/data/services/connectivity_service.dart';
 import 'package:moonfin/data/services/pending_rating_store.dart';
@@ -335,8 +337,16 @@ Map<String, Object?> sampleManifest(TvLook look) {
     },
     'shows': {
       'title': 'Shows',
+      'layout': {'template': 'heroRows'},
+      // A page that picks its own banner titles, like Home Videos.
+      'mediaBar': {
+        'heightFraction': 0.72,
+        'peek': true,
+        'itemTypes': ['Series'],
+      },
       'sections': [
         {'type': 'row', 'variant': 'nextup'},
+        {'kind': 'endpoint', 'url': '/Test/Rows/picks', 'title': 'Popular'},
       ],
     },
   };
@@ -389,9 +399,11 @@ Map<String, Object?> sampleManifest(TvLook look) {
       };
       // The same height on the home videos page, so a page switch keeps the
       // rows where they are.
-      (((m['pages'] as Map)['home-videos'] as Map)['mediaBar']
-              as Map)['heightFraction'] =
-          0.74;
+      for (final page in ['home-videos', 'shows']) {
+        (((m['pages'] as Map)[page] as Map)['mediaBar']
+                as Map)['heightFraction'] =
+            0.74;
+      }
   }
   return m;
 }
@@ -555,6 +567,26 @@ Future<void> _registerApp() async {
     ..registerSingleton<PlaybackManager>(_Playback())
     ..registerSingleton(PlaybackArbiter());
   registerAppModule();
+  getIt
+    ..unregister<MediaBarRepository>()
+    ..registerLazySingleton<MediaBarRepository>(
+      () => _SlowBarRepository(getIt(), getIt()),
+    );
+}
+
+/// How long the banner takes to find its titles; a real server takes a
+/// second or more, the sample library none.
+Duration barDelay = Duration.zero;
+
+class _SlowBarRepository extends MediaBarRepository {
+  _SlowBarRepository(MediaServerClient client, UserPreferences prefs)
+    : super(client, prefs);
+
+  @override
+  Future<MediaBarState> loadItems() async {
+    if (barDelay > Duration.zero) await Future<void>.delayed(barDelay);
+    return super.loadItems();
+  }
 }
 
 bool _fontsLoaded = false;

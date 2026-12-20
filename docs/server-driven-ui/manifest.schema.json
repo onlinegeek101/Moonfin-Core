@@ -588,6 +588,7 @@
           "size": { "description": "Text title size.", "type": "number", "minimum": 24, "maximum": 120 },
           "dateFor": { "description": "Item types that show their full premiere date under the title (home videos: [\"Video\"]).", "type": "array", "items": { "type": "string" } } } },
         "topBar": { "description": "detail: false hides the top bar over a details page on TV (tvOS); Back returns.", "type": "boolean" },
+        "style": { "description": "detail: pins the TV details layout to one of the app's detail styles by name (frost, premiere, stage, classic, modern, spotlight, nouveau, minimalist, marquee, quickLook), whatever the user picked; phones keep the user's. Absent, or a name the client doesn't know: the user's style. detailContent rules apply on Classic, Frost, Premiere and Stage.", "type": "string" },
         "ratings": { "description": "detail.", "type": "object", "properties": { "inline": { "description": "true: ratings sit in the metadata line, unboxed.", "type": "boolean" } } },
         "buttons": { "$ref": "#/$defs/detailBar" },
         "tabs": { "$ref": "#/$defs/detailBar" },
