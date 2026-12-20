@@ -38,7 +38,7 @@ class ServerUiSearchAction {
     'openItem', // itemId: the stock detail page
     'openPage', // page: a manifest page
     'openUrl', // url: the system browser / app link
-    'launch', // url (+ package, slice 2): another app
+    'launch', // url (+ package): another app, via slice 2's launcher
     'endpoint', // url, method, body: fire and show the reply's message
     'search', // q: run another search
     'request', // tmdb, mediaType: the stock request (Seerr) page

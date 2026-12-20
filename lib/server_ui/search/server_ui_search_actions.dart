@@ -1,9 +1,10 @@
 // server-ui: runs the actions a search answer carries. Declarative in, one
 // navigation or one request out.
 //
-// TODO(server-ui): unify with slice 2's detail action dispatcher at restack
-// time; this is the minimal local copy for search (play, openItem, openPage,
-// openUrl, launch, endpoint, search, request).
+// `launch` goes through slice 2's launcher (an explicit Android intent, so
+// `package` can pick the app), then falls back to opening the URL. The rest
+// (play, openItem, openPage, openUrl, endpoint, search, request) need
+// nothing from the detail dispatcher.
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -11,6 +12,8 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../ui/navigation/destinations.dart';
+import '../actions/detail_rules.dart';
+import '../actions/server_ui_apps.dart';
 import '../server_ui_controller.dart';
 import 'server_ui_search_answer.dart';
 import 'server_ui_search_http.dart';
@@ -41,7 +44,17 @@ Future<void> runServerUiSearchAction(
           uri.scheme != 'http') {
         return;
       }
-      // TODO(server-ui): `package` targeting needs an Android intent; slice 2.
+      if (action.type == 'launch' &&
+          await serverUiLaunchIntent(
+            ServerUiLaunch(
+              action: serverUiViewIntent,
+              data: action.url,
+              package: action.package,
+            ),
+          )) {
+        return;
+      }
+      // Not Android, or nothing handles the intent: let the system pick.
       await launchUrl(uri, mode: LaunchMode.externalApplication);
     case 'endpoint':
       await _callEndpoint(context, action);

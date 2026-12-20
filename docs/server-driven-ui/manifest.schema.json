@@ -451,7 +451,7 @@
         "itemId": { "description": "play, openItem.", "type": "string" },
         "page": { "description": "openPage: a manifest page id.", "type": "string" },
         "url": { "description": "openUrl (http/https), launch (any app link), endpoint (relative resolves to the media server).", "type": "string" },
-        "package": { "description": "launch: target app (slice 2).", "type": "string" },
+        "package": { "description": "launch: target app (Android package; sent as an explicit intent, else the URL opens normally).", "type": "string" },
         "method": { "description": "endpoint: default POST.", "type": "string" },
         "body": { "description": "endpoint: JSON body.", "type": "object" },
         "q": { "description": "search.", "type": "string" },

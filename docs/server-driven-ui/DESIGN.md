@@ -483,10 +483,11 @@ The slice 1 `{rows:[{title, itemIds, tmdb}]}` shape is read as row
 sections. Unknown section and action types are skipped.
 
 Actions are data: `play` / `openItem` (itemId), `openPage` (manifest page),
-`openUrl` (http/https), `launch` (any app link; `package` is slice 2),
+`openUrl` (http/https), `launch` (any app link, `package` picks the app),
 `endpoint` (url, method default POST, body; shows the reply's `message`),
 `search` (q), `request` (tmdb, mediaType). `search/server_ui_search_actions.dart`
-is a minimal local dispatcher, marked TODO to merge with slice 2's at restack.
+runs them; `launch` goes through slice 2's launcher (`serverUiLaunchIntent`,
+an explicit VIEW intent with the package) and falls back to opening the URL.
 
 Timing (`search/server_ui_search_answers.dart`, no widgets or HTTP, unit
 tested with fake timers):
