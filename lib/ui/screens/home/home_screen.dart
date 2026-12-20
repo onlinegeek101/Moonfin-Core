@@ -126,6 +126,7 @@ import '../../widgets/skeleton/skeleton_shimmer.dart';
 import '../../../preference/seerr_preferences.dart';
 import '../../../server_ui/server_ui_controller.dart'; // server-ui
 import '../../../server_ui/server_ui_hooks.dart'; // server-ui
+import '../../../server_ui/theme/server_ui_style.dart'; // server-ui
 
 Color get _homeBackground => AppColorScheme.background;
 
@@ -7218,10 +7219,11 @@ class HomeRowListState extends State<HomeRowList>
                               title,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                              style: ServerUiStyle.of(context).rowTitle().textStyle( // server-ui
+                                  Theme.of(context).textTheme.titleMedium?.copyWith(
                                 color: AppColorScheme.onSurface,
                                 fontWeight: FontWeight.w600,
-                              ),
+                              )),
                             ),
                           ),
                         ],
