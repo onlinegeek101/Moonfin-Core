@@ -106,10 +106,11 @@ Caching (`server_ui_cache.dart`, `server_ui_controller.dart`):
   "providerLinksUrl": "/Curator/ProviderLinks",                              // slice 2
   "search": {"answerUrl":"/Curator/SearchAnswer","placement":"above",
              "suggestions":[{"label":"…","q":"…"}]},  // search slice; searchAnswerUrl = legacy alias
-  "theme": {"colors":{},"radii":{},"spacing":{},"typeScale":{},"focus":{},
+  "theme": {"tokens":{"colors":{},"radius":{},"spacing":{},"typography":{},"focus":{}},
             "motion":{"durationMs":220,"curve":"easeOutCubic","focusScale":1.06,
                       "mediaBarTransition":"crossfade"},
-            "components":{"button.primary":{…},"button.ghost":{…}}}              // styling slice
+            "components":{"button.primary":{…},"button.ghost":{…},
+                          "topBar":{"preset":"roxy"}}}                          // styling slice
 }
 ```
 
@@ -521,20 +522,110 @@ mic flag) and `search_view_model.dart` (skip smart search).
 Later: true streaming (NDJSON sections as they're ready), answer rows on the
 group tabs, and tmdb cards in endpoint rows sharing this card.
 
-## Later: styling and motion slice (Apple-TV-like)
+## Styling slice (branch `server-driven-theme`)
 
-- `theme` tokens become a `ServerUiTheme` `ThemeExtension`: colours, radii,
-  spacing, type scale, focus (`scale`, `glow`), motion.
-- Component style variants (`theme.components["button.primary"]`) and
-  per-instance `style` objects that reference tokens by path
-  (`"colors.accent"`), resolved by a pure function.
-- One shared motion token set: durations around 200-250 ms, curves
-  `easeOutCubic` / `easeInOutCubic` only. No overshoot: replace
-  `Curves.easeOutBack` in `widgets/focus/glass_press_scale.dart` (~83) and
-  the `easeOutBack` / elastic curves in the detail action buttons with the
-  token curve. Media bar transitions crossfade. Focus scale about 1.05 with
-  a soft shadow, no bounce.
-- Banner layout presets (`overlay`, `cardStyle`, row `limit`).
+Design tokens, typed component variants and per-instance styles. No widget
+trees: the server names a variant and a few typed props, the client's own
+widgets draw them. No `theme` (or one with only `motion`) keeps the stock
+look; nothing below runs.
+
+| Piece | Where |
+|---|---|
+| Tokens (`theme.tokens`) | `lib/server_ui/theme/server_ui_tokens.dart` |
+| Variants, resolver, `ServerUiStyle.of`, `ServerUiStyleScope` | `lib/server_ui/theme/server_ui_style.dart` |
+| Tokens → ThemeSpec / ThemeData adapter | `lib/server_ui/theme/server_ui_theme.dart` |
+| Top bar presets (roxy, fireTv, appleTv) | `lib/server_ui/theme/server_ui_top_bar_style.dart` |
+| `style` / `styleOverrides` / `mediaBar.infoCard` parsing | `lib/server_ui/server_ui_manifest.dart` (`ServerUiStyleRef`) |
+
+**Tokens.** `colors` (background, surface, accent, onAccent, text, textMuted,
+focusRing, any built-in theme colour name such as `buttonFocused`, plus
+custom names), `radius` (card, button, pill), `spacing` (defaults xs 4 … xl
+40), `typography` (title, rowTitle, body, caption: `{size, weight,
+letterSpacing}`), `focus` (`ringWidth`, `ringColor`, `scale`; the focus lift
+timing stays in `motion`). Bad values are dropped one by one. The slice 1
+shorthand (`colors`, `radii`, `typeScale`, … right under `theme`) still
+reads; `tokens` wins.
+
+**One adapter.** The user's picked theme stays the base. The controller
+calls `serverUiApplyTheme(manifest.theme)`, which sets
+`ThemeRegistry.setOverlay(base → serverUiDeriveSpec(base, tokens))`: a
+derived ThemeSpec (same id) whose colours, card/chip radius, focus border
+and card focus scale come from the tokens, applied before OLED Mode. Slots
+that wore the old accent (badges, sliders, focused ink) follow the new one.
+Everything reading `ThemeRegistry.active` / `AppColorScheme` follows without
+widget edits. `serverUiThemeData()` then adds the type scale (title →
+titleLarge/headlineSmall, body → bodyMedium/bodyLarge, caption →
+bodySmall/labelSmall), button and chip shapes, `textMuted` as
+`onSurfaceVariant`, and a `ServerUiThemeExtension` carrying the resolver. A
+server `focus.ringColor` beats the user's Focus Border Color while set.
+
+**Variants.** `theme.components` keys are `<component>` (defaults for all its
+variants) or `<component>.<variant>`. Props: `background`, `foreground`,
+`border` (`{color, width}` or a colour), `radius`, `padding` (number,
+`[v, h]` or `{horizontal, vertical, top, …}`), `height`, `min/maxWidth`,
+`opacity`, `iconOnly`, `labelVisibility` (always | focused | never),
+`typography` / `fontSize` / `fontWeight`, `position`, and `focused` /
+`selected` blocks laid on top in that state. Values may be token paths
+(`"colors.accent"`, `"radius.button"`, `"spacing.md"`). Merge order:
+`<component>` → `<component>.<variant>` → instance.
+
+**Per instance.** Any component instance (top bar entry, section, detail
+action, `mediaBar.infoCard`) may carry `"style": "ghost"` (or
+`"button.ghost"`), `"style": {"variant": "ghost", …overrides}`, and/or
+`"styleOverrides": {…}`. An instance's variant replaces the caller's default.
+
+**Resolver API** (for slice 2's detail actions):
+
+```dart
+ServerUiStyle.of(context).button('primary', instance: action.style)
+ServerUiStyle.of(context).card('poster') / .rowTitle() / .mediaBarInfoCard() / .topBarPill()
+// or, with no constructor change, around a stock button:
+ServerUiStyleScope(component: 'button', style: action.style, child: …)
+```
+
+Every call returns `ServerUiComponentStyle.none` without a theme; every prop
+is nullable and null means "keep stock".
+
+**Applied** (thin `// server-ui` hooks):
+
+- Detail action buttons (`detail_action_button_faces.dart`, face only, no
+  action logic): `button.primary` for Play, `button.secondary` for the rest,
+  in the Frost face (TV default) and the Modern face (pill, circles, phone
+  tiles): fill, ink, border, radius, height, label visibility.
+- Media bar info card (`media_bar.dart`, `_SlideInfoCard`):
+  `mediaBar.infoCard` from the theme with the page's `mediaBar.infoCard` on
+  top: fill colour, `opacity` (replaces the user's overlay opacity), radius,
+  padding, border, `position` (bottomStart | bottomCenter | bottomEnd) and
+  `maxWidth`, so a narrower card leaves the backdrop visible. Banner height
+  and peek stay `mediaBar.heightFraction` / `peek`. `overlay` is an alias of
+  `infoCard.position`.
+- Home row titles (`home_screen.dart`): `row.title` over
+  `typography.rowTitle`, capped at 24 px (row headers are sized for ~16).
+- Top bar (`expandable_icon_button.dart`, `top_toolbar.dart`): see below.
+- Focus ring colour in `userFocusColor()`, the detail buttons and the top
+  bar buttons.
+
+**Top bar presets.** `theme.components.topBar = {"preset": …, showIcons,
+showLabels, indicator: tint|underline|pill|none, pillBackground, centered}`:
+
+- `roxy` (default): today's look; labels open on focus; the current page
+  gets a subtle tint and a full-strength icon.
+- `fireTv`: text labels always, no icons, no bar fill; the current page is
+  bold with an accent underline; focus turns text white.
+- `appleTv`: labels only, centered on a translucent pill bar; the focused
+  entry is a white pill with dark text, lifted slightly (1.06); the current
+  page, unfocused, is brighter text.
+
+`topBar.pill` (`background`, `foreground`, `focused`, `selected`, `iconOnly`,
+`labelVisibility`) tunes colours on top of any preset, and each top bar entry
+may carry its own `style` / `styleOverrides`. Tabline and Atlas styles keep
+their own look.
+
+**Not yet:** `card.poster` / `card.landscape` resolve but no card reads them
+(cards follow `radius.card` through the theme); per-row `style` on sections
+parses but Home rows don't map back to their section yet; the Marquee
+detail face and the classic (non-modern) detail tiles are untouched; page
+`cardStyle` / `limit` are still parsed only.
 
 ## Testing
 
@@ -545,6 +636,11 @@ mapping and the answer TTL.
 `test/server_ui/server_ui_search_test.dart` covers the search config
 (aliases, defaults, the example), answer and action parsing, and the
 debounce / cancel / cache / timeout rules with fake timers.
+
+`test/server_ui/server_ui_theme_test.dart` covers token parsing and
+fallbacks, the resolver (variants, instances, states, token paths), the
+ThemeSpec / ThemeData adapter, the registry overlay, `ServerUiStyle.of` with
+scopes, and the top bar presets.
 
 `test/server_ui/server_ui_manifest_test.dart` covers parsing (both page and
 top bar shapes, shorthands, unknown/malformed skipping, schema rejection),
