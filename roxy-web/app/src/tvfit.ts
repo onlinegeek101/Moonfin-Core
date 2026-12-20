@@ -21,3 +21,18 @@ export function fitTv() {
 }
 
 fitTv();
+
+/**
+ * Key timing trace for device benches: with ?trace=1 (or localStorage
+ * roxy.trace=1) every key logs when the page got it and when the next frame
+ * after handling it was painted. WebView console lines land in logcat.
+ */
+if (new URLSearchParams(location.search).has('trace') || localStorage.getItem('roxy.trace') === '1') {
+  addEventListener('keydown', (e) => {
+    const t0 = performance.now();
+    const ts = Date.now();
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      console.log(`ROXYKEY ${e.key} epoch=${ts} paint_ms=${(performance.now() - t0).toFixed(1)} lag_from_event_ms=${(t0 - e.timeStamp).toFixed(1)}`);
+    }));
+  }, true);
+}
