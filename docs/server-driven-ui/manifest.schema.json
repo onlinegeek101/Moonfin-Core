@@ -43,7 +43,8 @@
       "description": "Slice 2. Per-item provider links: GET <url>?itemId=&userId=&device= answers {links:[{provider, package, uri, label, primary, fallbackUri}]}. Each becomes a 'Play on <Provider>' launch button. The item's own ExternalUrls entries that match a provider (by id/name or hosts) do too. Relative URLs resolve against the media server; the token is only sent there.",
       "type": "string"
     },
-    "searchAnswerUrl": { "description": "Slice 3. Endpoint that answers search queries; same {rows:[...]} contract as endpoint rows. Relative URLs resolve against the media server.", "type": "string" },
+    "searchAnswerUrl": { "description": "Legacy alias for search.answerUrl (search.answerUrl wins when both are set).", "type": "string" },
+    "search": { "$ref": "#/$defs/search" },
     "theme": { "$ref": "#/$defs/theme" }
   },
   "$defs": {
@@ -408,6 +409,110 @@
         "hosts": { "description": "Hosts that identify this provider's links in the item's ExternalUrls.", "type": "array", "items": { "type": "string" } },
         "icon": { "type": "string" },
         "style": { "description": "Style variant for its buttons.", "oneOf": [{ "type": "string" }, { "$ref": "#/$defs/styleRef" }] }
+      }
+    },
+    "search": {
+      "description": "Search answers. Without answerUrl (or searchAnswerUrl) search is stock. Stock results always show at once; the answer arrives beside them. See search-answer.md for the endpoint contract.",
+      "type": "object",
+      "properties": {
+        "answerUrl": { "description": "Answers questions with {sections:[...]} (#/$defs/searchAnswer). Relative URLs resolve against the media server; the token is only sent to the media server's origin.", "type": "string" },
+        "method": { "enum": ["GET", "POST"], "default": "GET" },
+        "minChars": { "description": "Shorter queries get no answer request.", "type": "integer", "minimum": 1, "maximum": 64, "default": 3 },
+        "debounceMs": { "description": "Quiet time after the last keystroke before asking. Pressing search skips it.", "type": "integer", "minimum": 0, "maximum": 5000, "default": 400 },
+        "cacheSeconds": { "description": "How long an answer is reused for the same query (case-insensitive).", "type": "integer", "minimum": 0, "maximum": 86400, "default": 120 },
+        "timeoutMs": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 15000 },
+        "placement": { "description": "Answer rows above or below the stock result rows on the All tab.", "enum": ["above", "below"], "default": "above" },
+        "voice": { "description": "false hides the in-app mic on Search.", "type": "boolean", "default": true },
+        "title": { "description": "Label for the 'still searching' line while an answer loads.", "type": "string" },
+        "suggestions": { "description": "Chips on the empty search screen.", "type": "array", "items": { "$ref": "#/$defs/searchChip" } },
+        "suggestionsUrl": { "description": "Asked once (q empty) when Search opens; its chips sections replace suggestions.", "type": "string" }
+      }
+    },
+    "searchChip": {
+      "oneOf": [
+        { "description": "Label and query in one.", "type": "string" },
+        {
+          "type": "object",
+          "required": ["label"],
+          "properties": {
+            "label": { "type": "string" },
+            "q": { "description": "Searched when pressed.", "type": "string" },
+            "action": { "$ref": "#/$defs/searchAction" }
+          }
+        }
+      ]
+    },
+    "searchAction": {
+      "description": "Action as data (same shape as slice 2's detail actions). Unknown types, or a type missing the field it needs, are dropped.",
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": { "enum": ["play", "openItem", "openPage", "openUrl", "launch", "endpoint", "search", "request"] },
+        "itemId": { "description": "play, openItem.", "type": "string" },
+        "page": { "description": "openPage: a manifest page id.", "type": "string" },
+        "url": { "description": "openUrl (http/https), launch (any app link), endpoint (relative resolves to the media server).", "type": "string" },
+        "package": { "description": "launch: target app (Android package; sent as an explicit intent, else the URL opens normally).", "type": "string" },
+        "method": { "description": "endpoint: default POST.", "type": "string" },
+        "body": { "description": "endpoint: JSON body.", "type": "object" },
+        "q": { "description": "search.", "type": "string" },
+        "tmdb": { "description": "request: TMDB id; opens the stock request page.", "type": ["string", "integer"] },
+        "mediaType": { "enum": ["movie", "tv"] },
+        "label": { "description": "endpoint: confirmation shown when the reply has no message.", "type": "string" }
+      }
+    },
+    "searchAnswer": {
+      "description": "Response of search.answerUrl. Sections render in order; unknown types are skipped. The slice 1 {rows:[{title,itemIds,tmdb}]} shape is also accepted.",
+      "type": "object",
+      "properties": {
+        "rev": { "type": ["string", "integer"] },
+        "sections": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": ["type", "text"],
+                "properties": { "type": { "const": "answer" }, "title": { "type": "string" }, "text": { "type": "string" } }
+              },
+              {
+                "type": "object",
+                "required": ["type"],
+                "properties": {
+                  "type": { "const": "row" },
+                  "title": { "type": "string" },
+                  "itemIds": { "description": "Library items, in this order. Ids the library doesn't return are left out.", "type": "array", "items": { "type": "string" } },
+                  "tmdb": {
+                    "description": "Titles outside the library, drawn from these fields. Entries with neither title nor poster are skipped.",
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": ["id"],
+                      "properties": {
+                        "id": { "type": ["string", "integer"] },
+                        "title": { "type": "string" },
+                        "year": { "type": ["integer", "string"] },
+                        "subtitle": { "type": "string" },
+                        "poster": { "description": "Full image URL.", "type": "string" },
+                        "mediaType": { "enum": ["movie", "tv"] },
+                        "action": { "$ref": "#/$defs/searchAction" }
+                      }
+                    }
+                  },
+                  "action": { "description": "Default action for this row's tmdb cards. Without either, a card opens the stock request page (hidden in Kids Mode).", "$ref": "#/$defs/searchAction" }
+                }
+              },
+              {
+                "type": "object",
+                "required": ["type", "items"],
+                "properties": {
+                  "type": { "const": "chips" },
+                  "title": { "type": "string" },
+                  "items": { "type": "array", "items": { "$ref": "#/$defs/searchChip" } }
+                }
+              }
+            ]
+          }
+        }
       }
     },
     "styleRef": {

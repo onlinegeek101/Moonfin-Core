@@ -156,7 +156,21 @@
     }
   ],
   "providerLinksUrl": "/Curator/ProviderLinks",
-  "searchAnswerUrl": "/Curator/SearchAnswer",
+  "search": {
+    "answerUrl": "/Curator/SearchAnswer",
+    "method": "GET",
+    "minChars": 3,
+    "debounceMs": 400,
+    "cacheSeconds": 120,
+    "placement": "above",
+    "voice": true,
+    "title": "Ask",
+    "suggestions": [
+      { "label": "Something funny for the kids", "q": "something funny for the kids tonight" },
+      { "label": "Movies like Whiplash", "q": "movies like Whiplash" },
+      { "label": "Kids page", "action": { "type": "openPage", "page": "home" } }
+    ]
+  },
   "theme": {
     "colors": { "accent": "#E50914", "surface": "#101014" },
     "radii": { "card": 12, "button": 10 },

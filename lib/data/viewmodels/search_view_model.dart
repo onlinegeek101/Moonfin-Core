@@ -19,6 +19,7 @@ import '../services/plugin_sync_service.dart';
 import '../services/seerr/seerr_api_models.dart';
 import '../utils/blocked_ratings.dart';
 import '../utils/merged_copies.dart';
+import '../../server_ui/search/server_ui_search_http.dart' show serverUiSearchAnswersActive; // server-ui
 
 class SearchResultGroup {
   final String title;
@@ -556,6 +557,8 @@ class SearchViewModel extends ChangeNotifier {
   }
 
   Future<SmartSearchResults> _fetchSmartResults(String query) async {
+    // server-ui: a manifest's search answer endpoint replaces smart search.
+    if (serverUiSearchAnswersActive()) return SmartSearchResults.empty;
     final pluginSync = _pluginSync;
     if (pluginSync == null || !pluginSync.smartSearchEnabled) {
       return SmartSearchResults.empty;

@@ -104,7 +104,8 @@ Caching (`server_ui_cache.dart`, `server_ui_controller.dart`):
   "detail":   [{"id":"…","match":{…},"actions":[…],"hide":[…],"order":0}],   // slice 2
   "providers":[{"id":"netflix","name":"Netflix","packages":["…"],"uri":"…"}], // slice 2
   "providerLinksUrl": "/Curator/ProviderLinks",                              // slice 2
-  "searchAnswerUrl": "/Curator/SearchAnswer",                                    // slice 3
+  "search": {"answerUrl":"/Curator/SearchAnswer","placement":"above",
+             "suggestions":[{"label":"…","q":"…"}]},  // search slice; searchAnswerUrl = legacy alias
   "theme": {"colors":{},"radii":{},"spacing":{},"typeScale":{},"focus":{},
             "motion":{"durationMs":220,"curve":"easeOutCubic","focusScale":1.06,
                       "mediaBarTransition":"crossfade"},
@@ -440,13 +441,85 @@ block each). Several details pages stacked share one hidden-id source (the
 top one), so a page under another rebuilding off screen can briefly use the
 top page's hides until it is on top again.
 
-## Slice 3: agnostic search answers
+## Search answers (`server-driven-search`)
 
-`searchAnswerUrl` (relative resolves to the media server) replaces the
-hard-coded `/Moonfin/SmartSearch` call in `search_view_model.dart` (~558)
-when set. Contract: `GET ?query=&userId=&limit=` → `{rows:[{title,
-itemIds[], tmdb[]}]}`, the same as endpoint rows, cached per query with a
-short TTL.
+Search is the way out of the curated pages: exact titles still come from
+stock search, instantly, and wide questions ("something funny for the kids
+tonight", "movies like Whiplash") get a server answer beside them. The client
+is agnostic about what answers: today a model-backed endpoint on the home
+server (1-4 s), tomorrow anything that speaks the contract in
+[`search-answer.md`](search-answer.md).
+
+```jsonc
+"search": {
+  "answerUrl": "/Curator/SearchAnswer",   // absent: stock search (and Moonbase smart search)
+  "method": "GET",                        // or POST with a JSON body
+  "minChars": 3, "debounceMs": 400, "cacheSeconds": 120, "timeoutMs": 15000,
+  "placement": "above",                   // answer rows above|below the stock rows
+  "voice": true,                          // false hides the in-app mic
+  "title": "Ask",                         // "still searching" label
+  "suggestions": [{"label":"Funny tonight","q":"something funny for the kids"}],
+  "suggestionsUrl": "/Curator/SearchAnswer"  // optional, chips for the empty screen
+}
+```
+
+Top-level `searchAnswerUrl` (slice 1) is a legacy alias for
+`search.answerUrl`. The config is read from the manifest's raw JSON in
+`search/server_ui_search_config.dart`, so the shared manifest model didn't
+change.
+
+Request: `GET answerUrl?q=&userId=&page=&device=&kids=`, or `POST {q,
+userId, context:{page, device, kids}}`. `page` is the manifest page the user
+came from. Response: `{rev, sections:[…]}`, typed and rendered in order:
+
+| Section | Renders as |
+|---|---|
+| `{type:"answer", text, title?}` | Text above the next row (a focus stop of its own only when nothing follows) |
+| `{type:"row", title, itemIds[]}` | A row of library items through the screen's stock result card (same open/play/long-press) |
+| `{type:"row", title, tmdb:[{id,title,year,poster,mediaType,action}], action?}` | Cards from the response's own title/poster; tap runs the card's action, else the row's, else the stock request page (hidden in Kids Mode) |
+| `{type:"chips", items:[{label, q} \| {label, action}]}` | A row of pills; `q` runs that search |
+
+The slice 1 `{rows:[{title, itemIds, tmdb}]}` shape is read as row
+sections. Unknown section and action types are skipped.
+
+Actions are data: `play` / `openItem` (itemId), `openPage` (manifest page),
+`openUrl` (http/https), `launch` (any app link, `package` picks the app),
+`endpoint` (url, method default POST, body; shows the reply's `message`),
+`search` (q), `request` (tmdb, mediaType). `search/server_ui_search_actions.dart`
+runs them; `launch` goes through slice 2's launcher (`serverUiLaunchIntent`,
+an explicit VIEW intent with the package) and falls back to opening the URL.
+
+Timing (`search/server_ui_search_answers.dart`, no widgets or HTTP, unit
+tested with fake timers):
+
+- The stock view model keeps its own 600 ms debounce and results; the answer
+  never holds them up. While it loads, the stock "still searching" line names
+  it.
+- Answers wait `debounceMs` after the last keystroke; pressing search (or a
+  chip) skips the wait and keeps a request already out for the same query.
+- A query change cancels the in-flight request (Dio CancelToken) and drops
+  its result even if it lands.
+- Answers are cached per user + endpoint + query (case-insensitive, LRU 32)
+  for `cacheSeconds`, across search screens, so going back is instant.
+- When `answerUrl` is set, Moonbase's `/Moonfin/SmartSearch` isn't called
+  (one hook in `search_view_model.dart`). Scoped library search stays stock.
+
+Empty screen: suggestion chips from the manifest, replaced by
+`suggestionsUrl`'s chips once they arrive. On TV, Down from the field moves
+onto them; Up returns.
+
+Voice: the stock in-app mic (speech_to_text, `RECORD_AUDIO`, the
+`RecognitionService` `<queries>` entry) already works on Android TV and phone;
+Fire TV, Apple TV and Linux have none. Recognized text flows through the
+field, so answers follow voice like typing. `voice:false` hides the mic.
+
+Hooks (each marked `// server-ui`): `search_screen.dart` (create/attach/
+dispose, submit, `_hasSmart`, All count, pending label, All-tab rows above or
+below the stock ones via `_addServerUiRows`, idle chips, Down to the chips,
+mic flag) and `search_view_model.dart` (skip smart search).
+
+Later: true streaming (NDJSON sections as they're ready), answer rows on the
+group tabs, and tmdb cards in endpoint rows sharing this card.
 
 ## Later: styling and motion slice (Apple-TV-like)
 
@@ -468,6 +541,10 @@ short TTL.
 `test/server_ui/detail_content_rules_test.dart` covers `detailContent`
 parsing, matching, templating, plan merging, arranging, the Classic label
 mapping and the answer TTL.
+
+`test/server_ui/server_ui_search_test.dart` covers the search config
+(aliases, defaults, the example), answer and action parsing, and the
+debounce / cancel / cache / timeout rules with fake timers.
 
 `test/server_ui/server_ui_manifest_test.dart` covers parsing (both page and
 top bar shapes, shorthands, unknown/malformed skipping, schema rejection),

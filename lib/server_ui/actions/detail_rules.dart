@@ -816,7 +816,7 @@ ServerUiDetailPlan resolveDetailPlan(
               styleVariant: provider?.style,
               providerId: providerId,
               launch: ServerUiLaunch(
-                action: _viewAction,
+                action: serverUiViewIntent,
                 data: link.uri,
                 package: package,
                 fallbackUri: fallback,
@@ -843,7 +843,7 @@ ServerUiDetailPlan resolveDetailPlan(
   );
 }
 
-const _viewAction = 'android.intent.action.VIEW';
+const serverUiViewIntent = 'android.intent.action.VIEW';
 
 ServerUiResolvedAction? _resolveAction(
   ServerUiDetailAction a,
@@ -922,7 +922,7 @@ ServerUiResolvedAction? _resolveAction(
       return _copy(
         base,
         launch: ServerUiLaunch(
-          action: intent?.action ?? _viewAction,
+          action: intent?.action ?? serverUiViewIntent,
           data: data,
           package: package,
           mimeType: intent?.mimeType,
