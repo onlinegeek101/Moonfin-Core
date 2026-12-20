@@ -58,24 +58,65 @@
   },
   "detail": [
     {
-      "match": { "itemTypes": ["Movie", "Series"], "providerId": "Netflix" },
+      "id": "netflix-streaming",
+      "order": 10,
+      "match": { "itemTypes": ["Movie", "Episode"], "pathContains": ["Play on Netflix"] },
+      "hide": ["play", "trailer", "version", "download"],
       "actions": [
         {
           "id": "netflix",
+          "type": "launch",
           "label": "Play on Netflix",
           "icon": "streaming",
-          "kind": "launch",
+          "primary": true,
+          "style": { "variant": "primary" },
           "provider": "netflix",
-          "url": "https://www.netflix.com/title/{providerId}",
-          "primary": true
+          "intent": {
+            "action": "android.intent.action.VIEW",
+            "data": "https://www.netflix.com/watch/{{providerIds.Netflix}}"
+          },
+          "fallbackUri": "https://www.netflix.com/title/{{providerIds.Netflix}}"
         }
-      ],
-      "hideButtons": ["shuffle", "playlist"]
+      ]
+    },
+    {
+      "id": "uhd-copies",
+      "match": { "itemTypes": ["Movie"], "tags": ["4K"] },
+      "actions": [
+        { "id": "play-4k", "type": "playVersion", "label": "Play 4K", "version": "2160p" }
+      ]
+    },
+    {
+      "id": "curator-tools",
+      "order": 20,
+      "match": { "itemTypes": ["Movie", "Series"], "not": { "pathContains": ["Play on "] } },
+      "actions": [
+        {
+          "id": "find-on-netflix",
+          "type": "endpoint",
+          "label": "Find on Netflix",
+          "icon": "refresh",
+          "url": "/Curator/Match/{{id}}?provider=netflix&tmdb={{providerIds.Tmdb}}",
+          "successMessage": "Looking for {{name}} on Netflix",
+          "requires": { "provider": "netflix" }
+        },
+        { "id": "more-movies", "type": "openPage", "label": "More movies", "page": "movies", "style": { "variant": "ghost" } }
+      ]
     }
   ],
   "providers": [
-    { "id": "netflix", "package": "com.netflix.ninja", "urlTemplate": "https://www.netflix.com/title/{providerId}" }
+    {
+      "id": "netflix",
+      "name": "Netflix",
+      "packages": ["com.netflix.ninja", "com.netflix.mediaclient"],
+      "uri": "https://www.netflix.com/watch/{{providerIds.Netflix}}",
+      "fallbackUri": "https://www.netflix.com/title/{{providerIds.Netflix}}",
+      "hosts": ["netflix.com"],
+      "icon": "streaming",
+      "style": "provider"
+    }
   ],
+  "providerLinksUrl": "/Curator/ProviderLinks",
   "searchAnswerUrl": "/Curator/SearchAnswer",
   "theme": {
     "colors": { "accent": "#E50914", "surface": "#101014" },
@@ -86,7 +127,8 @@
     "motion": { "durationMs": 220, "curve": "easeOutCubic", "focusScale": 1.06, "mediaBarTransition": "crossfade" },
     "components": {
       "button.primary": { "background": "colors.accent", "radius": "radii.button" },
-      "button.ghost": { "background": "transparent", "radius": "radii.button" }
+      "button.ghost": { "background": "transparent", "radius": "radii.button" },
+      "button.provider": { "color": "colors.accent" }
     }
   }
 }

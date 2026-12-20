@@ -11,6 +11,8 @@
 
 import 'dart:convert';
 
+import 'actions/detail_rules.dart';
+
 /// The manifest schema version this client speaks. A manifest with a higher
 /// version is rejected whole (feature stays on the cached copy, or off).
 const int serverUiSchemaVersion = 1;
@@ -38,13 +40,28 @@ class ServerUiCapabilities {
     'item',
   ];
 
-  static Map<String, Object> describe(Iterable<String> builtinRowVariants) => {
+  /// [installedPackages] are the manifest's provider packages found on the
+  /// device, [installedProviders] the providers they belong to, so the server
+  /// can leave out actions for apps that aren't there.
+  static Map<String, Object> describe(
+    Iterable<String> builtinRowVariants, {
+    Iterable<String> installedPackages = const [],
+    Iterable<String> installedProviders = const [],
+  }) => {
     'schemaVersion': serverUiSchemaVersion,
     'components': {
       'hero': ['mediaBar'],
       'row': [...builtinRowVariants, ...dynamicRowVariants],
     },
     'actions': {'types': actionTypes, 'navigate': navigateTargets},
+    'detail': {
+      'actions': serverUiDetailActionTypes,
+      'match': serverUiDetailMatchKeys,
+      'templates': true,
+      'providerLinks': true,
+    },
+    'installedProviders': [...installedProviders],
+    'installedPackages': [...installedPackages],
     'layouts': ['heroRows', 'rows'],
   };
 }
@@ -111,7 +128,8 @@ class ServerUiAction {
       return ServerUiAction(
         type: 'navigate',
         target: kind,
-        id: _str(target['page']) ??
+        id:
+            _str(target['page']) ??
             _str(target['libraryId']) ??
             _str(target['itemId']) ??
             _str(target['id']),
@@ -359,6 +377,8 @@ class ServerUiManifest {
     this.ttl,
     this.defaultPage,
     this.detail = const [],
+    this.providers = const [],
+    this.providerLinksUrl,
     this.searchAnswerUrl,
     this.theme = const {},
     this.raw = '',
@@ -378,8 +398,26 @@ class ServerUiManifest {
   final List<ServerUiNavItem> topBar;
   final List<ServerUiPage> pages;
 
-  /// Detail rules `{match, actions, hideButtons, sections}`. Slice 2.
+  /// Detail rules `{match, actions, hide, order}`, as sent. Slice 2; read
+  /// through [detailConfig].
   final List<Map<String, Object?>> detail;
+
+  /// Third-party apps actions can launch into, as sent.
+  final List<Map<String, Object?>> providers;
+
+  /// Answers `?itemId=&userId=` with `{links:[{provider, package, uri,
+  /// label}]}`: per-item "Play on Netflix"-style links.
+  final String? providerLinksUrl;
+
+  /// [detail], [providers] and [providerLinksUrl], parsed once.
+  ServerUiDetailConfig get detailConfig =>
+      _detailConfigs[this] ??= ServerUiDetailConfig.parse(
+        detail,
+        providers: providers,
+        providerLinksUrl: providerLinksUrl,
+      );
+
+  static final _detailConfigs = Expando<ServerUiDetailConfig>();
 
   /// Slice 3.
   final String? searchAnswerUrl;
@@ -430,7 +468,8 @@ class ServerUiManifest {
     final topBar = <ServerUiNavItem>[
       for (final i in _list(items)) ?ServerUiNavItem.parse(i),
     ];
-    if (pages.isEmpty && topBar.isEmpty) return null;
+    final detail = [for (final d in _list(json['detail'])) ?_map(d)];
+    if (pages.isEmpty && topBar.isEmpty && detail.isEmpty) return null;
     final ttl = json['ttlSeconds'];
     final rev = json['rev'];
     return ServerUiManifest(
@@ -440,7 +479,9 @@ class ServerUiManifest {
       defaultPage: _str(json['defaultPage']),
       topBar: topBar,
       pages: pages,
-      detail: [for (final d in _list(json['detail'])) ?_map(d)],
+      detail: detail,
+      providers: [for (final p in _list(json['providers'])) ?_map(p)],
+      providerLinksUrl: _str(json['providerLinksUrl']),
       searchAnswerUrl: _str(json['searchAnswerUrl']),
       theme: _map(json['theme']) ?? const {},
       raw: source,
