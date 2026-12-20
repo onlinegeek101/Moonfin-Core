@@ -1,4 +1,5 @@
 import './styles.css';
+import './tvfit';
 import { Api, type Session } from './api';
 import { host, onHostEvent } from './host';
 import { FocusEngine, isTv, keyOf, type Key } from './nav';

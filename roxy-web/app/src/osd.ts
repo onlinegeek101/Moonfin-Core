@@ -8,6 +8,7 @@
 // own clock (compositor-only transforms), so the bridge never paces a frame.
 import './styles.css';
 import './osd.css';
+import './tvfit';
 import { Api, type Item } from './api';
 import { host, onHostEvent } from './host';
 import { keyOf } from './nav';
