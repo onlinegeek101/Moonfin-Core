@@ -1,0 +1,15 @@
+{
+  "category": "Network",
+  "changelog": "First version: one-tap Tailscale for apps, invite links.",
+  "description": "Lets apps reach this server over Tailscale without a device-wide VPN: hands signed-in users a fresh tagged key, serves the client library, and makes device-sharing invite links.",
+  "guid": "4f6c1d0e-7b2a-4c55-9a39-1f3a0c8e5d21",
+  "name": "Tailscale Access",
+  "overview": "Built-in Tailscale for apps",
+  "owner": "onlinegeek101",
+  "targetAbi": "10.11.0.0",
+  "timestamp": "2026-12-20T00:00:00.0000000Z",
+  "version": "0.1.0.0",
+  "status": "Active",
+  "autoUpdate": false,
+  "assemblies": ["Jellyfin.Plugin.TailscaleAccess.dll"]
+}
