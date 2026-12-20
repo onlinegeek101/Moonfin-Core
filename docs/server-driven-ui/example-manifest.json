@@ -1,0 +1,92 @@
+{
+  "$schema": "./manifest.schema.json",
+  "version": 1,
+  "rev": "2026-12-20.1",
+  "ttlSeconds": 900,
+  "defaultPage": "home",
+  "topBar": [
+    { "id": "search", "label": "Search", "icon": "search", "target": "search" },
+    { "id": "home", "label": "Home", "icon": "home", "target": { "kind": "page", "page": "home" } },
+    { "id": "home-videos", "label": "Home Videos", "icon": "homeVideos", "target": "page:home-videos" },
+    { "id": "movies", "label": "Movies", "icon": "movies", "target": "page:movies" },
+    { "id": "shows", "label": "Shows", "icon": "shows", "target": "page:shows" },
+    { "id": "settings", "label": "Settings", "icon": "settings", "target": "settings" }
+  ],
+  "pages": {
+    "home": {
+      "title": "Home",
+      "layout": { "template": "heroRows" },
+      "mediaBar": { "heightFraction": 0.62, "peek": true },
+      "sections": [
+        { "type": "row", "variant": "resume" },
+        { "type": "row", "variant": "nextup" },
+        { "type": "row", "variant": "latestmedia" },
+        { "type": "row", "variant": "collection", "props": { "id": "COLLECTION_ID_PICKS", "title": "Staff Picks" } }
+      ]
+    },
+    "home-videos": {
+      "title": "Home Videos",
+      "layout": { "template": "rows" },
+      "sections": [
+        {
+          "kind": "pluginDynamic",
+          "pluginSource": "collections",
+          "pluginSection": "collection",
+          "pluginAdditionalData": "COLLECTION_ID_FAMILY",
+          "pluginDisplayText": "Family"
+        },
+        { "type": "row", "variant": "collection", "props": { "id": "COLLECTION_ID_TRIPS", "title": "Trips" } }
+      ]
+    },
+    "movies": {
+      "title": "Movies",
+      "mediaBar": { "heightFraction": 0.6, "peek": true, "itemTypes": ["Movie"] },
+      "sections": [
+        { "type": "row", "variant": "favoritemovies" },
+        { "type": "row", "variant": "genre", "props": { "id": "GENRE_ID_COMEDY", "title": "Comedy" } },
+        { "kind": "endpoint", "url": "/Curator/Rows/movies", "title": "Trending", "ttlSeconds": 3600 }
+      ]
+    },
+    "shows": {
+      "title": "Shows",
+      "mediaBar": { "itemTypes": ["Series"] },
+      "sections": [
+        { "type": "row", "variant": "nextup" },
+        { "type": "row", "variant": "favoriteseries" }
+      ]
+    }
+  },
+  "detail": [
+    {
+      "match": { "itemTypes": ["Movie", "Series"], "providerId": "Netflix" },
+      "actions": [
+        {
+          "id": "netflix",
+          "label": "Play on Netflix",
+          "icon": "streaming",
+          "kind": "launch",
+          "provider": "netflix",
+          "url": "https://www.netflix.com/title/{providerId}",
+          "primary": true
+        }
+      ],
+      "hideButtons": ["shuffle", "playlist"]
+    }
+  ],
+  "providers": [
+    { "id": "netflix", "package": "com.netflix.ninja", "urlTemplate": "https://www.netflix.com/title/{providerId}" }
+  ],
+  "searchAnswerUrl": "/Curator/SearchAnswer",
+  "theme": {
+    "colors": { "accent": "#E50914", "surface": "#101014" },
+    "radii": { "card": 12, "button": 10 },
+    "spacing": { "rowGap": 24, "cardGap": 12 },
+    "typeScale": { "title": 28, "body": 16 },
+    "focus": { "scale": 1.06, "glow": true },
+    "motion": { "durationMs": 220, "curve": "easeOutCubic", "focusScale": 1.06, "mediaBarTransition": "crossfade" },
+    "components": {
+      "button.primary": { "background": "colors.accent", "radius": "radii.button" },
+      "button.ghost": { "background": "transparent", "radius": "radii.button" }
+    }
+  }
+}

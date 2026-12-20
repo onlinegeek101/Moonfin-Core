@@ -1,0 +1,444 @@
+// server-ui: the versioned UI manifest a server can send to drive the top bar,
+// the pages and (later) detail actions and theme tokens.
+//
+// Pure Dart, immutable models, no Flutter imports, so it can be unit tested
+// without a binding. Parsing is lenient: anything the client does not
+// understand (an unknown section type or variant, a malformed item) is
+// skipped rather than failing the whole manifest, the core SDUI rule that
+// keeps old clients working against newer servers. The manifest is purely
+// declarative: it says what to show, never how. See
+// docs/server-driven-ui/DESIGN.md.
+
+import 'dart:convert';
+
+/// The manifest schema version this client speaks. A manifest with a higher
+/// version is rejected whole (feature stays on the cached copy, or off).
+const int serverUiSchemaVersion = 1;
+
+/// What this client can render, sent to the server for capability
+/// negotiation so it only sends supported components.
+class ServerUiCapabilities {
+  const ServerUiCapabilities._();
+
+  /// Dynamic row variants on top of the stock home row types.
+  static const dynamicRowVariants = <String>[
+    'collection',
+    'genre',
+    'playlist',
+    'server',
+    'custom',
+  ];
+
+  static const actionTypes = <String>['navigate', 'launch'];
+  static const navigateTargets = <String>[
+    'page',
+    'search',
+    'settings',
+    'library',
+    'item',
+  ];
+
+  static Map<String, Object> describe(Iterable<String> builtinRowVariants) => {
+    'schemaVersion': serverUiSchemaVersion,
+    'components': {
+      'hero': ['mediaBar'],
+      'row': [...builtinRowVariants, ...dynamicRowVariants],
+    },
+    'actions': {'types': actionTypes, 'navigate': navigateTargets},
+    'layouts': ['heroRows', 'rows'],
+  };
+}
+
+/// An action as data. Slice 1 runs `navigate` and `launch` (url only);
+/// `request` and `endpoint` parse so the schema is stable, and are ignored.
+class ServerUiAction {
+  const ServerUiAction({
+    required this.type,
+    this.target,
+    this.id,
+    this.url,
+    this.package,
+    this.method,
+  });
+
+  /// navigate | launch | request | endpoint
+  final String type;
+
+  /// For navigate: page | search | settings | library | item.
+  final String? target;
+
+  /// Page id, library id or item id, depending on [target].
+  final String? id;
+  final String? url;
+  final String? package;
+  final String? method;
+
+  bool get isNavigate => type == 'navigate';
+  bool get isLaunch => type == 'launch';
+
+  /// Accepts, in order of preference:
+  /// - an `action` object `{type, target, id, url, package, method}`;
+  /// - a `target` object `{kind: page|search|settings|library|item|url,
+  ///   page, libraryId, itemId, url, package}`;
+  /// - a `target` string shorthand: `page:<id>`, `search`, `settings`,
+  ///   `library:<id>`, `item:<id>`, or an http(s) URL.
+  static ServerUiAction? parse(Object? action, {Object? target}) {
+    if (action is Map) {
+      final type = _str(action['type']);
+      if (type == null) return null;
+      return ServerUiAction(
+        type: type,
+        target: _str(action['target']),
+        id: _str(action['id']),
+        url: _str(action['url']),
+        package: _str(action['package']),
+        method: _str(action['method']),
+      );
+    }
+    if (target is Map) {
+      final kind = _str(target['kind']);
+      if (kind == null) return null;
+      if (kind == 'url') {
+        final url = _str(target['url']);
+        return url == null
+            ? null
+            : ServerUiAction(
+                type: 'launch',
+                url: url,
+                package: _str(target['package']),
+              );
+      }
+      return ServerUiAction(
+        type: 'navigate',
+        target: kind,
+        id: _str(target['page']) ??
+            _str(target['libraryId']) ??
+            _str(target['itemId']) ??
+            _str(target['id']),
+      );
+    }
+    final t = _str(target);
+    if (t == null) return null;
+    if (t.startsWith('http://') || t.startsWith('https://')) {
+      return ServerUiAction(type: 'launch', url: t);
+    }
+    final colon = t.indexOf(':');
+    if (colon < 0) return ServerUiAction(type: 'navigate', target: t);
+    return ServerUiAction(
+      type: 'navigate',
+      target: t.substring(0, colon),
+      id: t.substring(colon + 1),
+    );
+  }
+}
+
+/// One top bar entry. List order is left-to-right.
+class ServerUiNavItem {
+  const ServerUiNavItem({
+    required this.id,
+    required this.label,
+    required this.action,
+    this.icon,
+    this.style,
+  });
+
+  final String id;
+  final String label;
+  final String? icon;
+  final ServerUiAction action;
+
+  /// Per-instance style overrides referencing theme tokens. Parsed, applied
+  /// in the styling slice.
+  final Map<String, Object?>? style;
+
+  static ServerUiNavItem? parse(Object? json) {
+    if (json is! Map) return null;
+    final id = _str(json['id']);
+    final label = _str(json['label']);
+    final action = ServerUiAction.parse(json['action'], target: json['target']);
+    if (id == null || label == null || action == null) return null;
+    return ServerUiNavItem(
+      id: id,
+      label: label,
+      icon: _str(json['icon']),
+      action: action,
+      style: _map(json['style']),
+    );
+  }
+}
+
+/// How a section entry is written.
+enum ServerUiSectionForm {
+  /// A Moonbase `homeSections` entry, as the stock app syncs them
+  /// (`{type, kind, pluginSource, pluginSection, pluginAdditionalData, ...}`).
+  homeSection,
+
+  /// A typed component from the client registry: `{type, variant, props}`.
+  component,
+
+  /// `{kind: "endpoint", url, title, ttlSeconds}`. Parsed; rendered in a
+  /// later slice.
+  endpoint,
+}
+
+/// One section of a page. Kept as declarative data; the Flutter side maps it
+/// onto the stock home row machinery with a pure function.
+class ServerUiSection {
+  const ServerUiSection({
+    required this.form,
+    required this.json,
+    this.type,
+    this.variant,
+    this.props = const {},
+    this.style,
+  });
+
+  final ServerUiSectionForm form;
+
+  /// The entry as sent, for the homeSection form (fed to
+  /// `HomeSectionConfig.fromJson`) and for forward compatibility.
+  final Map<String, Object?> json;
+
+  /// Component form only.
+  final String? type;
+  final String? variant;
+  final Map<String, Object?> props;
+  final Map<String, Object?>? style;
+
+  String? prop(String key) => _str(props[key]);
+
+  static ServerUiSection? parse(Object? raw) {
+    final json = _map(raw);
+    if (json == null) return null;
+    if (_str(json['kind']) == 'endpoint') {
+      if (_str(json['url']) == null) return null;
+      return ServerUiSection(form: ServerUiSectionForm.endpoint, json: json);
+    }
+    final variant = _str(json['variant']);
+    if (variant != null) {
+      final type = _str(json['type']);
+      if (type == null) return null;
+      return ServerUiSection(
+        form: ServerUiSectionForm.component,
+        json: json,
+        type: type,
+        variant: variant,
+        props: _map(json['props']) ?? const {},
+        style: _map(json['style']),
+      );
+    }
+    if (_str(json['type']) == null && _str(json['kind']) == null) return null;
+    return ServerUiSection(form: ServerUiSectionForm.homeSection, json: json);
+  }
+}
+
+/// A page's banner (media bar). Height and peek defaults apply only while a
+/// manifest is active, so stock behaviour is untouched otherwise.
+class ServerUiMediaBar {
+  const ServerUiMediaBar({
+    this.enabled,
+    this.heightFraction = defaultHeightFraction,
+    this.peek = true,
+    this.overlay = 'bottomStart',
+    this.sourceType,
+    this.collectionIds = const [],
+    this.libraryIds = const [],
+    this.itemTypes = const [],
+  });
+
+  /// About 62% of the screen, so the first row shows below the fold.
+  static const defaultHeightFraction = 0.62;
+
+  /// false hides the bar on this page, true/null follows the user's mode.
+  final bool? enabled;
+  final double heightFraction;
+  final bool peek;
+
+  /// Where the info overlay sits. Parsed; applied in the styling slice.
+  final String overlay;
+
+  /// Content overrides. Parsed; applied in slice 2 (media bar repository).
+  final String? sourceType;
+  final List<String> collectionIds;
+  final List<String> libraryIds;
+  final List<String> itemTypes;
+
+  static ServerUiMediaBar parse(Object? raw, {Object? hero}) {
+    final json = {...?_map(hero), ...?_map(raw)};
+    final h = json['heightFraction'];
+    final peek = json['peek'];
+    final mode = _str(json['mode']);
+    return ServerUiMediaBar(
+      enabled: mode == null ? null : mode != 'off',
+      heightFraction: h is num
+          ? h.toDouble().clamp(0.2, 1.0)
+          : defaultHeightFraction,
+      peek: peek is bool ? peek : true,
+      overlay: _str(json['overlay']) ?? 'bottomStart',
+      sourceType: _str(json['sourceType']),
+      collectionIds: _strings(json['collectionIds']),
+      libraryIds: _strings(json['libraryIds']),
+      itemTypes: _strings(json['itemTypes']),
+    );
+  }
+}
+
+class ServerUiPage {
+  const ServerUiPage({
+    required this.id,
+    required this.title,
+    required this.sections,
+    this.template = 'heroRows',
+    this.mediaBar = const ServerUiMediaBar(),
+    this.cardStyle,
+    this.limit,
+  });
+
+  final String id;
+  final String title;
+
+  /// heroRows | rows. `rows` hides the media bar.
+  final String template;
+  final ServerUiMediaBar mediaBar;
+  final List<ServerUiSection> sections;
+
+  /// Parsed; applied in the styling slice.
+  final String? cardStyle;
+  final int? limit;
+
+  /// false when the page asks for no media bar, null to follow the user.
+  bool? get heroEnabled => template == 'rows' ? false : mediaBar.enabled;
+
+  static ServerUiPage? parse(Object? raw, {String? id}) {
+    final json = _map(raw);
+    if (json == null) return null;
+    final pageId = id ?? _str(json['id']);
+    if (pageId == null) return null;
+    final layout = _map(json['layout']) ?? const {};
+    final limit = json['limit'];
+    return ServerUiPage(
+      id: pageId,
+      title: _str(json['title']) ?? pageId,
+      template: _str(layout['template']) ?? 'heroRows',
+      mediaBar: ServerUiMediaBar.parse(json['mediaBar'], hero: layout['hero']),
+      sections: [
+        for (final s in _list(json['sections'])) ?ServerUiSection.parse(s),
+      ],
+      cardStyle: _str(json['cardStyle']),
+      limit: limit is int ? limit : null,
+    );
+  }
+}
+
+class ServerUiManifest {
+  const ServerUiManifest({
+    required this.schemaVersion,
+    required this.pages,
+    required this.topBar,
+    this.rev = '',
+    this.ttl,
+    this.defaultPage,
+    this.detail = const [],
+    this.searchAnswerUrl,
+    this.theme = const {},
+    this.raw = '',
+  });
+
+  /// Defaults to 1 when absent.
+  final int schemaVersion;
+
+  /// Opaque server revision, for logging.
+  final String rev;
+
+  /// How long a cached copy is fresh before the client revalidates.
+  final Duration? ttl;
+
+  /// The page `/home` shows. A page with id `home` also overrides Home.
+  final String? defaultPage;
+  final List<ServerUiNavItem> topBar;
+  final List<ServerUiPage> pages;
+
+  /// Detail rules `{match, actions, hideButtons, sections}`. Slice 2.
+  final List<Map<String, Object?>> detail;
+
+  /// Slice 3.
+  final String? searchAnswerUrl;
+
+  /// Design tokens and component style variants. Styling slice.
+  final Map<String, Object?> theme;
+
+  /// The JSON this was parsed from, so it can be cached byte for byte.
+  final String raw;
+
+  ServerUiPage? page(String? id) {
+    if (id == null) return null;
+    for (final p in pages) {
+      if (p.id == id) return p;
+    }
+    return null;
+  }
+
+  /// What `/home` shows: `defaultPage`, else a page called `home`, else none
+  /// (the user's own Home rows).
+  ServerUiPage? get startPage => page(defaultPage) ?? page('home');
+
+  /// Parses [source]. Returns null when it isn't a manifest this client can
+  /// use (bad JSON, newer schema, nothing to show).
+  static ServerUiManifest? tryParse(String source) {
+    Object? decoded;
+    try {
+      decoded = jsonDecode(source);
+    } catch (_) {
+      return null;
+    }
+    final json = _map(decoded);
+    if (json == null) return null;
+    final schema = json['schemaVersion'] ?? json['version'];
+    final schemaVersion = schema is int ? schema : 1;
+    if (schemaVersion > serverUiSchemaVersion) return null;
+
+    final pagesJson = json['pages'];
+    final pages = <ServerUiPage>[
+      if (pagesJson is Map)
+        for (final e in pagesJson.entries)
+          ?ServerUiPage.parse(e.value, id: e.key.toString())
+      else
+        for (final p in _list(pagesJson)) ?ServerUiPage.parse(p),
+    ];
+    final topBarJson = json['topBar'];
+    final items = topBarJson is Map ? topBarJson['items'] : topBarJson;
+    final topBar = <ServerUiNavItem>[
+      for (final i in _list(items)) ?ServerUiNavItem.parse(i),
+    ];
+    if (pages.isEmpty && topBar.isEmpty) return null;
+    final ttl = json['ttlSeconds'];
+    final rev = json['rev'];
+    return ServerUiManifest(
+      schemaVersion: schemaVersion,
+      rev: rev == null ? '' : rev.toString(),
+      ttl: ttl is int && ttl > 0 ? Duration(seconds: ttl) : null,
+      defaultPage: _str(json['defaultPage']),
+      topBar: topBar,
+      pages: pages,
+      detail: [for (final d in _list(json['detail'])) ?_map(d)],
+      searchAnswerUrl: _str(json['searchAnswerUrl']),
+      theme: _map(json['theme']) ?? const {},
+      raw: source,
+    );
+  }
+}
+
+String? _str(Object? v) {
+  if (v is! String) return null;
+  final t = v.trim();
+  return t.isEmpty ? null : t;
+}
+
+Map<String, Object?>? _map(Object? v) =>
+    v is Map ? v.map((k, val) => MapEntry(k.toString(), val)) : null;
+
+List<Object?> _list(Object? v) => v is List ? v : const [];
+
+List<String> _strings(Object? v) => [
+  for (final e in _list(v)) ?_str(e is String ? e : e?.toString()),
+];

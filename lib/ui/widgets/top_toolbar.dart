@@ -60,6 +60,7 @@ import '../../util/focus/input_mode_tracker.dart';
 import '../navigation/app_router.dart';
 import 'adaptive/sf_symbol.dart';
 import 'user_avatar_image.dart';
+import '../../server_ui/server_ui_top_bar.dart'; // server-ui
 
 const _kToolbarHeightTV = 95.0;
 const _kToolbarHeightDesktop = 80.0;
@@ -1456,6 +1457,9 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
       return c;
     }
 
+    // server-ui: a manifest top bar replaces the stock entries up to libraries.
+    final serverUiItems = serverUiTopBarButtons(context, _serverUiHost(alwaysExpanded, nextNavColor));
+
     return Align(
       alignment: style == TopNavbarStyle.classic
           ? Alignment.center
@@ -1468,6 +1472,8 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              ...?serverUiItems, // server-ui
+              if (serverUiItems == null) ...[ // server-ui
               _orderButton(
                 order: (order++).toDouble(),
                 child: ExpandableIconButton(
@@ -1701,6 +1707,7 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
                         ),
                 ),
               ],
+              ], // server-ui
               _gap(),
               if (DownloadsNavSlot.isOffered())
                 _orderButton(
@@ -1739,8 +1746,9 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
                 ),
               // The TV avatar menu has no settings, so Tabline keeps a
               // Settings tab there.
-              if (style == TopNavbarStyle.classic ||
-                  (tabline && PlatformDetection.isTV))
+              if ((style == TopNavbarStyle.classic ||
+                  (tabline && PlatformDetection.isTV)) &&
+                  !serverUiTopBarHasSettings()) // server-ui
                 _buildSettingsButton(
                   // Settings ends the classic row. Tabline has search and the
                   // avatar after it.
@@ -1758,6 +1766,24 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
       ),
     );
   }
+
+  // server-ui: lends the manifest top bar this toolbar's layout and actions.
+  ServerUiTopBarHost _serverUiHost(bool expanded, Color? Function() color) =>
+      ServerUiTopBarHost(
+        activeRoute: widget.activeRoute,
+        forceExpanded: expanded,
+        nextColor: color,
+        wrap: (order, child) => _orderButton(order: order, child: child),
+        gap: _gap,
+        homeFocus: _homeFocus,
+        openSettings: () => SettingsPanel.open(context, const SettingsSidePanel()),
+        openLibrary: (id) {
+          for (final lib in _navLibraries) {
+            if (lib.id == id) return _openLibrary(lib);
+          }
+        },
+        isLibraryActive: (id) => _navLibraries.any((l) => l.id == id && _isLibraryActive(l)),
+      );
 
   /// A center button that, in Atlas, can also drop a panel.
   Widget _navButton({

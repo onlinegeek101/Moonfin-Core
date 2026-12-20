@@ -1,0 +1,231 @@
+# Server-driven UI for Moonfin (fork design)
+
+Goal: one manifest, served by our own server, decides the top bar, the
+pages and their rows, and later the detail page actions, search answers and
+visual tokens. Without a manifest the app is stock Moonfin.
+
+Rules we hold to:
+
+- **Declarative only.** The manifest describes *what* to show. It never
+  carries scripts, expressions or widget trees. Matching (detail rules,
+  sections) uses match objects, not expression strings.
+- **Typed components from a client registry** (Airbnb Ghost style). The
+  server picks `type` + `variant` + `props`; the client owns rendering.
+  Unknown types, variants, actions and keys are skipped, never fatal.
+- **Minimal drift from upstream.** New code lives in `lib/server_ui/`.
+  Upstream files get thin hooks, each marked `// server-ui`, with no
+  reformatting or renaming. Pages render through the existing Home screen
+  and row loaders, not a new renderer.
+- **Pure mapping.** Manifest → immutable models → pure functions producing
+  the stock configs (`HomeSectionConfig`) the existing state management
+  already consumes.
+
+Files: [`manifest.schema.json`](manifest.schema.json) (JSON Schema 2020-12,
+normative), [`example-manifest.json`](example-manifest.json).
+
+## Where the manifest URL comes from
+
+Moonbase drops settings keys it doesn't know, so the URL can't ride in the
+Moonbase synced settings. It lives in the user's Jellyfin DisplayPreferences:
+
+```
+GET /DisplayPreferences/moonfin-ui?userId=<id>&client=moonfin
+  → CustomPrefs.manifestUrl = "https://…/manifest.json" | "/Curator/Manifest"
+```
+
+Absent or empty means the feature is off (a cached manifest is dropped). A
+relative URL resolves against the media server. The account's token is only
+sent when the manifest URL is on the media server's own origin.
+
+## Fetch, capability handshake, caching
+
+```
+GET <manifestUrl>?userId=…&device=tv|mobile|desktop&profile=<sync profile>&schemaVersion=1
+Accept: application/json
+If-None-Match: <etag of the cached copy, same URL only>
+X-Moonfin-UI-Capabilities: {"schemaVersion":1,
+  "components":{"hero":["mediaBar"],"row":["resume","nextup",…,"collection","genre","playlist","server","custom"]},
+  "actions":{"types":["navigate","launch"],"navigate":["page","search","settings","library","item"]},
+  "layouts":["heroRows","rows"]}
+```
+
+The server should only send what the client lists; the client still skips
+anything else. A manifest with a newer `version` than the client speaks is
+rejected whole and the cached copy stays. Slice 2 adds `installedProviders`
+and `watchNext` to the handshake (see below).
+
+Caching (`server_ui_cache.dart`, `server_ui_controller.dart`):
+
+- Last good manifest + URL + ETag + fetch time persisted per
+  `<serverId>_<userId>` in the app's synchronous PreferenceStore. It is read
+  synchronously when the account becomes active, so the first frame already
+  has the server layout, and offline still works.
+- Revalidated with If-None-Match on: first use, app resume, account switch,
+  `ttlSeconds` expiry, and every Moonbase settings pull. The last one is the
+  early-invalidation channel: Moonbase's settings stream
+  (`/Moonfin/Settings/Stream`, event `settingsUpdated`) makes
+  PluginSyncService pull and notify; the controller listens (debounced 2 s).
+  A dedicated `uiManifestChanged` event would need a Moonbase change and a
+  two-line hook in `PluginSyncService._dispatchServerEvent`; not needed yet.
+- A 304 only bumps the fetch time. A failed or invalid fetch keeps the cache.
+- New manifests apply without a restart: the top bar rebuilds, Home reloads
+  rows with `preserveExisting`, so rows shared between pages stay on screen.
+- Home's row cache key includes the page id, so each page cold-starts from
+  its own cached rows.
+- Later: endpoint rows with their own TTL (stale-while-revalidate), and
+  precaching first-screen images once a manifest lands.
+
+## Manifest v1 (summary)
+
+```jsonc
+{
+  "version": 1, "rev": "…", "ttlSeconds": 900, "defaultPage": "home",
+  "topBar": [                                   // left to right
+    {"id":"search","label":"Search","icon":"search","target":"search"},
+    {"id":"home","label":"Home","icon":"home","target":{"kind":"page","page":"home"}},
+    {"id":"movies","label":"Movies","icon":"movies","target":"page:movies"},
+    {"id":"x","label":"X","action":{"type":"launch","url":"https://…"}}
+  ],
+  "pages": {
+    "home":   {"mediaBar":{"heightFraction":0.62,"peek":true},
+               "sections":[{"type":"row","variant":"resume"}, …]},
+    "movies": {"layout":{"template":"heroRows"},
+               "mediaBar":{"itemTypes":["Movie"]},
+               "sections":[
+                 {"type":"row","variant":"collection","props":{"id":"…","title":"Picks"}},
+                 {"kind":"pluginDynamic","pluginSource":"genres","pluginSection":"genre","pluginAdditionalData":"…"},
+                 {"kind":"endpoint","url":"/Curator/Rows/movies","ttlSeconds":3600}]}
+  },
+  "detail":   [{"match":{…},"actions":[…],"hideButtons":[…],"sections":[…]}],   // slice 2
+  "providers":[{"id":"netflix","package":"com.netflix.ninja","urlTemplate":"…"}], // slice 2
+  "searchAnswerUrl": "/Curator/SearchAnswer",                                    // slice 3
+  "theme": {"colors":{},"radii":{},"spacing":{},"typeScale":{},"focus":{},
+            "motion":{"durationMs":220,"curve":"easeOutCubic","focusScale":1.06,
+                      "mediaBarTransition":"crossfade"},
+            "components":{"button.primary":{…},"button.ghost":{…}}}              // styling slice
+}
+```
+
+`pages` may also be a list of pages with ids; `topBar` may be `{items:[…]}`.
+
+Targets: `page:<id>`, `search`, `settings`, `library:<id>`, `item:<id>`, an
+http(s) URL, or `{kind, page|libraryId|itemId|url, package}`. Actions as data:
+`{type: navigate|launch|request|endpoint, target, id, url, package, provider,
+method}`.
+
+Sections take three forms, mapped by the pure `homeSectionsForPage()` onto
+stock `HomeSectionConfig`s:
+
+1. Typed component `{type:"row", variant, props}`: `variant` is any stock
+   home row type (`resume`, `nextup`, `latestmedia`, `favoritemovies`, Seerr,
+   TMDB, MDBList rows, …) or `collection|genre|playlist` (`props.id`),
+   `server` (`props.section`), `custom` (`props.section`, `props.data`).
+2. A Moonbase `homeSections` entry exactly as stock Moonfin syncs it.
+3. `{kind:"endpoint", url, title, ttlSeconds}` answering
+   `{rows:[{title, itemIds[], tmdb[]}]}` (the contract `searchAnswerUrl` also
+   uses). Parsed, skipped until slice 2.
+
+## Slice 1 (this branch): manifest + cache + top bar + pages
+
+| Piece | Where |
+|---|---|
+| Models, parsing, capabilities | `lib/server_ui/server_ui_manifest.dart` |
+| Persistent cache | `lib/server_ui/server_ui_cache.dart` |
+| URL lookup, fetch, revalidation, active page | `lib/server_ui/server_ui_controller.dart` |
+| Page sections → `HomeSectionConfig` | `lib/server_ui/server_ui_sections.dart` |
+| Top bar buttons and actions | `lib/server_ui/server_ui_top_bar.dart` |
+| Null-safe hook functions | `lib/server_ui/server_ui_hooks.dart` |
+
+Upstream hooks (each line marked `// server-ui`):
+
+- `lib/ui/widgets/top_toolbar.dart`: manifest buttons replace the stock
+  entries from Home through Libraries, in manifest order (Search may come
+  first). They are the stock `ExpandableIconButton`, so focus, colours and
+  expansion match. The start page's entry takes the stock Home focus node.
+  The trailing Settings button is dropped when the manifest has its own.
+- `lib/ui/screens/home/home_view_model.dart`: rows come from
+  `serverUiHomeSections()` before the user's `activeHomeSectionConfigs`. A
+  read path only: syncing and Home settings never see a page's rows, so they
+  are never saved as the user's Home. The page id goes into the row cache
+  key.
+- `lib/ui/screens/home/home_screen.dart`: reloads on page/manifest change;
+  per page: media bar off, banner height share, first-row peek.
+
+Pages are one route, `/home?page=<id>` (the start page is plain `/home`), so
+the same `_HomeShell` and the shared `HomeViewModel` serve every page, back
+navigation works, and go_router keeps the screen state (its page key ignores
+the query).
+
+Banner: while a manifest page is active the media bar defaults to 62% of
+the screen height with the first row peeking, so there is content below the
+fold. `mediaBar.heightFraction` / `peek` override it; `mode:"off"` or
+`layout.template:"rows"` hides it.
+
+Not in slice 1: left sidebar (`left_sidebar.dart` ~811-830), Reel/Mosaic and
+phone bottom nav (still stock); per-page media bar content (`itemTypes`,
+`libraryIds`, `collectionIds` via `media_bar_repository.dart` /
+`media_bar_view_model.dart`); endpoint rows; `launch` with `package`; instant
+per-page row cache hydration on switch (rows reconcile and reload instead).
+
+## Slice 2: detail actions and content, providers
+
+- `detail[]` rules. `match` is a declarative object (AND across fields, OR
+  within a list): `itemTypes`, `tags`, `libraryIds`, `providerId` (a key in
+  the item's ProviderIds, e.g. `{"Netflix":"81644889"}`, written by the
+  curator through the item-update API). Every matching rule applies in order.
+- `actions[]`: `{id, label, icon, kind: play|launch|request|endpoint, url
+  with {id} {providerId} {tmdb} {imdb} {name}, package, provider, primary,
+  style}`, rendered as extra entries next to the `DetailButton`s in
+  `item_detail/detail_action_buttons.dart` so the stock order/hide settings
+  still apply. `hideButtons` hides stock ones. `request` reuses
+  `seerr_request_action.dart`.
+- `sections[]` on detail pages reuse the row components.
+- **Installed-app detection for launches.** There is no cross-vendor
+  standard for "which streaming apps are installed"; Fire TV's catalog
+  integration and Google TV's Engage / Watch Next are platform-owned. The
+  portable practice:
+  1. The server sends candidate `providers: [{id, package, urlTemplate}]`.
+  2. The client checks each by resolving the deep-link intent with
+     `PackageManager.resolveActivity` (or `getLaunchIntentForPackage`). On
+     Android 11+ this needs `<queries>` entries in the Android manifest: a
+     `<package>` per known provider, or an `<intent>` for `ACTION_VIEW` on
+     the https hosts we launch. (`QUERY_ALL_PACKAGES` is not needed.)
+  3. The client reports `installedProviders: [ids]` in the capability
+     header, so the server can tailor the manifest, and still hides any
+     `launch` action whose provider isn't installed.
+  4. Best effort: read Android TV Watch Next entries
+     (`TvContractCompat.WatchNextPrograms`, needs `READ_TV_LISTINGS`, which
+     non-system apps often can't get on Google TV) and report them, so the
+     server can fold "continue in <app>" rows in.
+  Launching uses an explicit `Intent(ACTION_VIEW, uri).setPackage(pkg)`
+  through a small method channel (url_launcher can't target a package).
+
+## Slice 3: agnostic search answers
+
+`searchAnswerUrl` (relative resolves to the media server) replaces the
+hard-coded `/Moonfin/SmartSearch` call in `search_view_model.dart` (~558)
+when set. Contract: `GET ?query=&userId=&limit=` → `{rows:[{title,
+itemIds[], tmdb[]}]}`, the same as endpoint rows, cached per query with a
+short TTL.
+
+## Later: styling and motion slice (Apple-TV-like)
+
+- `theme` tokens become a `ServerUiTheme` `ThemeExtension`: colours, radii,
+  spacing, type scale, focus (`scale`, `glow`), motion.
+- Component style variants (`theme.components["button.primary"]`) and
+  per-instance `style` objects that reference tokens by path
+  (`"colors.accent"`), resolved by a pure function.
+- One shared motion token set: durations around 200-250 ms, curves
+  `easeOutCubic` / `easeInOutCubic` only. No overshoot: replace
+  `Curves.easeOutBack` in `widgets/focus/glass_press_scale.dart` (~83) and
+  the `easeOutBack` / elastic curves in the detail action buttons with the
+  token curve. Media bar transitions crossfade. Focus scale about 1.05 with
+  a soft shadow, no bounce.
+- Banner layout presets (`overlay`, `cardStyle`, row `limit`).
+
+## Testing
+
+`test/server_ui/server_ui_manifest_test.dart` covers parsing (both page and
+top bar shapes, shorthands, unknown/malformed skipping, schema rejection),
+section mapping, the example manifest, banner defaults and the cache round
+trip.

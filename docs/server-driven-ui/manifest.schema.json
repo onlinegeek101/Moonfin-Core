@@ -1,0 +1,245 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/onlinegeek101/moonfin-core/docs/server-driven-ui/manifest.schema.json",
+  "title": "Moonfin server-driven UI manifest",
+  "description": "Declarative description of what the client shows. Every field is optional. Clients skip anything they don't understand (unknown section types/variants, actions, keys) instead of failing. A schema version newer than the client's is rejected whole and the cached copy is kept.",
+  "type": "object",
+  "properties": {
+    "version": { "description": "Schema version (alias: schemaVersion). This client speaks 1.", "type": "integer", "minimum": 1 },
+    "schemaVersion": { "type": "integer", "minimum": 1 },
+    "rev": { "description": "Opaque content revision, for logs. Caching uses the HTTP ETag.", "type": ["string", "integer"] },
+    "ttlSeconds": { "description": "How long a cached copy is fresh before the client revalidates (If-None-Match). It also revalidates on launch, resume and Moonbase settingsUpdated events.", "type": "integer", "minimum": 1 },
+    "defaultPage": { "description": "The page /home shows. Defaults to a page with id 'home'; with neither, /home shows the user's own rows.", "type": "string" },
+    "topBar": {
+      "description": "Top bar entries, left to right. Replaces the stock entries (Home, Search, Shuffle, Genres, Favorites, Live TV, Watch Parties, Seerr, Calendar, Libraries). Downloads, Friends, Messages and the clock stay. A list or {items: [...]}.",
+      "oneOf": [
+        { "type": "array", "items": { "$ref": "#/$defs/navItem" } },
+        { "type": "object", "properties": { "items": { "type": "array", "items": { "$ref": "#/$defs/navItem" } } } }
+      ]
+    },
+    "pages": {
+      "description": "Home-style pages, by id (or a list of pages with ids). Each renders through the stock Home screen with its own rows.",
+      "oneOf": [
+        { "type": "object", "additionalProperties": { "$ref": "#/$defs/page" } },
+        { "type": "array", "items": { "allOf": [{ "$ref": "#/$defs/page" }, { "required": ["id"] }] } }
+      ]
+    },
+    "detail": {
+      "description": "Slice 2. Rules for detail pages; every matching rule applies, in order.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/detailRule" }
+    },
+    "providers": {
+      "description": "Slice 2. Third-party apps the server can launch into. The client reports which are installed (capability handshake) and hides launch actions for the rest.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/provider" }
+    },
+    "searchAnswerUrl": { "description": "Slice 3. Endpoint that answers search queries; same {rows:[...]} contract as endpoint rows. Relative URLs resolve against the media server.", "type": "string" },
+    "theme": { "$ref": "#/$defs/theme" }
+  },
+  "$defs": {
+    "navItem": {
+      "type": "object",
+      "required": ["id", "label"],
+      "properties": {
+        "id": { "type": "string" },
+        "label": { "type": "string" },
+        "icon": { "description": "Icon name from the client registry (home, search, settings, movies, shows, homeVideos, collections, favorite, star, liveTv, music, book, kids, calendar, explore, trending, streaming, games). Unknown names show a neutral dot.", "type": "string" },
+        "target": {
+          "description": "Shorthand: 'page:<id>', 'search', 'settings', 'library:<id>', 'item:<id>' or an http(s) URL; or an object.",
+          "oneOf": [{ "type": "string" }, { "$ref": "#/$defs/target" }]
+        },
+        "action": { "$ref": "#/$defs/action" },
+        "style": { "$ref": "#/$defs/styleRef" }
+      },
+      "anyOf": [{ "required": ["target"] }, { "required": ["action"] }]
+    },
+    "target": {
+      "type": "object",
+      "required": ["kind"],
+      "properties": {
+        "kind": { "enum": ["page", "search", "settings", "library", "item", "url"] },
+        "page": { "type": "string" },
+        "libraryId": { "type": "string" },
+        "itemId": { "type": "string" },
+        "url": { "type": "string" },
+        "package": { "type": "string" }
+      }
+    },
+    "action": {
+      "description": "An action as data. Slice 1 runs navigate and launch(url).",
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": { "enum": ["navigate", "launch", "request", "endpoint"] },
+        "target": { "description": "navigate: page | search | settings | library | item", "type": "string" },
+        "id": { "type": "string" },
+        "url": { "description": "launch/endpoint. Placeholders: {id} {providerId} {tmdb} {imdb} {name}.", "type": "string" },
+        "package": { "description": "launch: Android package to send the intent to.", "type": "string" },
+        "provider": { "description": "launch: a providers[].id; the action only shows when that app is installed.", "type": "string" },
+        "method": { "description": "endpoint: HTTP method", "enum": ["GET", "POST"] }
+      }
+    },
+    "page": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "layout": {
+          "type": "object",
+          "properties": {
+            "template": { "description": "heroRows: media bar then rows. rows: rows only.", "enum": ["heroRows", "rows"], "default": "heroRows" },
+            "hero": { "$ref": "#/$defs/mediaBar" }
+          }
+        },
+        "mediaBar": { "$ref": "#/$defs/mediaBar" },
+        "sections": { "type": "array", "items": { "$ref": "#/$defs/section" } },
+        "cardStyle": { "description": "Styling slice.", "type": "string" },
+        "limit": { "description": "Items per row. Styling slice.", "type": "integer" }
+      }
+    },
+    "mediaBar": {
+      "description": "The page banner. Height and peek default to about 62% with the first row peeking whenever a manifest page is active.",
+      "type": "object",
+      "properties": {
+        "mode": { "description": "'off' hides it on this page; any other value follows the user's media bar style (per-page style lands later).", "type": "string" },
+        "heightFraction": { "type": "number", "minimum": 0.2, "maximum": 1, "default": 0.62 },
+        "peek": { "description": "First row overlaps the bottom of the banner so content shows below the fold.", "type": "boolean", "default": true },
+        "overlay": { "description": "Info overlay position. Styling slice.", "enum": ["bottomStart", "bottomCenter", "centerStart"] },
+        "sourceType": { "description": "Slice 2.", "type": "string" },
+        "collectionIds": { "description": "Slice 2.", "type": "array", "items": { "type": "string" } },
+        "libraryIds": { "description": "Slice 2.", "type": "array", "items": { "type": "string" } },
+        "itemTypes": { "description": "Slice 2. e.g. [\"Movie\"], [\"Video\"] for home videos.", "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "section": {
+      "description": "One of: a typed component {type, variant, props}; a Moonbase homeSections entry (as synced by stock Moonfin); or an endpoint row.",
+      "oneOf": [
+        { "$ref": "#/$defs/componentSection" },
+        { "$ref": "#/$defs/homeSectionEntry" },
+        { "$ref": "#/$defs/endpointSection" }
+      ]
+    },
+    "componentSection": {
+      "type": "object",
+      "required": ["type", "variant"],
+      "properties": {
+        "type": { "description": "Component from the client registry. Slice 1: 'row'. Unknown types are skipped.", "type": "string" },
+        "variant": { "description": "row: any stock home row type (resume, nextup, latestmedia, favoritemovies, ...) or collection | genre | playlist | server | custom.", "type": "string" },
+        "props": {
+          "type": "object",
+          "properties": {
+            "id": { "description": "collection / genre / playlist id", "type": "string" },
+            "title": { "type": "string" },
+            "section": { "description": "server / custom section name", "type": "string" },
+            "data": { "description": "custom row config (string or object)" }
+          }
+        },
+        "style": { "$ref": "#/$defs/styleRef" }
+      }
+    },
+    "homeSectionEntry": {
+      "type": "object",
+      "not": { "required": ["variant"] },
+      "properties": {
+        "type": { "type": "string" },
+        "kind": { "enum": ["builtin", "pluginDynamic"] },
+        "pluginSource": { "enum": ["collections", "genres", "playlists", "custom", "seerr", "server"] },
+        "pluginSection": { "type": "string" },
+        "pluginAdditionalData": { "type": "string" },
+        "pluginDisplayText": { "type": "string" },
+        "serverId": { "type": "string" }
+      }
+    },
+    "endpointSection": {
+      "description": "Slice 2. Row(s) from a URL answering {rows:[{title, itemIds[], tmdb[]}]}; shown stale while revalidating after ttlSeconds.",
+      "type": "object",
+      "required": ["kind", "url"],
+      "properties": {
+        "kind": { "const": "endpoint" },
+        "url": { "type": "string" },
+        "title": { "type": "string" },
+        "ttlSeconds": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "detailRule": {
+      "type": "object",
+      "properties": {
+        "match": {
+          "description": "Declarative match; all given fields must match (AND), values within a list are OR.",
+          "type": "object",
+          "properties": {
+            "itemTypes": { "type": "array", "items": { "type": "string" } },
+            "tags": { "type": "array", "items": { "type": "string" } },
+            "libraryIds": { "type": "array", "items": { "type": "string" } },
+            "providerId": { "description": "Item has this ProviderIds key", "type": "string" }
+          }
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "label", "kind"],
+            "properties": {
+              "id": { "type": "string" },
+              "label": { "type": "string" },
+              "icon": { "type": "string" },
+              "kind": { "enum": ["play", "launch", "request", "endpoint"] },
+              "url": { "type": "string" },
+              "package": { "type": "string" },
+              "provider": { "type": "string" },
+              "primary": { "type": "boolean" },
+              "style": { "$ref": "#/$defs/styleRef" }
+            }
+          }
+        },
+        "hideButtons": { "description": "Stock detail buttons to hide", "type": "array", "items": { "type": "string" } },
+        "sections": { "type": "array", "items": { "$ref": "#/$defs/section" } }
+      }
+    },
+    "provider": {
+      "type": "object",
+      "required": ["id"],
+      "properties": {
+        "id": { "type": "string" },
+        "package": { "type": "string" },
+        "urlTemplate": { "type": "string" }
+      }
+    },
+    "styleRef": {
+      "description": "Per-instance style. 'variant' picks theme.components['<component>.<variant>']; other keys override it and may reference tokens by path, e.g. \"colors.accent\".",
+      "type": "object",
+      "properties": { "variant": { "type": "string" } },
+      "additionalProperties": true
+    },
+    "theme": {
+      "description": "Design tokens. Styling slice; parsed and carried in slice 1.",
+      "type": "object",
+      "properties": {
+        "colors": { "type": "object", "additionalProperties": { "type": "string", "pattern": "^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$" } },
+        "radii": { "type": "object", "additionalProperties": { "type": "number" } },
+        "spacing": { "type": "object", "additionalProperties": { "type": "number" } },
+        "typeScale": { "type": "object", "additionalProperties": { "type": "number" } },
+        "focus": {
+          "type": "object",
+          "properties": { "scale": { "type": "number", "minimum": 1, "maximum": 1.2 }, "glow": { "type": "boolean" } }
+        },
+        "motion": {
+          "description": "No overshoot curves (no easeOutBack/elastic/bounce).",
+          "type": "object",
+          "properties": {
+            "durationMs": { "type": "integer", "minimum": 0, "maximum": 1000 },
+            "curve": { "enum": ["easeOutCubic", "easeInOutCubic", "easeOutQuart", "linear"] },
+            "focusScale": { "type": "number", "minimum": 1, "maximum": 1.2 },
+            "mediaBarTransition": { "enum": ["crossfade", "slide"] }
+          }
+        },
+        "components": {
+          "description": "Style variants by '<component>.<variant>', e.g. button.primary, button.ghost.",
+          "type": "object",
+          "additionalProperties": { "type": "object" }
+        }
+      }
+    }
+  }
+}
