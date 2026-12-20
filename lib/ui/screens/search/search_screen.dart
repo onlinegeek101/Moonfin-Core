@@ -25,6 +25,7 @@ import '../../../data/viewmodels/search_view_model.dart';
 import '../../../preference/preference_constants.dart';
 import '../../../preference/user_preferences.dart';
 import '../../../preference/seerr_preferences.dart';
+import '../../../server_ui/search/server_ui_search_view.dart'; // server-ui
 import '../../navigation/destinations.dart';
 import '../../navigation/route_lifecycle_observer.dart';
 import '../../../util/artwork_request_size.dart';
@@ -97,6 +98,7 @@ class _SearchScreenState extends State<SearchScreen>
   final _coordinator = RowFocusCoordinator();
   final _voiceController = VoiceSearchController();
   late final SearchViewModel _vm;
+  late final ServerUiSearchUi _serverUi; // server-ui
   late final SearchRepository _searchRepository;
   late final RecentSearchesStore _recentSearchesStore;
   late final UserPreferences _userPreferences;
@@ -144,12 +146,16 @@ class _SearchScreenState extends State<SearchScreen>
           : null,
     );
     _vm.addListener(_onViewModelChanged);
+    _serverUi = ServerUiSearchUi(scopedLibraryId: widget.scopedLibraryId); // server-ui
+    _serverUi.answers.addListener(_onViewModelChanged); // server-ui
     _initSeerr();
 
     if (widget.initialQuery != null && widget.initialQuery!.isNotEmpty) {
       _searchController.text = widget.initialQuery!;
       _vm.searchImmediate(widget.initialQuery!);
+      _serverUi.submit(widget.initialQuery!); // server-ui
     }
+    _serverUi.attach(_searchController); // server-ui
 
     _searchController.addListener(_onSearchTextChanged);
     _voiceFocus.addListener(_onFocusChanged);
@@ -349,6 +355,7 @@ class _SearchScreenState extends State<SearchScreen>
       offset: trimmed.length,
     );
     _vm.searchImmediate(trimmed);
+    _serverUi.submit(trimmed); // server-ui
     unawaited(_saveRecentSearch(trimmed));
 
     if (PlatformDetection.isTV) {
@@ -383,7 +390,7 @@ class _SearchScreenState extends State<SearchScreen>
   // All tab, then the group tabs.
   bool get _hasSeerr => _vm.seerrResults.isNotEmpty;
   bool get _hasGames => _vm.gameResults.isNotEmpty;
-  bool get _hasSmart => !_vm.smartResults.isEmpty;
+  bool get _hasSmart => !_vm.smartResults.isEmpty || _serverUi.hasContent; // server-ui
 
   int get _tabCount {
     final hasContent =
@@ -615,6 +622,8 @@ class _SearchScreenState extends State<SearchScreen>
     pageRouteLifecycleObserver.unsubscribe(this);
     widget.remoteSearch?.close();
     _vm.removeListener(_onViewModelChanged);
+    _serverUi.answers.removeListener(_onViewModelChanged); // server-ui
+    _serverUi.dispose(); // server-ui
     _searchController.removeListener(_onSearchTextChanged);
     _voiceFocus.removeListener(_onFocusChanged);
     _searchFocus.removeListener(_onFocusChanged);
@@ -799,6 +808,7 @@ class _SearchScreenState extends State<SearchScreen>
     }
     if (event.logicalKey.isDownKey) {
       if (_tabCount == 0) {
+        if (_serverUi.focusSuggestions()) return KeyEventResult.handled; // server-ui
         return KeyEventResult.ignored;
       }
       _tabsFocusNode.requestFocus();
@@ -810,7 +820,7 @@ class _SearchScreenState extends State<SearchScreen>
           : KeyEventResult.ignored;
     }
     if (event.logicalKey == LogicalKeyboardKey.arrowRight &&
-        VoiceSearchController.isSupported) {
+        VoiceSearchController.isSupported && _serverUi.voice) { // server-ui
       _voiceFocus.requestFocus();
       return KeyEventResult.handled;
     }
@@ -831,6 +841,7 @@ class _SearchScreenState extends State<SearchScreen>
       return KeyEventResult.ignored;
     }
     if (event.logicalKey.isDownKey) {
+      if (_tabCount == 0 && _serverUi.focusSuggestions()) return KeyEventResult.handled; // server-ui
       if (_tabCount == 0) return KeyEventResult.ignored;
       _tabsFocusNode.requestFocus();
       return KeyEventResult.handled;
@@ -1027,7 +1038,7 @@ class _SearchScreenState extends State<SearchScreen>
                                   fontSize: searchFontSize,
                                 ),
                                 prefixIcon: searchIcon,
-                                suffixIcon: VoiceSearchController.isSupported
+                                suffixIcon: VoiceSearchController.isSupported && _serverUi.voice // server-ui
                                     ? _buildVoiceActivation(searchIconColor)
                                     : null,
                                 filled: true,
@@ -1094,7 +1105,7 @@ class _SearchScreenState extends State<SearchScreen>
                                       onPressed: _searchController.clear,
                                       visualDensity: VisualDensity.compact,
                                     ),
-                                  if (VoiceSearchController.isSupported)
+                                  if (VoiceSearchController.isSupported && _serverUi.voice) // server-ui
                                     _buildVoiceActivation(searchIconColor),
                                   const SizedBox(width: 6),
                                 ],
@@ -1121,7 +1132,8 @@ class _SearchScreenState extends State<SearchScreen>
   Widget _buildBody() {
     switch (_vm.state) {
       case SearchState.idle:
-        return const SizedBox.shrink();
+        return _serverUi.idleBody(search: _onSearchSubmitted, onExitUp: _fieldNode.requestFocus) ?? // server-ui
+            const SizedBox.shrink();
       case SearchState.loading:
         if (_vm.results.isEmpty) {
           return const SkeletonLibraryGrid(
@@ -1171,6 +1183,7 @@ class _SearchScreenState extends State<SearchScreen>
       if (_vm.seerrPending)
         GetIt.instance<SeerrPreferences>().labelOrDefault(l10n.seerr),
       if (_vm.gamesPending) l10n.games,
+      ?_serverUi.pendingLabel(l10n.smartSearch), // server-ui
     ];
   }
 
@@ -1224,7 +1237,8 @@ class _SearchScreenState extends State<SearchScreen>
         _vm.seerrResults.length +
         _vm.gameResults.length +
         _vm.smartResults.items.length +
-        _vm.smartResults.seerr.length;
+        _vm.smartResults.seerr.length +
+        _serverUi.cardCount; // server-ui
     final labels = <String>[
       if (_hasSeerr) '$seerrLabel: ${_vm.seerrResults.length}',
       if (_hasGames) '${l10n.games}: ${_vm.gameResults.length}',
@@ -1436,24 +1450,31 @@ class _SearchScreenState extends State<SearchScreen>
     final hasGames = _vm.gameResults.isNotEmpty;
     final smartItems = _vm.smartResults.items;
     final smartSeerr = _vm.smartResults.seerr;
+    final serverUiRows = _serverUiRowSpecs(focusColor, cardFocusExpansion); // server-ui
+    final serverUiAbove = _serverUi.placeAbove; // server-ui
     _allRowIds = [
+      if (serverUiAbove) for (final r in serverUiRows) r.id, // server-ui
       if (smartItems.isNotEmpty) 'smart',
       if (smartSeerr.isNotEmpty) 'smart_seerr',
       for (final g in groups) g.itemTypes.first,
       if (hasSeerr) 'seerr',
       if (hasGames) 'games',
+      if (!serverUiAbove) for (final r in serverUiRows) r.id, // server-ui
     ];
     // Smart search rows come first, then the library groups, then the Seerr
     // and Games rows when present.
     final rowLens = <int>[
+      if (serverUiAbove) for (final r in serverUiRows) r.length, // server-ui
       if (smartItems.isNotEmpty) smartItems.length,
       if (smartSeerr.isNotEmpty) smartSeerr.length,
       for (final g in groups) g.items.length,
       if (hasSeerr) _vm.seerrResults.length,
       if (hasGames) _vm.gameResults.length,
+      if (!serverUiAbove) for (final r in serverUiRows) r.length, // server-ui
     ];
 
     final rows = <Widget>[];
+    if (serverUiAbove) _addServerUiRows(rows, serverUiRows, rowLens); // server-ui
     if (smartItems.isNotEmpty) {
       final row = rows.length;
       // Types are mixed here, so each card keeps its own shape and the row
@@ -1585,6 +1606,8 @@ class _SearchScreenState extends State<SearchScreen>
       );
     }
 
+    if (!serverUiAbove) _addServerUiRows(rows, serverUiRows, rowLens); // server-ui
+
     return BottomNavPadded(
       fallback: 32,
       builder: (context, bottom) => ListView(
@@ -1594,6 +1617,44 @@ class _SearchScreenState extends State<SearchScreen>
         children: rows,
       ),
     );
+  }
+
+  // server-ui: the server answer's rows, drawn with the stock result card and
+  // driven by the All tab's own D-pad handler.
+  List<ServerUiSearchRowSpec> _serverUiRowSpecs(
+    Color focusColor,
+    bool cardFocusExpansion,
+  ) => _serverUi.rowSpecs(
+    context,
+    search: _onSearchSubmitted,
+    focusColor: focusColor,
+    cardFocusExpansion: cardFocusExpansion,
+    itemCard: (item, width, ar, node, onKey) => _resultItemCard(
+      item: item,
+      width: width,
+      ar: ar,
+      focusColor: focusColor,
+      cardFocusExpansion: cardFocusExpansion,
+      focusNode: node,
+      onNavKey: onKey,
+    ),
+  );
+
+  void _addServerUiRows(
+    List<Widget> rows,
+    List<ServerUiSearchRowSpec> specs,
+    List<int> rowLens,
+  ) {
+    for (final spec in specs) {
+      final row = rows.length;
+      rows.add(
+        spec.build(
+          _allRowKey(row),
+          (col) => _allCardNode(row, col),
+          (col, event) => _onAllCardKey(row, col, rowLens, event),
+        ),
+      );
+    }
   }
 
   Widget _buildAllItemCard(
