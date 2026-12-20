@@ -25,14 +25,18 @@
       ]
     },
     "detail": {
-      "description": "Slice 2. Rules for detail pages; every matching rule applies, in order.",
+      "description": "Slice 2. Rules for detail pages. Every matching rule applies, lowest order first (ties keep list order): hides add up, actions are appended (first id wins).",
       "type": "array",
       "items": { "$ref": "#/$defs/detailRule" }
     },
     "providers": {
-      "description": "Slice 2. Third-party apps the server can launch into. The client reports which are installed (capability handshake) and hides launch actions for the rest.",
+      "description": "Slice 2. Third-party apps the server can launch into. The client checks which of their packages are installed, reports them in the capability header (installedProviders, installedPackages) and drops launch actions whose app is missing (unless they have a fallbackUri).",
       "type": "array",
       "items": { "$ref": "#/$defs/provider" }
+    },
+    "providerLinksUrl": {
+      "description": "Slice 2. Per-item provider links: GET <url>?itemId=&userId=&device= answers {links:[{provider, package, uri, label, primary, fallbackUri}]}. Each becomes a 'Play on <Provider>' launch button. The item's own ExternalUrls entries that match a provider (by id/name or hosts) do too. Relative URLs resolve against the media server; the token is only sent there.",
+      "type": "string"
     },
     "searchAnswerUrl": { "description": "Slice 3. Endpoint that answers search queries; same {rows:[...]} contract as endpoint rows. Relative URLs resolve against the media server.", "type": "string" },
     "theme": { "$ref": "#/$defs/theme" }
@@ -67,15 +71,15 @@
       }
     },
     "action": {
-      "description": "An action as data. Slice 1 runs navigate and launch(url).",
+      "description": "A navigation action as data: navigate and launch (url, package). Detail pages use detailAction.",
       "type": "object",
       "required": ["type"],
       "properties": {
         "type": { "enum": ["navigate", "launch", "request", "endpoint"] },
         "target": { "description": "navigate: page | search | settings | library | item", "type": "string" },
         "id": { "type": "string" },
-        "url": { "description": "launch/endpoint. Placeholders: {id} {providerId} {tmdb} {imdb} {name}.", "type": "string" },
-        "package": { "description": "launch: Android package to send the intent to.", "type": "string" },
+        "url": { "description": "launch: the link to open.", "type": "string" },
+        "package": { "description": "launch: Android package to send an ACTION_VIEW intent for url to (or open, without url); the browser opens url when it can't.", "type": "string" },
         "provider": { "description": "launch: a providers[].id; the action only shows when that app is installed.", "type": "string" },
         "method": { "description": "endpoint: HTTP method", "enum": ["GET", "POST"] }
       }
@@ -166,36 +170,92 @@
     "detailRule": {
       "type": "object",
       "properties": {
-        "match": {
-          "description": "Declarative match; all given fields must match (AND), values within a list are OR.",
-          "type": "object",
-          "properties": {
-            "itemTypes": { "type": "array", "items": { "type": "string" } },
-            "tags": { "type": "array", "items": { "type": "string" } },
-            "libraryIds": { "type": "array", "items": { "type": "string" } },
-            "providerId": { "description": "Item has this ProviderIds key", "type": "string" }
-          }
-        },
-        "actions": {
+        "id": { "type": "string" },
+        "match": { "$ref": "#/$defs/detailMatch" },
+        "actions": { "type": "array", "items": { "$ref": "#/$defs/detailAction" } },
+        "hide": {
+          "description": "Stock detail buttons to hide, by id: shuffle, restart, audio, subtitles, version, server, cast, trailer, watchWithGroup, watched, favorite, personalRating, playlist, download, deleteFiles, goToSeries, seerrRequest, seerrRequest4k, seerrWatchlist, seerrReportIssue, seerrManage, keepAsComplete, addToMyRecordings, admin. 'request' stands for both Seerr request buttons. 'play' hides stock Play only when an action can lead instead.",
           "type": "array",
-          "items": {
-            "type": "object",
-            "required": ["id", "label", "kind"],
-            "properties": {
-              "id": { "type": "string" },
-              "label": { "type": "string" },
-              "icon": { "type": "string" },
-              "kind": { "enum": ["play", "launch", "request", "endpoint"] },
-              "url": { "type": "string" },
-              "package": { "type": "string" },
-              "provider": { "type": "string" },
-              "primary": { "type": "boolean" },
-              "style": { "$ref": "#/$defs/styleRef" }
-            }
-          }
+          "items": { "type": "string" }
         },
-        "hideButtons": { "description": "Stock detail buttons to hide", "type": "array", "items": { "type": "string" } },
-        "sections": { "type": "array", "items": { "$ref": "#/$defs/section" } }
+        "hideButtons": { "description": "Slice 1 spelling of hide.", "type": "array", "items": { "type": "string" } },
+        "order": { "description": "Lower applies first. Default 0.", "type": "number" }
+      }
+    },
+    "detailMatch": {
+      "description": "Declarative predicate over the item (Jellyfin BaseItemDto). Every given key must hold (AND); values in a list are alternatives (OR); strings compare case-insensitively. Missing or empty matches every item. An unknown key makes the rule never match on this client.",
+      "type": "object",
+      "properties": {
+        "itemTypes": { "type": "array", "items": { "type": "string" } },
+        "libraryIds": { "description": "The item's library (CollectionFolder ancestor) or parent. Looked up once per item.", "type": "array", "items": { "type": "string" } },
+        "tags": { "type": "array", "items": { "type": "string" } },
+        "genres": { "type": "array", "items": { "type": "string" } },
+        "studios": { "type": "array", "items": { "type": "string" } },
+        "providerIds": {
+          "description": "ProviderIds keys the item has (any). As an object, values must equal the id ('*' for any).",
+          "oneOf": [
+            { "type": "array", "items": { "type": "string" } },
+            { "type": "object", "additionalProperties": { "type": "string" } }
+          ]
+        },
+        "providerId": { "description": "Slice 1 spelling: one ProviderIds key.", "type": "string" },
+        "pathContains": { "description": "Substring of the item's Path or a media source's Path (e.g. the .strm file name).", "type": "array", "items": { "type": "string" } },
+        "nameContains": { "type": "array", "items": { "type": "string" } },
+        "fields": {
+          "description": "Exact values for any other field by dotted path, e.g. {\"ProductionYear\": [2014], \"MediaSources.0.Container\": \"strm\"}.",
+          "type": "object",
+          "additionalProperties": { "oneOf": [{ "type": ["string", "number", "boolean"] }, { "type": "array", "items": { "type": ["string", "number", "boolean"] } }] }
+        },
+        "any": { "description": "At least one holds.", "type": "array", "items": { "$ref": "#/$defs/detailMatch" } },
+        "not": { "$ref": "#/$defs/detailMatch" }
+      },
+      "additionalProperties": false
+    },
+    "detailAction": {
+      "description": "A typed detail action. String fields are templates: {{path}} reads the item by dotted path, case-insensitive ({{id}}, {{name}}, {{providerIds.Tmdb}}, {{MediaSources.0.Id}}), plus {{userId}}, {{serverId}}, {{device}}, {{libraryId}}. A template naming a missing value drops the action (or uses its fallbackUri). Values are URI-encoded inside URLs.",
+      "type": "object",
+      "required": ["id", "type"],
+      "properties": {
+        "id": { "type": "string" },
+        "type": { "enum": ["play", "playVersion", "launch", "openUrl", "openPage", "endpoint"] },
+        "kind": { "description": "Slice 1 spelling of type.", "type": "string" },
+        "label": { "description": "Required except for play (keeps the stock label) and a launch naming a provider ('Play on <name>').", "type": "string" },
+        "icon": { "description": "Icon registry name (see navItem.icon), plus play, launch, open, info, send, download, refresh, add.", "type": "string" },
+        "primary": { "description": "Leads the row in Play's slot and takes its focus. Stock Play moves after it unless hidden.", "type": "boolean" },
+        "style": { "$ref": "#/$defs/styleRef" },
+        "provider": { "description": "launch: a providers[].id lending packages, uri, fallbackUri, icon and style.", "type": "string" },
+        "package": { "description": "launch: package(s) to send the intent to; the first installed wins.", "oneOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }] },
+        "intent": { "$ref": "#/$defs/intent" },
+        "uri": { "description": "launch: shorthand for intent.data with ACTION_VIEW.", "type": "string" },
+        "fallbackUri": { "description": "launch: opened in the browser when no package is installed, the id is missing, or nothing handles the intent.", "type": "string" },
+        "url": { "description": "openUrl / endpoint.", "type": "string" },
+        "page": { "description": "openPage: a manifest page id.", "type": "string" },
+        "version": { "description": "playVersion: plays the media source whose name contains this (e.g. 2160p, Director's Cut).", "type": "string" },
+        "mediaSourceId": { "description": "playVersion: an exact media source id.", "type": "string" },
+        "method": { "description": "endpoint: default POST. The body is {actionId, itemId, userId, ...body}; the answer's message is shown.", "enum": ["GET", "POST", "PUT", "DELETE"] },
+        "body": { "description": "endpoint: extra JSON body fields (templates allowed).", "type": "object" },
+        "successMessage": { "type": "string" },
+        "errorMessage": { "type": "string" },
+        "requires": { "$ref": "#/$defs/requires" }
+      }
+    },
+    "intent": {
+      "description": "An Android intent as data. Without data or mimeType but with a package, the app's launcher entry opens.",
+      "type": "object",
+      "properties": {
+        "action": { "description": "Default android.intent.action.VIEW.", "type": "string" },
+        "data": { "type": "string" },
+        "mimeType": { "type": "string" },
+        "categories": { "type": "array", "items": { "type": "string" } },
+        "extras": { "type": "object", "additionalProperties": { "type": ["string", "number", "boolean"] } }
+      }
+    },
+    "requires": {
+      "description": "The action only shows when this holds on the device.",
+      "type": "object",
+      "properties": {
+        "package": { "oneOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }] },
+        "provider": { "description": "Any of that provider's packages installed.", "type": "string" }
       }
     },
     "provider": {
@@ -203,8 +263,15 @@
       "required": ["id"],
       "properties": {
         "id": { "type": "string" },
+        "name": { "description": "For 'Play on <name>'.", "type": "string" },
+        "packages": { "description": "First installed wins, e.g. the TV and the phone app. Android 11+ also needs the package (or an https VIEW intent it handles) in the app's <queries>.", "oneOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }] },
         "package": { "type": "string" },
-        "urlTemplate": { "type": "string" }
+        "uri": { "description": "Default deep link template for launch actions naming this provider.", "type": "string" },
+        "urlTemplate": { "description": "Slice 1 spelling of uri.", "type": "string" },
+        "fallbackUri": { "type": "string" },
+        "hosts": { "description": "Hosts that identify this provider's links in the item's ExternalUrls.", "type": "array", "items": { "type": "string" } },
+        "icon": { "type": "string" },
+        "style": { "description": "Style variant for its buttons.", "oneOf": [{ "type": "string" }, { "$ref": "#/$defs/styleRef" }] }
       }
     },
     "styleRef": {
@@ -236,7 +303,7 @@
           }
         },
         "components": {
-          "description": "Style variants by '<component>.<variant>', e.g. button.primary, button.ghost.",
+          "description": "Style variants by '<component>.<variant>', e.g. button.primary, button.ghost. Detail actions read 'primary' / 'emphasis':'primary' (draw as the stock primary button) and 'color' / 'accent' (icon tint; a token path like colors.accent or #RRGGBB / #AARRGGBB).",
           "type": "object",
           "additionalProperties": { "type": "object" }
         }

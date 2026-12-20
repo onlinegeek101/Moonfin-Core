@@ -330,5 +330,14 @@
         <intent>
             <action android:name="android.speech.RecognitionService"/>
         </intent>
+        <!-- server-ui: apps a manifest's detail actions can launch into. Known
+             providers by package (Netflix TV and phone); any app that opens
+             web links, for deep links to other providers. -->
+        <package android:name="com.netflix.ninja"/>
+        <package android:name="com.netflix.mediaclient"/>
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="https"/>
+        </intent>
     </queries>
 </manifest>

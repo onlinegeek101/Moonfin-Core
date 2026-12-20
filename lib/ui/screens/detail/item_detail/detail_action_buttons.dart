@@ -1631,7 +1631,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
         child: AnimatedOpacity(
           opacity: settled ? 1 : 0,
           duration: const Duration(milliseconds: 100),
-          child: _buildActions(context),
+          child: _serverUiListen(_buildActions), // server-ui
         ),
       ),
     );
@@ -2361,8 +2361,9 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
             !button.availableInSeerrOnly || button == DetailButton.seerrRequest,
       );
     } else {
-      primaryAction = playButton;
+      primaryAction = _serverUiPrimary(context, item, playButton); // server-ui
     }
+    final serverUiRest = _serverUiRest(context, item, playButton); // server-ui
 
     final extrasButton = widget.onExtrasPressed != null
         ? _DetailActionButton(
@@ -2381,6 +2382,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
 
     var allButtons = <Widget>[
       ?primaryAction,
+      ...serverUiRest.values, // server-ui
       ?extrasButton,
       ?collectionsButton,
       for (final button in _orderedButtons(prefs)) ...[
@@ -2392,6 +2394,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
     // follow it when the buttons before it come and go.
     final allIds = <Object>[
       if (primaryAction != null) 'primary',
+      ...serverUiRest.keys, // server-ui
       if (extrasButton != null) 'extras',
       if (collectionsButton != null) 'collections',
       for (final button in _orderedButtons(prefs)) ...[
@@ -2434,6 +2437,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
 
     if (widget.nouveauStyle) {
       final orderedSecondary = <(Object, _DetailActionButton)>[
+        for (final e in serverUiRest.entries) (e.key, e.value), // server-ui
         for (final detailButton in _orderedButtons(prefs)) ...[
           if (byButton[detailButton] case final btn?)
             if (_actionForOverflow(context, btn) case final action?)
@@ -6152,8 +6156,11 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
     final hidden = prefs.get(UserPreferences.kidsModeEnabled)
         ? const <String>{}
         : detailButtonLayout.hidden(prefs);
+    final serverUiHidden = _serverUiHidden(); // server-ui
     return (button) =>
-        button.isOffered && (!button.canHide || !hidden.contains(button.id));
+        button.isOffered &&
+        (!button.canHide || !hidden.contains(button.id)) &&
+        !serverUiHidden.contains(button.id); // server-ui
   }
 
   /// The audio, subtitle and version pickers with what each is set to, for a

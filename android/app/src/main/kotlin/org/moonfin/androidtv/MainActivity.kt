@@ -416,6 +416,10 @@ class MainActivity : AudioServiceActivity(), GamepadsCompatibleActivity {
             flutterEngine.dartExecutor.binaryMessenger,
             AppIconSwitcher.CHANNEL,
         ).setMethodCallHandler(AppIconSwitcher(applicationContext))
+        MethodChannel( // server-ui: installed apps and launches for manifest actions
+            flutterEngine.dartExecutor.binaryMessenger,
+            ServerUiApps.CHANNEL,
+        ).setMethodCallHandler(ServerUiApps(applicationContext)) // server-ui
 
         val exitHistory = ProcessExitHistory.get(this)
         MethodChannel(

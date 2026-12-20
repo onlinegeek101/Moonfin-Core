@@ -17,6 +17,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/widgets.dart';
 import 'package:get_it/get_it.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
@@ -29,6 +30,8 @@ import '../preference/user_preferences.dart';
 import '../ui/navigation/app_router.dart';
 import '../ui/navigation/destinations.dart';
 import '../util/platform_detection.dart';
+import 'actions/server_ui_apps.dart';
+import 'actions/server_ui_detail.dart';
 import 'motion/motion_tokens.dart';
 import 'server_ui_cache.dart';
 import 'server_ui_http.dart';
@@ -109,6 +112,7 @@ class ServerUiController extends ChangeNotifier with WidgetsBindingObserver {
     final scope = _currentScope();
     if (scope == _scope) return;
     _scope = scope;
+    _refetchedForApps = false;
     // Synchronous: the cached layout is on screen before the first fetch.
     _setEntry(scope == null ? null : _cache?.read(scope), force: true);
     if (scope != null) unawaited(revalidate());
@@ -231,10 +235,19 @@ class ServerUiController extends ChangeNotifier with WidgetsBindingObserver {
       'schemaVersion': '$serverUiSchemaVersion',
     });
     final url = resolved.toString();
+    // Which of the (cached) manifest's provider apps are on the device, so
+    // the server can tailor detail actions. Rechecked every fetch, since
+    // apps come and go; a new manifest naming other apps refetches once.
+    final candidates = _entry?.manifest.detailConfig.candidatePackages ?? {};
+    await ServerUiInstalledApps.instance.check(candidates, force: true);
+    if (scope != _scope) return;
     final headers = <String, String>{
       'Accept': 'application/json',
       'X-Moonfin-UI-Capabilities': jsonEncode(
-        ServerUiCapabilities.describe(builtinRowVariants()),
+        serverUiCapabilities(
+          _entry?.manifest,
+          builtinRowVariants: builtinRowVariants(),
+        ),
       ),
       ...await serverUiAuthHeaders(client, resolved),
     };
@@ -285,7 +298,16 @@ class ServerUiController extends ChangeNotifier with WidgetsBindingObserver {
     );
     await _cache?.write(scope, entry);
     _setEntry(entry);
+    final asked = manifest.detailConfig.candidatePackages;
+    if (!_refetchedForApps && !setEquals(asked, candidates)) {
+      // Report the new manifest's apps too. Once, so a server that varies
+      // its provider list by what's installed can't loop.
+      _refetchedForApps = true;
+      Timer.run(() => unawaited(revalidate()));
+    }
   }
+
+  bool _refetchedForApps = false;
 
   // ---- derived state read by the hooks -------------------------------------
 

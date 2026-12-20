@@ -46,13 +46,18 @@ If-None-Match: <etag of the cached copy, same URL only>
 X-Moonfin-UI-Capabilities: {"schemaVersion":1,
   "components":{"hero":["mediaBar"],"row":["resume","nextup",…,"collection","genre","playlist","server","custom"]},
   "actions":{"types":["navigate","launch"],"navigate":["page","search","settings","library","item"]},
+  "detail":{"actions":["play","playVersion","launch","openUrl","openPage","endpoint"],
+            "match":["itemTypes","libraryIds",…,"any","not"],"templates":true,"providerLinks":true},
+  "installedProviders":["netflix"],
+  "installedPackages":["com.netflix.ninja"],
   "layouts":["heroRows","rows"]}
 ```
 
 The server should only send what the client lists; the client still skips
 anything else. A manifest with a newer `version` than the client speaks is
-rejected whole and the cached copy stays. Slice 2 adds `installedProviders`
-and `watchNext` to the handshake (see below).
+rejected whole and the cached copy stays. `installed*` (slice 2) lists which
+of the manifest's `providers` packages are on this device, so the server can
+be the brains and tailor the detail actions; see slice 2 below.
 
 Caching (`server_ui_cache.dart`, `server_ui_controller.dart`):
 
@@ -96,8 +101,9 @@ Caching (`server_ui_cache.dart`, `server_ui_controller.dart`):
                  {"kind":"pluginDynamic","pluginSource":"genres","pluginSection":"genre","pluginAdditionalData":"…"},
                  {"kind":"endpoint","url":"/Curator/Rows/movies","ttlSeconds":3600}]}
   },
-  "detail":   [{"match":{…},"actions":[…],"hideButtons":[…],"sections":[…]}],   // slice 2
-  "providers":[{"id":"netflix","package":"com.netflix.ninja","urlTemplate":"…"}], // slice 2
+  "detail":   [{"id":"…","match":{…},"actions":[…],"hide":[…],"order":0}],   // slice 2
+  "providers":[{"id":"netflix","name":"Netflix","packages":["…"],"uri":"…"}], // slice 2
+  "providerLinksUrl": "/Curator/ProviderLinks",                              // slice 2
   "searchAnswerUrl": "/Curator/SearchAnswer",                                    // slice 3
   "theme": {"colors":{},"radii":{},"spacing":{},"typeScale":{},"focus":{},
             "motion":{"durationMs":220,"curve":"easeOutCubic","focusScale":1.06,
@@ -190,40 +196,161 @@ Also on this branch (slice 1 follow-ups):
   controller sets `MotionTokens.active` from `theme.motion` and resets it
   to the defaults when there is no manifest.
 
-Still open: `launch` with `package`; tmdb-only cards in endpoint rows.
+Still open: tmdb-only cards in endpoint rows. (`launch` with `package` in the
+top bar landed with slice 2.)
 
-## Slice 2: detail actions and content, providers
+## Slice 2 (branch `server-driven-actions`): detail actions, app launch
 
-- `detail[]` rules. `match` is a declarative object (AND across fields, OR
-  within a list): `itemTypes`, `tags`, `libraryIds`, `providerId` (a key in
-  the item's ProviderIds, e.g. `{"Netflix":"81644889"}`, written by the
-  curator through the item-update API). Every matching rule applies in order.
-- `actions[]`: `{id, label, icon, kind: play|launch|request|endpoint, url
-  with {id} {providerId} {tmdb} {imdb} {name}, package, provider, primary,
-  style}`, rendered as extra entries next to the `DetailButton`s in
-  `item_detail/detail_action_buttons.dart` so the stock order/hide settings
-  still apply. `hideButtons` hides stock ones. `request` reuses
-  `seerr_request_action.dart`.
-- `sections[]` on detail pages reuse the row components.
-- **Installed-app detection for launches.** There is no cross-vendor
-  standard for "which streaming apps are installed"; Fire TV's catalog
-  integration and Google TV's Engage / Watch Next are platform-owned. The
-  portable practice:
-  1. The server sends candidate `providers: [{id, package, urlTemplate}]`.
-  2. The client checks each by resolving the deep-link intent with
-     `PackageManager.resolveActivity` (or `getLaunchIntentForPackage`). On
-     Android 11+ this needs `<queries>` entries in the Android manifest: a
-     `<package>` per known provider, or an `<intent>` for `ACTION_VIEW` on
-     the https hosts we launch. (`QUERY_ALL_PACKAGES` is not needed.)
-  3. The client reports `installedProviders: [ids]` in the capability
-     header, so the server can tailor the manifest, and still hides any
-     `launch` action whose provider isn't installed.
-  4. Best effort: read Android TV Watch Next entries
-     (`TvContractCompat.WatchNextPrograms`, needs `READ_TV_LISTINGS`, which
-     non-system apps often can't get on Google TV) and report them, so the
-     server can fold "continue in <app>" rows in.
-  Launching uses an explicit `Intent(ACTION_VIEW, uri).setPackage(pkg)`
-  through a small method channel (url_launcher can't target a package).
+Detail page buttons come from the manifest. The stock row stays as it is
+when the manifest has no `detail`, `providers` or `providerLinksUrl`.
+
+### Rules
+
+```jsonc
+"detail": [{
+  "id": "netflix-streaming", "order": 10,          // lower applies first
+  "match": {"itemTypes": ["Movie","Episode"], "pathContains": ["Play on Netflix"]},
+  "hide": ["play", "trailer", "version", "download"],
+  "actions": [{ "id": "netflix", "type": "launch", "primary": true, … }]
+}]
+```
+
+Every matching rule applies, lowest `order` first, ties in list order.
+Hides add up; actions are appended, the first of an id wins.
+
+`match` is data, never an expression: every key must hold (AND), values
+in a list are alternatives (OR), strings compare case-insensitively. Keys:
+`itemTypes`, `libraryIds` (the item's CollectionFolder ancestor or parent,
+looked up once per item only when a rule asks), `tags`, `genres`,
+`studios`, `providerIds` (keys present, or `{"Tmdb":"244786"}` for a value),
+`pathContains` (the item's Path and its media sources' paths, so a .strm
+file name works), `nameContains`, `fields` (exact values by dotted path,
+`{"ProductionYear":[2014]}`), `any: [match…]`, `not: match`. An unknown key
+makes the rule never match, so a newer server can't widen a rule on an old
+client. Absent `match` matches everything.
+
+`hide` takes the stock `DetailButton` ids (`shuffle`, `trailer`, `version`,
+`download`, `seerrRequest`, …), `request` for both Seerr request buttons,
+and `play`. Play only goes when an action can lead instead (a `primary`
+one, else the first); with nothing to lead, stock Play stays.
+
+### Actions
+
+Typed, from the client registry; unknown types are skipped:
+
+| type | does | fields |
+|---|---|---|
+| `play` | stock Play (relabel / reposition it) | `label` |
+| `playVersion` | picks a media source, then plays | `version` (name contains, e.g. `2160p`) or `mediaSourceId` |
+| `launch` | Android intent into another app | `provider`, `package` (string or list, first installed wins), `intent {action, data, mimeType, categories, extras}` or `uri`, `fallbackUri` |
+| `openUrl` | browser / system handler | `url` |
+| `openPage` | a manifest page | `page` |
+| `endpoint` | calls a server URL, shows the answer's `message` | `url`, `method` (POST), `body`, `successMessage`, `errorMessage` |
+
+Common: `id`, `label`, `icon`, `primary` (takes Play's slot and focus; Play
+moves right after it unless hidden), `style` (`{variant, …overrides}`),
+`requires {package | provider}` (hidden unless installed).
+
+String fields are templates: `{{path}}` reads the item by dotted path,
+case-insensitive (`{{id}}`, `{{name}}`, `{{providerIds.Tmdb}}`,
+`{{MediaSources.0.Id}}`), plus `{{userId}}`, `{{serverId}}`, `{{device}}`,
+`{{libraryId}}`. A placeholder with no value drops the action (a launch then
+uses its `fallbackUri` if that resolves), so the server never needs to know
+which items lack an id. Values are URI-encoded inside URLs; a template that
+is one placeholder (a whole URL from the item) is used as is.
+
+A launch shows when one of its packages is installed (it is sent with
+`setPackage`), or, failing that, as an `openUrl` of its `fallbackUri`.
+Without packages it is an implicit intent. If the intent doesn't resolve at
+press time the fallback (or the data URL) opens in the browser.
+
+Endpoint calls POST `{actionId, itemId, userId, ...body}` with the
+capability header; relative URLs resolve against the media server and the
+token is only sent there (`server_ui_http.dart`).
+
+### Providers and per-item links
+
+```jsonc
+"providers": [{"id":"netflix", "name":"Netflix",
+  "packages":["com.netflix.ninja","com.netflix.mediaclient"],   // TV, phone
+  "uri":"https://www.netflix.com/watch/{{providerIds.Netflix}}",  // launch default
+  "fallbackUri":"https://www.netflix.com/title/{{providerIds.Netflix}}",
+  "hosts":["netflix.com"], "icon":"streaming", "style":"provider"}],
+"providerLinksUrl": "/Curator/ProviderLinks"
+```
+
+A launch action naming a provider borrows its packages, `uri`,
+`fallbackUri`, icon, style and a "Play on <name>" label. Per-item links the
+server already has become "Play on <Provider>" buttons without a rule:
+
+- the item's Jellyfin `ExternalUrls` entries whose name is a provider's id
+  or name, or whose host is in its `hosts` (a server plugin registering a
+  Netflix external id with a URL format is enough);
+- `GET providerLinksUrl?itemId=&userId=&device=` answering `{links:[{provider,
+  package, uri, label, primary, fallbackUri}]}`, fetched once per item while
+  the manifest stays the same.
+
+A provider a rule already offers gets no second button.
+
+### Installed apps (the capability loop)
+
+`ServerUiApps.kt` (channel `roxy/apps`, registered with two marked lines in
+`MainActivity`) answers `installed(packages)` with `getPackageInfo` and
+`launch(intent)` with `resolveActivity` + `startActivity`. Only packages the
+manifest names are ever asked about. Android 11+ package visibility needs
+them in `<queries>`: the manifest lists the Netflix TV and phone packages,
+plus an `ACTION_VIEW` `https` intent so any app that opens web links (most
+streaming apps' deep links) is visible. A provider outside both needs a
+`<package>` line there; that is the one thing the server can't add.
+
+The controller checks the cached manifest's packages before every fetch
+(apps come and go; resume refetches) and sends the result in the capability
+header. When a new manifest names different packages it refetches once, so
+the server sees them on the next answer. The detail page also checks any
+packages it hasn't seen and rebuilds when the answer lands. This is the
+COMRADE shape: the client reports facts, the server decides, the client
+enforces only what it can see (`requires`, missing packages).
+
+### Styling
+
+`style.variant` resolves through `theme.components["button.<variant>"]`
+(`action_style.dart`, pure): `primary: true` / `emphasis: "primary"` (or
+the variant name `primary`) draws the stock primary button, `color` /
+`accent` (a token path like `colors.accent` or a hex colour) tints the
+icon. That is all this slice styles; the `server-driven-theme` branch owns
+the token system and can replace `resolveServerUiButtonStyle`.
+
+### Where
+
+| Piece | Where |
+|---|---|
+| Rules, match, templates, resolution (pure) | `lib/server_ui/actions/detail_rules.dart` |
+| Button style variants (pure) | `lib/server_ui/actions/action_style.dart` |
+| Installed apps, intent launch (Dart side) | `lib/server_ui/actions/server_ui_apps.dart` |
+| Plan per item, late facts, running actions | `lib/server_ui/actions/server_ui_detail.dart` |
+| Drawing with the stock `_DetailActionButton` | `lib/server_ui/actions/server_ui_detail_buttons.dart` (a `part` of the detail screen library, for that private widget) |
+| Platform channel | `android/app/src/main/kotlin/org/moonfin/androidtv/ServerUiApps.kt` |
+
+Upstream hooks (marked `// server-ui`):
+
+- `item_detail/detail_action_buttons.dart`: the row rebuilds on
+  manifest/late-fact changes; `_buttonVisibility` also drops manifest hides;
+  the primary slot asks `_serverUiPrimary`; the manifest's other buttons go
+  right after the primary in the shared list and in Nouveau's list. Every
+  detail style draws from those lists, so all of them get the buttons.
+- `item_detail_screen.dart`: one import, one `part` line.
+- `MainActivity.kt`: channel registration. `AndroidManifest.xml`: `<queries>`.
+
+Not on this slice: detail `sections` (rows under the detail page, reusing
+the row components), Seerr `request` as an action type, localising the
+client's fallback strings ("Play on <name>", endpoint fallbacks; servers
+can send their own `label` / `successMessage` / `errorMessage`).
+
+TODO(watch-next): read Android TV Watch Next
+(`TvContractCompat.WatchNextPrograms`, needs `READ_TV_LISTINGS`, which
+non-system apps often can't get on Google TV) and report it in the
+capability header, so the server can fold "continue in <app>" rows in.
+Out of scope for slice 2.
 
 ## Slice 3: agnostic search answers
 
@@ -253,4 +380,8 @@ short TTL.
 `test/server_ui/server_ui_manifest_test.dart` covers parsing (both page and
 top bar shapes, shorthands, unknown/malformed skipping, schema rejection),
 section mapping, the example manifest, banner defaults and the cache round
-trip.
+trip. `test/server_ui/detail_actions_test.dart` covers match rules,
+templates, action parsing, rule order, primary/hide resolution, provider
+links, button style variants and the example's Netflix rule on TV, phone
+and without the app. The example validates against the schema (JSON Schema
+2020-12, e.g. `python -m jsonschema` / `check-jsonschema`).
