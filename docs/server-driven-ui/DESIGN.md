@@ -110,7 +110,7 @@ Caching (`server_ui_cache.dart`, `server_ui_controller.dart`):
             "motion":{"durationMs":220,"curve":"easeOutCubic","focusScale":1.06,
                       "mediaBarTransition":"crossfade"},
             "components":{"button.primary":{…},"button.ghost":{…},
-                          "topBar":{"preset":"roxy"}}}                          // styling slice
+                          "topBar":{"bar":{…},"item":{…}}}}                   // styling slice
 }
 ```
 
@@ -537,7 +537,7 @@ look; nothing below runs.
 | Tokens (`theme.tokens`) | `lib/server_ui/theme/server_ui_tokens.dart` |
 | Variants, resolver, `ServerUiStyle.of`, `ServerUiStyleScope` | `lib/server_ui/theme/server_ui_style.dart` |
 | Tokens → ThemeSpec / ThemeData adapter | `lib/server_ui/theme/server_ui_theme.dart` |
-| Top bar presets (roxy, fireTv, appleTv) | `lib/server_ui/theme/server_ui_top_bar_style.dart` |
+| Top bar style (bar and item blocks) | `lib/server_ui/theme/server_ui_top_bar_style.dart` |
 | `style` / `styleOverrides` / `mediaBar.infoCard` parsing | `lib/server_ui/server_ui_manifest.dart` (`ServerUiStyleRef`) |
 
 **Tokens.** `colors` (background, surface, accent, onAccent, text, textMuted,
@@ -581,7 +581,7 @@ action, `mediaBar.infoCard`) may carry `"style": "ghost"` (or
 
 ```dart
 ServerUiStyle.of(context).button('primary', instance: action.style)
-ServerUiStyle.of(context).card('poster') / .rowTitle() / .mediaBarInfoCard() / .topBarPill()
+ServerUiStyle.of(context).card('poster') / .rowTitle() / .mediaBarInfoCard()
 // or, with no constructor change, around a stock button:
 ServerUiStyleScope(component: 'button', style: action.style, child: …)
 ```
@@ -608,21 +608,47 @@ is nullable and null means "keep stock".
 - Focus ring colour in `userFocusColor()`, the detail buttons and the top
   bar buttons.
 
-**Top bar presets.** `theme.components.topBar = {"preset": …, showIcons,
-showLabels, indicator: tint|underline|pill|none, pillBackground, centered}`:
+**Top bar style.** Plain style properties, no named looks: the server says
+what to draw and the app draws it. `theme.components.topBar`:
 
-- `roxy` (default): today's look; labels open on focus; the current page
-  gets a subtle tint and a full-strength icon.
-- `fireTv`: text labels always, no icons, no bar fill; the current page is
-  bold with an accent underline; focus turns text white.
-- `appleTv`: labels only, centered on a translucent pill bar; the focused
-  entry is a white pill with dark text, lifted slightly (1.06); the current
-  page, unfocused, is brighter text.
+```jsonc
+"topBar": {
+  "bar":  {"background": "#33FFFFFF", "radius": 999, "padding": [4, 8],
+           "blur": 20, "alignment": "center"},          // start | center | end
+  "item": {"showIcon": false, "showLabel": true,        // true | false | "focused"
+           "gap": 8, "padding": [0, 24], "radius": 999,
+           "fontSize": 16, "fontWeight": 600,           // or "typography"
+           "normal":   {"foreground": "#99FFFFFF"},
+           "selected": {"foreground": "#FFFFFFFF",
+                        "underline": {"height": 3, "color": "colors.accent", "inset": 14}},
+           "focused":  {"background": "#FFFFFFFF", "foreground": "#FF111111",
+                        "scale": 1.06, "elevation": 6},
+           "focusedSelected": {}}
+}
+```
 
-`topBar.pill` (`background`, `foreground`, `focused`, `selected`, `iconOnly`,
-`labelVisibility`) tunes colours on top of any preset, and each top bar entry
-may carry its own `style` / `styleOverrides`. Tabline and Atlas styles keep
-their own look.
+- State blocks (`background`, `foreground`, `iconColor`, `border`,
+  `underline {height, color, inset}`, `scale`, `elevation`, `fontWeight`)
+  stack: `normal`, then `selected` (the current page), then `focused`, then
+  `focusedSelected`. The icon follows `foreground` unless `iconColor` is set;
+  the underline's colour defaults to the foreground.
+- Any prop left out keeps the stock value, so no `topBar` is today's bar:
+  labels open on focus, the current page gets a subtle tint and a
+  full-strength icon. A bar `background` of `transparent` drops the bar.
+- An entry always keeps its icon or its label.
+- A top bar entry's own `styleOverrides` (or `style` object) is an `item`
+  block laid over this one for that entry, e.g.
+  `{"selected": {"foreground": "colors.accent"}}`.
+- Examples: the example manifest carries `topBar.roxy`, `topBar.fireTv` and
+  `topBar.appleTv` (unused; copy one into `topBar`). Fire TV style is text
+  labels, no icons, no bar fill, a bold accent underline on the current page
+  and white text on focus; Apple TV style is labels on a centered,
+  translucent, blurred pill bar with the focused entry a lifted white pill.
+- `preset` (`roxy`, `fireTv`, `appleTv`) is a deprecated alias that expands
+  to those same example blocks, with the object's own `bar` / `item` on
+  top. The earlier `indicator`, `showIcons`, `showLabels`,
+  `pillBackground`, `centered` and `topBar.pill` are gone.
+- Tabline and Atlas styles keep their own look.
 
 **Not yet:** `card.poster` / `card.landscape` resolve but no card reads them
 (cards follow `radius.card` through the theme); per-row `style` on sections
@@ -643,7 +669,8 @@ debounce / cancel / cache / timeout rules with fake timers.
 `test/server_ui/server_ui_theme_test.dart` covers token parsing and
 fallbacks, the resolver (variants, instances, states, token paths), the
 ThemeSpec / ThemeData adapter, the registry overlay, `ServerUiStyle.of` with
-scopes, and the top bar presets.
+scopes, and the top bar style (state stacking, underline, bar, entry
+overrides, the `preset` alias matching the example blocks).
 
 `test/server_ui/server_ui_manifest_test.dart` covers parsing (both page and
 top bar shapes, shorthands, unknown/malformed skipping, schema rejection),

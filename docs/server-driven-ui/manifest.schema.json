@@ -60,8 +60,8 @@
           "oneOf": [{ "type": "string" }, { "$ref": "#/$defs/target" }]
         },
         "action": { "$ref": "#/$defs/action" },
-        "style": { "$ref": "#/$defs/styleRef" },
-        "styleOverrides": { "$ref": "#/$defs/componentStyle" }
+        "style": { "description": "This entry's look: an item block ({showIcon, showLabel, ..., normal, selected, focused, focusedSelected}) laid over theme.components.topBar.item. A bare string is ignored.", "$ref": "#/$defs/styleRef" },
+        "styleOverrides": { "$ref": "#/$defs/topBarItemStyle" }
       },
       "anyOf": [{ "required": ["target"] }, { "required": ["action"] }]
     },
@@ -567,17 +567,70 @@
         "selected": { "description": "Laid on top while selected (the current top bar entry).", "$ref": "#/$defs/componentStyle" }
       }
     },
-    "topBarLook": {
-      "description": "theme.components.topBar: a preset plus overrides. roxy (default, today's look), fireTv (text labels, accent underline on the current page, white text on focus, no bar fill), appleTv (labels only on a centered translucent pill bar; the focused entry is a white pill with dark text, lifted).",
+    "topBarStyle": {
+      "description": "theme.components.topBar: plain style properties for the top bar, drawn as given. Absent: the stock bar (labels open on focus; the current page has a subtle tint and a full-strength icon). Any prop left out keeps the stock value.",
       "type": "object",
       "properties": {
-        "preset": { "enum": ["roxy", "fireTv", "appleTv"], "default": "roxy" },
-        "showIcons": { "type": "boolean" },
-        "showLabels": { "description": "true always, false never; absent: on focus.", "type": "boolean" },
-        "indicator": { "enum": ["tint", "underline", "pill", "none"] },
-        "pillBackground": { "description": "The bar's own fill; 'transparent' drops it.", "$ref": "#/$defs/tokenOrColor" },
-        "centered": { "type": "boolean" }
-      }
+        "bar": { "$ref": "#/$defs/topBarBarStyle" },
+        "item": { "$ref": "#/$defs/topBarItemStyle" },
+        "preset": { "description": "Deprecated alias: expands to the topBar.roxy / topBar.fireTv / topBar.appleTv example blocks, with this object's own bar and item on top.", "enum": ["roxy", "fireTv", "appleTv"], "deprecated": true }
+      },
+      "additionalProperties": false
+    },
+    "topBarBarStyle": {
+      "description": "The bar behind the entries.",
+      "type": "object",
+      "properties": {
+        "background": { "description": "Null keeps the stock bar; 'transparent' drops it.", "$ref": "#/$defs/tokenOrColor" },
+        "radius": { "$ref": "#/$defs/tokenOrNumber" },
+        "padding": { "description": "All sides, [vertical, horizontal], or {horizontal, vertical, top, bottom, start, end}.", "oneOf": [{ "$ref": "#/$defs/tokenOrNumber" }, { "type": "array", "minItems": 2, "maxItems": 2 }, { "type": "object" }] },
+        "blur": { "description": "Backdrop blur sigma, 0-100.", "type": "number", "minimum": 0, "maximum": 100 },
+        "alignment": { "enum": ["start", "center", "end"] }
+      },
+      "additionalProperties": false
+    },
+    "topBarItemStyle": {
+      "description": "Each top bar entry. State blocks stack: normal, then selected (the current page), then focused, then focusedSelected.",
+      "type": "object",
+      "properties": {
+        "showIcon": { "type": "boolean" },
+        "showLabel": { "description": "true always, false never, 'focused' only on focus. Absent: stock (on focus). An entry always keeps its icon or its label.", "oneOf": [{ "type": "boolean" }, { "enum": ["focused"] }] },
+        "gap": { "description": "Space between icon and label.", "$ref": "#/$defs/tokenOrNumber" },
+        "padding": { "oneOf": [{ "$ref": "#/$defs/tokenOrNumber" }, { "type": "array", "minItems": 2, "maxItems": 2 }, { "type": "object" }] },
+        "radius": { "$ref": "#/$defs/tokenOrNumber" },
+        "typography": { "oneOf": [{ "type": "string" }, { "$ref": "#/$defs/textToken" }] },
+        "fontSize": { "$ref": "#/$defs/tokenOrNumber" },
+        "fontWeight": { "type": ["integer", "string"] },
+        "normal": { "$ref": "#/$defs/topBarStateStyle" },
+        "selected": { "$ref": "#/$defs/topBarStateStyle" },
+        "focused": { "$ref": "#/$defs/topBarStateStyle" },
+        "focusedSelected": { "$ref": "#/$defs/topBarStateStyle" }
+      },
+      "additionalProperties": false
+    },
+    "topBarStateStyle": {
+      "type": "object",
+      "properties": {
+        "background": { "$ref": "#/$defs/tokenOrColor" },
+        "foreground": { "description": "Label colour, and the icon's unless iconColor is set.", "$ref": "#/$defs/tokenOrColor" },
+        "iconColor": { "$ref": "#/$defs/tokenOrColor" },
+        "border": { "description": "A colour, 'none', or {color, width}.", "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "color": { "$ref": "#/$defs/tokenOrColor" }, "width": { "$ref": "#/$defs/tokenOrNumber" } } }] },
+        "underline": {
+          "description": "A line under the entry, or 'none'.",
+          "oneOf": [
+            { "const": "none" },
+            { "type": "object", "properties": {
+              "height": { "type": "number", "minimum": 0, "maximum": 16 },
+              "color": { "description": "Defaults to the foreground.", "$ref": "#/$defs/tokenOrColor" },
+              "inset": { "description": "Horizontal inset from the entry's edges.", "type": "number", "minimum": 0, "maximum": 200 } },
+              "additionalProperties": false }
+          ]
+        },
+        "scale": { "type": "number", "minimum": 0.5, "maximum": 1.5 },
+        "elevation": { "description": "Shadow depth, 0-24.", "type": "number", "minimum": 0, "maximum": 24 },
+        "fontWeight": { "type": ["integer", "string"] }
+      },
+      "additionalProperties": false
     },
     "theme": {
       "description": "Design tokens and component styles. Absent: the stock look. Tokens override the user's picked theme (colours, radii, focus ring) before OLED Mode; component styles reach the detail action buttons, the media bar info card, the top bar and row titles.",
@@ -619,9 +672,10 @@
           }
         },
         "components": {
-          "description": "Style variants by '<component>' (defaults for every variant) or '<component>.<variant>': button.primary, button.secondary, button.ghost, card.poster, card.landscape, row.title, mediaBar.infoCard, topBar.pill. 'topBar' itself is the top bar preset. Detail actions' style variants are button.<variant> (e.g. button.provider); 'primary' / 'emphasis':'primary' draws the stock primary button.",
+          "description": "Style variants by '<component>' (defaults for every variant) or '<component>.<variant>': button.primary, button.secondary, button.ghost, card.poster, card.landscape, row.title, mediaBar.infoCard. 'topBar' is the top bar's style (bar and item blocks). 'topBar.<name>' entries are unused named examples to copy into 'topBar'. Detail actions' style variants are button.<variant> (e.g. button.provider); 'primary' / 'emphasis':'primary' draws the stock primary button.",
           "type": "object",
-          "properties": { "topBar": { "$ref": "#/$defs/topBarLook" } },
+          "properties": { "topBar": { "$ref": "#/$defs/topBarStyle" } },
+          "patternProperties": { "^topBar\\.": { "$ref": "#/$defs/topBarStyle" } },
           "additionalProperties": { "$ref": "#/$defs/componentStyle" }
         }
       }

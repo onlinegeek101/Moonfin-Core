@@ -215,10 +215,37 @@
         "border": { "color": "#33D4A24C", "width": 1 }
       },
       "button.provider": { "foreground": "colors.accent" },
-      "topBar": { "preset": "roxy" },
-      "topBar.pill": {
-        "selected": { "foreground": "colors.accent" },
-        "focused": { "background": "colors.text", "foreground": "colors.burgundy" }
+      "topBar": {
+        "item": {
+          "selected": { "background": "#29F8E9C4", "foreground": "colors.accent" },
+          "focused": { "background": "colors.text", "foreground": "colors.burgundy" }
+        }
+      },
+      "topBar.roxy": {
+        "item": {
+          "selected": { "background": "#29FFFFFF" }
+        }
+      },
+      "topBar.fireTv": {
+        "bar": { "background": "transparent" },
+        "item": {
+          "showIcon": false, "showLabel": true,
+          "normal": { "background": "transparent", "foreground": "#B3FFFFFF" },
+          "selected": {
+            "foreground": "#FFFFFFFF", "fontWeight": 700,
+            "underline": { "height": 3, "color": "colors.accent", "inset": 14 }
+          },
+          "focused": { "foreground": "#FFFFFFFF" }
+        }
+      },
+      "topBar.appleTv": {
+        "bar": { "background": "#33FFFFFF", "radius": 999, "padding": [4, 8], "blur": 20, "alignment": "center" },
+        "item": {
+          "showIcon": false, "showLabel": true,
+          "normal": { "background": "transparent", "foreground": "#99FFFFFF" },
+          "selected": { "foreground": "#FFFFFFFF" },
+          "focused": { "background": "#FFFFFFFF", "foreground": "#FF111111", "scale": 1.06, "elevation": 6 }
+        }
       }
     }
   }

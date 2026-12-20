@@ -326,85 +326,199 @@ void main() {
     });
   });
 
-  group('top bar presets', () {
-    ServerUiTopBarLook? look(Map<String, Object?> topBar) =>
-        ServerUiTopBarLook.fromResolver(
-          ServerUiStyleResolver.fromTheme({
-            'components': {'topBar': topBar},
-          }),
-        );
+  group('top bar style', () {
+    ServerUiTopBarLook? look(
+      Map<String, Object?> topBar, {
+      Map<String, Object?>? entry,
+    }) => ServerUiTopBarLook.fromResolver(
+      ServerUiStyleResolver.fromTheme({
+        'tokens': {
+          'colors': {'accent': '#D4A24C'},
+        },
+        'components': {'topBar': topBar},
+      }),
+      instance: entry == null ? null : ServerUiStyleRef(overrides: entry),
+    );
 
     ServerUiNavFace face(
       ServerUiTopBarLook l, {
       bool focused = false,
       bool selected = false,
-    }) => l.face(
-      focused: focused,
-      selected: selected,
-      stockShowsLabel: focused,
-      text: _cream,
-      accent: _gold,
-    );
+    }) =>
+        l.face(focused: focused, selected: selected, stockShowsLabel: focused);
 
-    test('no topBar component keeps the stock look', () {
+    test('no topBar style keeps the stock look', () {
       expect(
         ServerUiTopBarLook.fromResolver(ServerUiStyleResolver.none),
         isNull,
       );
+      final empty = face(look({})!, selected: true);
+      expect(empty.background, isNull);
+      expect(empty.foreground, isNull);
+      expect(empty.showIcon, isTrue);
+      expect(empty.showLabel, isFalse);
+      expect(empty.marker, isNull);
+      expect(empty.transform, isNull);
     });
 
-    test('roxy keeps stock colours and labels on focus', () {
-      final l = look({'preset': 'roxy'})!;
-      final idle = face(l, selected: true);
-      expect(idle.background, isNull);
-      expect(idle.foreground, isNull);
-      expect(idle.showIcon, isTrue);
-      expect(idle.showLabel, isFalse);
-      expect(face(l, focused: true).showLabel, isTrue);
+    test('state blocks stack: normal, selected, focused, focusedSelected', () {
+      final l = look({
+        'item': {
+          'normal': {'foreground': '#FF000001', 'background': '#FF000010'},
+          'selected': {'foreground': '#FF000002'},
+          'focused': {'foreground': '#FF000003', 'scale': 1.1},
+          'focusedSelected': {'background': '#FF000004'},
+        },
+      })!;
+      expect(face(l).foreground, const Color(0xFF000001));
+      expect(face(l, selected: true).foreground, const Color(0xFF000002));
+      expect(face(l, selected: true).background, const Color(0xFF000010));
+      final both = face(l, focused: true, selected: true);
+      expect(both.foreground, const Color(0xFF000003));
+      expect(both.background, const Color(0xFF000004));
+      expect(both.transform, isNotNull);
     });
 
-    test('fireTv: labels always, bold underlined selection, white focus', () {
-      final l = look({'preset': 'fireTv'})!;
-      expect(l.pillBackground!.a, 0);
-      final selected = face(l, selected: true);
+    test('underline, icon colour, border, elevation and fonts', () {
+      final l = look({
+        'item': {
+          'showIcon': false,
+          'showLabel': true,
+          'gap': 4,
+          'padding': [0, 20],
+          'radius': 6,
+          'fontSize': 18,
+          'fontWeight': 700,
+          'selected': {
+            'foreground': '#FFFFFFFF',
+            'iconColor': 'colors.accent',
+            'border': {'color': '#FF00FF00', 'width': 2},
+            'underline': {'height': 3, 'color': 'colors.accent', 'inset': 14},
+            'elevation': 6,
+          },
+        },
+      })!;
+      final f = face(l, selected: true);
+      expect(f.showLabel, isTrue);
+      expect(f.showIcon, isFalse);
+      expect(f.iconColor, const Color(0xFFD4A24C));
+      expect(f.marker, isA<UnderlineTabIndicator>());
+      expect(f.border, isNotNull);
+      expect(f.shadows, isNotEmpty);
+      expect(f.gap, 4);
+      expect(f.padding, const EdgeInsets.symmetric(horizontal: 20));
+      expect(f.radius, 6);
+      expect(f.fontSize, 18);
+      expect(f.weight, FontWeight.w700);
+      expect(face(l).marker, isNull);
+      // The icon follows the foreground unless told otherwise.
+      final plain = look({
+        'item': {
+          'normal': {'foreground': '#FF123456'},
+        },
+      })!;
+      expect(face(plain).iconColor, const Color(0xFF123456));
+    });
+
+    test('bar: background, radius, padding, blur, alignment', () {
+      final l = look({
+        'bar': {
+          'background': '#33FFFFFF',
+          'radius': 20,
+          'padding': [4, 8],
+          'blur': 12,
+          'alignment': 'center',
+        },
+      })!;
+      expect(l.bar.background, const Color(0x33FFFFFF));
+      expect(l.bar.radius, 20);
+      expect(
+        l.bar.padding,
+        const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
+      );
+      expect(l.bar.blur, 12);
+      expect(l.bar.alignment, Alignment.center);
+      expect(
+        look({
+          'bar': {'alignment': 'diagonal'},
+        })!.bar.alignment,
+        isNull,
+      );
+    });
+
+    test('an entry never loses both icon and label', () {
+      final l = look({
+        'item': {'showIcon': false, 'showLabel': false},
+      })!;
+      expect(face(l).showIcon, isTrue);
+      expect(face(l).showLabel, isFalse);
+    });
+
+    test("an entry's own style is an item block over the bar's", () {
+      final l = look(
+        {
+          'item': {
+            'selected': {'foreground': '#FF000001', 'background': '#FF000002'},
+          },
+        },
+        entry: {
+          'selected': {'foreground': '#FF0000FF'},
+        },
+      )!;
+      final f = face(l, selected: true);
+      expect(f.foreground, const Color(0xFF0000FF));
+      expect(f.background, const Color(0xFF000002));
+      // With no theme topBar, the entry's style alone still applies.
+      final alone = ServerUiTopBarLook.fromResolver(
+        ServerUiStyleResolver.none,
+        instance: const ServerUiStyleRef(
+          overrides: {
+            'selected': {'foreground': '#FF0000FF'},
+          },
+        ),
+      )!;
+      expect(face(alone, selected: true).foreground, const Color(0xFF0000FF));
+    });
+
+    test('preset is a deprecated alias for the example blocks', () {
+      final fire = look({'preset': 'fireTv'})!;
+      expect(fire.bar.background!.a, 0);
+      final selected = face(fire, selected: true);
       expect(selected.showLabel, isTrue);
       expect(selected.showIcon, isFalse);
       expect(selected.weight, FontWeight.w700);
       expect(selected.marker, isA<UnderlineTabIndicator>());
-      expect(face(l, focused: true).foreground, const Color(0xFFFFFFFF));
-      expect(face(l).marker, isNull);
-    });
+      expect(face(fire, focused: true).foreground, const Color(0xFFFFFFFF));
 
-    test('appleTv: centered translucent bar, white focused pill, lift', () {
-      final l = look({'preset': 'appleTv'})!;
-      expect(l.centered, isTrue);
-      expect(l.pillBackground, isNotNull);
-      final focused = face(l, focused: true);
+      final apple = look({'preset': 'appleTv'})!;
+      expect(apple.bar.alignment, Alignment.center);
+      final focused = face(apple, focused: true);
       expect(focused.background, const Color(0xFFFFFFFF));
-      expect(focused.foreground, const Color(0xFF111111));
       expect(focused.transform, isNotNull);
-      expect(focused.showIcon, isFalse);
-      final selected = face(l, selected: true);
-      final idle = face(l);
-      expect(selected.foreground!.a, greaterThan(idle.foreground!.a));
-    });
 
-    test('props override the preset; unknown values fall back', () {
-      final l = look({
+      // The server's own props win over the preset's.
+      final tuned = look({
         'preset': 'fireTv',
-        'showIcons': true,
-        'indicator': 'wiggle',
-        'pillBackground': '#66120509',
+        'item': {'showIcon': true},
       })!;
-      expect(l.showIcons, isTrue);
-      expect(l.indicator, ServerUiNavIndicator.underline);
-      expect(l.pillBackground, const Color(0x66120509));
-      expect(look({'preset': 'nope'})!.preset, ServerUiTopBarPreset.roxy);
+      expect(face(tuned).showIcon, isTrue);
+      // An unknown preset is just ignored.
+      expect(face(look({'preset': 'nope'})!).background, isNull);
     });
 
-    test('an entry never loses both icon and label', () {
-      final l = look({'preset': 'appleTv', 'showLabels': false})!;
-      expect(face(l).showIcon, isTrue);
+    test('the example manifest presets match the alias', () {
+      final example = jsonDecode(
+        File('docs/server-driven-ui/example-manifest.json').readAsStringSync(),
+      ) as Map<String, Object?>;
+      final components =
+          (example['theme']! as Map)['components']! as Map<String, Object?>;
+      for (final name in ServerUiTopBarLook.presets.keys) {
+        expect(
+          components['topBar.$name'],
+          ServerUiTopBarLook.presets[name],
+          reason: name,
+        );
+      }
     });
   });
 }

@@ -202,9 +202,9 @@ class _ExpandableIconButtonState extends State<ExpandableIconButton> {
         ? AppColorScheme.onSurface.withValues(alpha: 0.16)
         : Colors.transparent;
 
-    // server-ui: a server-chosen top bar preset, null for the stock look.
+    // server-ui: the server's top bar item style, null for the stock look.
     final sui = tabline || atlas ? null : serverUiNavFace(context, focused: focusVisible || hoverActive,
-        selected: widget.selected, expanded: isExpanded, text: AppColorScheme.onSurface, accent: AppColorScheme.accent);
+        selected: widget.selected, expanded: isExpanded);
     final stockFgColor = leanbackFocused
       ? AppColors.black
       : (focusVisible || hoverActive)
@@ -214,6 +214,7 @@ class _ExpandableIconButtonState extends State<ExpandableIconButton> {
       : baseColor;
     final fgColor = sui?.foreground ?? stockFgColor; // server-ui
     final showLabel = sui?.showLabel ?? isExpanded; // server-ui
+    final iconColor = sui?.iconColor ?? fgColor; // server-ui
 
     final hoverEnabled = !isTV;
     return MouseRegion(
@@ -262,16 +263,16 @@ class _ExpandableIconButtonState extends State<ExpandableIconButton> {
                         top: Radius.circular(14),
                       ),
                     )
-                  : FocusTheme.focusDecoration(
+                  : _serverUiDecorate(sui, FocusTheme.focusDecoration( // server-ui
                       isFocused: focusVisible && isMobile,
                       radius: effectiveBorderRadius,
                       color: focusColor,
-                      backgroundColor: sui?.background ?? bgColor, // server-ui
-                    ),
+                      backgroundColor: bgColor,
+                    )),
               foregroundDecoration: sui?.marker, // server-ui
               transform: sui?.transform, // server-ui
               transformAlignment: Alignment.center, // server-ui
-              padding: EdgeInsets.symmetric(
+              padding: sui?.padding ?? EdgeInsets.symmetric( // server-ui
                 horizontal: atlas
                     ? (isMobile ? 12 : 16)
                     : showLabel // server-ui
@@ -286,19 +287,20 @@ class _ExpandableIconButtonState extends State<ExpandableIconButton> {
                   UnreadBadge(
                     count: widget.badgeCount,
                     child:
-                        widget.iconBuilder?.call(iconSize, fgColor) ??
-                        Icon(widget.icon, size: iconSize, color: fgColor),
+                        widget.iconBuilder?.call(iconSize, iconColor) ?? // server-ui
+                        Icon(widget.icon, size: iconSize, color: iconColor), // server-ui
                   ),
                   // server-ui: the label fades and opens, not pops.
                   ...motionRevealed(showLabel, [ // server-ui
-                    if (sui?.showIcon ?? true) const SizedBox(width: _kSpacing), // server-ui
+                    if (sui?.showIcon ?? true) SizedBox(width: sui?.gap ?? _kSpacing), // server-ui
                     Flexible(
                       child: Text(
                         widget.label,
                         style: TextStyle(
                           color: fgColor,
-                          fontSize: isMobile ? 14 : (isTV ? 14 : 16),
+                          fontSize: sui?.fontSize ?? (isMobile ? 14 : (isTV ? 14 : 16)), // server-ui
                           fontWeight: sui?.weight ?? FontWeight.w600, // server-ui
+                          letterSpacing: sui?.letterSpacing, // server-ui
                         ),
                         overflow: TextOverflow.ellipsis,
                         maxLines: 1,
@@ -321,3 +323,7 @@ class _ExpandableIconButtonState extends State<ExpandableIconButton> {
     );
   }
 }
+
+// server-ui: the stock decoration with the server's item style on top.
+BoxDecoration _serverUiDecorate(ServerUiNavFace? face, BoxDecoration stock) =>
+    face?.decorate(stock) ?? stock;

@@ -203,7 +203,7 @@ class ServerUiNavItem {
   final String? icon;
   final ServerUiAction action;
 
-  /// Per-instance look (`topBar.pill` variant and overrides).
+  /// Per-instance look: an `item` block over `theme.components.topBar`.
   final ServerUiStyleRef? style;
 
   static ServerUiNavItem? parse(Object? json) {

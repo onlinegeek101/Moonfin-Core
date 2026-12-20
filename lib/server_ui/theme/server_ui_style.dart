@@ -538,11 +538,6 @@ class ServerUiStyle {
   /// `mediaBar.infoCard`, with the page's own `mediaBar.infoCard` on top.
   ServerUiComponentStyle mediaBarInfoCard({ServerUiStyleRef? page}) =>
       component('mediaBar', variant: 'infoCard', instance: page);
-
-  /// `topBar.pill`: a top bar entry. Its `selected` block is the active
-  /// page's look.
-  ServerUiComponentStyle topBarPill({ServerUiStyleRef? instance}) =>
-      component('topBar', variant: 'pill', instance: instance);
 }
 
 /// Places [child] by [style]'s `position` and `maxWidth` (the media bar's
