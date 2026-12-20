@@ -76,19 +76,16 @@ extension _ServerUiDetailButtons on DetailActionButtonsState {
     bool autofocus = false,
     bool primary = false,
   }) {
-    final style = serverUiActionStyle(action);
-    final color = style.color;
     final isPlay = action.type == 'play';
     return _DetailActionButton(
       label: action.label ?? play.label,
       icon: isPlay && action.icon == null
           ? play.icon
           : serverUiActionIcon(action),
-      isPrimary: primary || style.primary,
+      isPrimary: primary || serverUiActionIsPrimary(action),
+      serverUiStyle: serverUiActionStyleRef(action),
       focusNode: focusNode,
       autofocus: autofocus,
-      isActive: color != null,
-      activeColor: color == null ? null : Color(color),
       onPressed: () => _serverUiRun(context, item, action, play),
       onLongPress: isPlay ? play.onLongPress : null,
     );

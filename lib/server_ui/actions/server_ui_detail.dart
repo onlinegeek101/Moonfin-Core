@@ -23,11 +23,10 @@ import '../server_ui_http.dart';
 import '../server_ui_manifest.dart';
 import '../server_ui_sections.dart';
 import '../server_ui_top_bar.dart';
-import 'action_style.dart';
+import '../theme/server_ui_style.dart';
 import 'detail_rules.dart';
 import 'server_ui_apps.dart';
 
-export 'action_style.dart' show ServerUiButtonStyle;
 export 'detail_rules.dart' show ServerUiDetailPlan, ServerUiResolvedAction;
 
 /// Holds the per-item facts that load after the page opens and notifies
@@ -176,13 +175,45 @@ ServerUiDetailPlan serverUiDetailPlan(AggregatedItem? item) =>
 Set<String> serverUiDetailHidden(AggregatedItem? item) =>
     serverUiDetailPlan(item).hidden;
 
-/// How a stock button should draw [action].
-ServerUiButtonStyle serverUiActionStyle(ServerUiResolvedAction action) =>
-    resolveServerUiButtonStyle(
-      ServerUiController.maybe?.manifest?.theme ?? const {},
-      action.styleVariant,
-      action.style,
-    );
+/// [action]'s look as a style ref for the theme resolver: its variant
+/// (`button.<variant>`, e.g. `button.provider`) and its inline overrides.
+/// The detail button faces draw it like any other `button` style. Null when
+/// the action names no style.
+ServerUiStyleRef? serverUiActionStyleRef(ServerUiResolvedAction action) {
+  final overrides = <String, Object?>{
+    for (final e in action.style.entries)
+      if (e.key != 'variant') e.key: e.value,
+  };
+  // Slice 2 spelled the tint `color` / `accent`; the resolver's is
+  // `foreground`.
+  final tint = overrides.remove('color') ?? overrides.remove('accent');
+  if (tint != null) overrides.putIfAbsent('foreground', () => tint);
+  final ref = ServerUiStyleRef(
+    variant: action.styleVariant,
+    overrides: overrides,
+  );
+  return ref.isEmpty ? null : ref;
+}
+
+/// Whether [action] draws as the stock primary button: the variant
+/// `primary`, or `primary: true` / `emphasis: "primary"` on the variant
+/// (`theme.components["button.<variant>"]`) or the action's own style.
+bool serverUiActionIsPrimary(
+  ServerUiResolvedAction action, [
+  ServerUiStyleResolver? resolver,
+]) {
+  final variant = action.styleVariant;
+  if (variant == 'primary' || variant == 'button.primary') return true;
+  bool says(Map<String, Object?>? m) =>
+      m != null && (m['primary'] == true || m['emphasis'] == 'primary');
+  if (says(action.style)) return true;
+  if (variant == null) return false;
+  final components = (resolver ?? ServerUiStyle.current.resolver).components;
+  return says(
+    components['button.$variant'] ??
+        (variant.startsWith('button.') ? components[variant] : null),
+  );
+}
 
 IconData serverUiActionIcon(ServerUiResolvedAction action) {
   final name = action.icon;

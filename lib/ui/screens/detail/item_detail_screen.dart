@@ -99,6 +99,9 @@ import '../../../server_ui/detail/detail_content_loader.dart'; // server-ui
 import '../../../server_ui/detail/detail_content_rules.dart'; // server-ui
 import '../../../server_ui/detail/detail_content_scope.dart'; // server-ui
 import '../../../server_ui/detail/detail_content_views.dart'; // server-ui
+import '../../../server_ui/server_ui_manifest.dart' show ServerUiStyleRef; // server-ui
+import '../../../server_ui/theme/server_ui_style.dart'; // server-ui
+import '../../../server_ui/theme/server_ui_theme.dart'; // server-ui
 import '../../../ui/mixins/focus_state_mixin.dart';
 import '../../../auth/repositories/user_repository.dart';
 import '../../../util/focus/key_event_utils.dart';

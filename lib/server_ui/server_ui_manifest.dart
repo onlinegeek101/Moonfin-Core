@@ -152,6 +152,42 @@ class ServerUiAction {
   }
 }
 
+/// A per-instance style: which variant of the component to draw, plus inline
+/// overrides. Any component instance can carry one, written as
+/// - `"style": "ghost"` (a variant name, or a full key like `"button.ghost"`),
+/// - `"style": {"variant": "ghost", "radius": 4}` (variant plus overrides),
+/// - `"styleOverrides": {"background": "colors.surface"}` (overrides only).
+/// Override values may reference tokens by path (`"colors.accent"`). The
+/// styling slice resolves it against `theme.components`.
+class ServerUiStyleRef {
+  const ServerUiStyleRef({this.variant, this.overrides = const {}});
+
+  final String? variant;
+  final Map<String, Object?> overrides;
+
+  bool get isEmpty => variant == null && overrides.isEmpty;
+
+  /// Reads `style` / `styleOverrides` off an instance's JSON. Null when it
+  /// has neither.
+  static ServerUiStyleRef? fromInstance(Map<Object?, Object?> json) =>
+      parse(json['style'], overrides: json['styleOverrides']);
+
+  static ServerUiStyleRef? parse(Object? style, {Object? overrides}) {
+    String? variant;
+    final merged = <String, Object?>{};
+    if (style is String) {
+      variant = _str(style);
+    } else if (style is Map) {
+      final m = _map(style)!;
+      variant = _str(m['variant']);
+      merged.addAll(m..remove('variant'));
+    }
+    merged.addAll(_map(overrides) ?? const {});
+    final ref = ServerUiStyleRef(variant: variant, overrides: merged);
+    return ref.isEmpty ? null : ref;
+  }
+}
+
 /// One top bar entry. List order is left-to-right.
 class ServerUiNavItem {
   const ServerUiNavItem({
@@ -167,9 +203,8 @@ class ServerUiNavItem {
   final String? icon;
   final ServerUiAction action;
 
-  /// Per-instance style overrides referencing theme tokens. Parsed, applied
-  /// in the styling slice.
-  final Map<String, Object?>? style;
+  /// Per-instance look: an `item` block over `theme.components.topBar`.
+  final ServerUiStyleRef? style;
 
   static ServerUiNavItem? parse(Object? json) {
     if (json is! Map) return null;
@@ -182,7 +217,7 @@ class ServerUiNavItem {
       label: label,
       icon: _str(json['icon']),
       action: action,
-      style: _map(json['style']),
+      style: ServerUiStyleRef.fromInstance(json),
     );
   }
 }
@@ -223,7 +258,9 @@ class ServerUiSection {
   final String? type;
   final String? variant;
   final Map<String, Object?> props;
-  final Map<String, Object?>? style;
+
+  /// Per-instance look (`style` / `styleOverrides`).
+  final ServerUiStyleRef? style;
 
   String? prop(String key) => _str(props[key]);
 
@@ -244,7 +281,7 @@ class ServerUiSection {
         type: type,
         variant: variant,
         props: _map(json['props']) ?? const {},
-        style: _map(json['style']),
+        style: ServerUiStyleRef.fromInstance(json),
       );
     }
     if (_str(json['type']) == null && _str(json['kind']) == null) return null;
@@ -260,6 +297,7 @@ class ServerUiMediaBar {
     this.heightFraction = defaultHeightFraction,
     this.peek = true,
     this.overlay = 'bottomStart',
+    this.infoCard,
     this.sourceType,
     this.collectionIds = const [],
     this.libraryIds = const [],
@@ -274,8 +312,14 @@ class ServerUiMediaBar {
   final double heightFraction;
   final bool peek;
 
-  /// Where the info overlay sits. Parsed; applied in the styling slice.
+  /// Where the info card sits: bottomStart, bottomCenter or bottomEnd.
+  /// Alias of `infoCard.position`.
   final String overlay;
+
+  /// The page's info card look: `{position, opacity, maxWidth, style,
+  /// styleOverrides, ...}` over `theme.components["mediaBar.infoCard"]`.
+  /// Null keeps the theme's (or stock) card.
+  final ServerUiStyleRef? infoCard;
 
   /// Content overrides. Parsed; applied in slice 2 (media bar repository).
   final String? sourceType;
@@ -314,13 +358,33 @@ class ServerUiMediaBar {
           ? h.toDouble().clamp(0.2, 1.0)
           : defaultHeightFraction,
       peek: peek is bool ? peek : true,
-      overlay: _str(json['overlay']) ?? 'bottomStart',
+      overlay:
+          _str(_map(json['infoCard'])?['position']) ??
+          _str(json['overlay']) ??
+          'bottomStart',
+      infoCard: _infoCard(json['infoCard'], _str(json['overlay'])),
       sourceType: _str(json['sourceType']),
       collectionIds: _strings(json['collectionIds']),
       libraryIds: _strings(json['libraryIds']),
       itemTypes: _strings(json['itemTypes']),
     );
   }
+}
+
+/// `mediaBar.infoCard`: its own keys are overrides, `style` picks a variant,
+/// and `overlay` (the older key) stands in for `position`.
+ServerUiStyleRef? _infoCard(Object? raw, String? overlay) {
+  final json = _map(raw) ?? <String, Object?>{};
+  final style = json.remove('style');
+  final extra = json.remove('styleOverrides');
+  return ServerUiStyleRef.parse(
+    style,
+    overrides: {
+      'position': ?overlay,
+      ...json,
+      ...?_map(extra),
+    },
+  );
 }
 
 class ServerUiPage {

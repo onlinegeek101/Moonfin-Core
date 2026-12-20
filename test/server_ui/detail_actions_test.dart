@@ -1,16 +1,19 @@
 import 'dart:io';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:moonfin/server_ui/actions/action_style.dart';
 import 'package:moonfin/server_ui/actions/detail_rules.dart';
+import 'package:moonfin/server_ui/actions/server_ui_detail.dart';
 import 'package:moonfin/server_ui/server_ui_manifest.dart';
+import 'package:moonfin/server_ui/theme/server_ui_style.dart';
 
 /// A Jellyfin item the way the Streaming library holds a Netflix title.
 Map<String, Object?> _netflixMovie({String? netflixId = '70299043'}) => {
   'Id': 'abc123',
   'Name': 'Whiplash',
   'Type': 'Movie',
-  'Path': '/media/streaming/Whiplash (2014)/Whiplash (2014) - Play on Netflix.strm',
+  'Path':
+      '/media/streaming/Whiplash (2014)/Whiplash (2014) - Play on Netflix.strm',
   'Tags': ['Drama Picks'],
   'Genres': ['Drama', 'Music'],
   'ProductionYear': 2014,
@@ -567,28 +570,68 @@ void main() {
 
   group('button style', () {
     const theme = <String, Object?>{
-      'colors': {'accent': '#E50914'},
+      'tokens': {
+        'colors': {'accent': '#E50914'},
+      },
       'components': {
-        'button.provider': {'color': 'colors.accent'},
+        'button.provider': {'foreground': 'colors.accent'},
         'button.loud': {'emphasis': 'primary'},
       },
     };
+    final resolver = ServerUiStyleResolver.fromTheme(theme);
+    ServerUiResolvedAction action(
+      String? variant, [
+      Map<String, Object?> style = const {},
+    ]) => ServerUiResolvedAction(
+      id: 'a',
+      type: 'openUrl',
+      label: 'A',
+      styleVariant: variant,
+      style: style,
+    );
+    Color? tint(ServerUiResolvedAction a) => resolver
+        .resolve(
+          'button',
+          variant: 'secondary',
+          instance: serverUiActionStyleRef(a),
+        )
+        .foreground;
 
-    test('variants resolve through theme tokens', () {
-      final provider = resolveServerUiButtonStyle(theme, 'provider');
-      expect(provider.color, 0xFFE50914);
-      expect(provider.primary, isFalse);
-      expect(resolveServerUiButtonStyle(theme, 'primary').primary, isTrue);
-      expect(resolveServerUiButtonStyle(theme, 'loud').primary, isTrue);
-      expect(resolveServerUiButtonStyle(theme, 'unknown').color, isNull);
-      expect(resolveServerUiButtonStyle(theme, null).primary, isFalse);
+    test('variants resolve through the theme resolver', () {
+      expect(tint(action('provider')), const Color(0xFFE50914));
+      expect(serverUiActionIsPrimary(action('provider'), resolver), isFalse);
+      expect(serverUiActionIsPrimary(action('primary'), resolver), isTrue);
+      expect(serverUiActionIsPrimary(action('loud'), resolver), isTrue);
+      expect(tint(action('unknown')), isNull);
+      expect(serverUiActionStyleRef(action(null)), isNull);
+      expect(serverUiActionIsPrimary(action(null), resolver), isFalse);
     });
 
-    test('per-instance overrides win', () {
-      final s = resolveServerUiButtonStyle(theme, 'provider', {
-        'color': '#8000FF00',
-      });
-      expect(s.color, 0x8000FF00);
+    test('per-instance overrides win; color is the old name of foreground', () {
+      expect(
+        tint(action('provider', {'variant': 'provider', 'color': '#8000FF00'})),
+        const Color(0x8000FF00),
+      );
+      expect(
+        serverUiActionIsPrimary(
+          action(null, {'emphasis': 'primary'}),
+          resolver,
+        ),
+        isTrue,
+      );
+    });
+
+    test('styleOverrides parse into the action style', () {
+      final a = ServerUiDetailAction.parse({
+        'id': 'x',
+        'type': 'openUrl',
+        'label': 'X',
+        'url': 'https://example.com',
+        'style': 'provider',
+        'styleOverrides': {'radius': 4},
+      })!;
+      expect(a.styleVariant, 'provider');
+      expect(a.style['radius'], 4);
     });
   });
 

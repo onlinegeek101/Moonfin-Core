@@ -169,29 +169,31 @@ class _FrostedButtonFaceState extends State<_FrostedButtonFace> {
     final duration = MotionTokens.of(context).fast; // server-ui:
     final focused = widget.focused;
     final compact = widget.compact;
-    final size = compact ? 46.0 : 60.0;
+    final sui = _serverUiButton(context, widget.isPrimary, focused); // server-ui
+    final size = sui.height ?? (compact ? 46.0 : 60.0); // server-ui
 
     if (widget.isPrimary) {
       // Filled in the accent until it has focus. The circles beside it have
       // no fill of their own to match, so Play keeps one on the glass.
-      final ink = focused
+      final ink = sui.foreground ?? (focused // server-ui
           ? AppColorScheme.onButtonFocused
-          : AppColorScheme.onAccent;
+          : AppColorScheme.onAccent);
       return AnimatedScale(
         scale: focused ? 1.06 : 1,
         duration: duration,
         curve: MotionTokens.of(context).curve, // server-ui:
         child: AnimatedContainer(
           duration: duration,
-          height: compact ? 48 : size,
+          height: sui.height ?? (compact ? 48 : size), // server-ui
           width: widget.fill ? double.infinity : null,
           constraints: BoxConstraints(minWidth: compact ? 140 : 200),
           padding: EdgeInsets.symmetric(horizontal: compact ? 20 : 28),
           decoration: BoxDecoration(
-            color: focused
+            color: sui.background ?? (focused // server-ui
                 ? AppColorScheme.buttonFocused
-                : AppColorScheme.accent,
-            borderRadius: AppRadius.circular(size / 2),
+                : AppColorScheme.accent),
+            borderRadius: AppRadius.circular(sui.radius ?? size / 2), // server-ui
+            border: sui.border(), // server-ui
             boxShadow: [
               if (focused)
                 BoxShadow(
@@ -236,7 +238,7 @@ class _FrostedButtonFaceState extends State<_FrostedButtonFace> {
     } else if (widget.isActive) {
       color = widget.activeColor ?? AppColorScheme.accent;
     } else {
-      color = AppColorScheme.onButtonNormal;
+      color = sui.foreground ?? AppColorScheme.onButtonNormal; // server-ui
     }
     final face = AnimatedScale(
       scale: focused ? 1.12 : 1,
@@ -248,9 +250,10 @@ class _FrostedButtonFaceState extends State<_FrostedButtonFace> {
         height: size,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: AppColorScheme.buttonFocused.withValues(
+          color: sui.background ?? AppColorScheme.buttonFocused.withValues( // server-ui
             alpha: focused ? 0.32 : 0,
           ),
+          border: sui.border(), // server-ui
         ),
         child: Center(
           child: widget.iconBuilder != null
@@ -338,6 +341,10 @@ class _DetailActionButton extends StatefulWidget {
   /// primary Play pill. Secondary buttons render as circular icon buttons.
   final bool isPrimary;
 
+  /// server-ui: a manifest action's own look (`button.<variant>` plus
+  /// overrides), drawn by the theme's button faces. Null for stock buttons.
+  final ServerUiStyleRef? serverUiStyle;
+
   const _DetailActionButton({
     required this.label,
     this.icon,
@@ -356,6 +363,7 @@ class _DetailActionButton extends StatefulWidget {
     this.autofocus = false,
     this.suppressAutoScrollToTop = false,
     this.isPrimary = false,
+    this.serverUiStyle, // server-ui
   });
 
   @override
@@ -401,7 +409,7 @@ class _DetailActionButtonState extends State<_DetailActionButton>
       );
     }
     if (host?.frosted ?? false) {
-      return _FrostedButtonFace(
+      return _serverUiButtonScope(widget.serverUiStyle, _FrostedButtonFace( // server-ui
         label: widget.label,
         icon: widget.icon,
         iconBuilder: widget.iconBuilder,
@@ -411,19 +419,21 @@ class _DetailActionButtonState extends State<_DetailActionButton>
         focused: showHighlight,
         compact: isMobile,
         fill: host!.fullWidthPrimary,
-      );
+      ));
     }
     final labelUnder = host?.labelsUnderCircles ?? false;
+    final sui = _serverUiButton(context, widget.isPrimary, showHighlight, widget.serverUiStyle); // server-ui
     // With the circles' labels under them, Play keeps its own in the pill.
     final labeledPlay = widget.isPrimary && labelUnder;
     // Only focus grows a circle. A hovered one that no longer fit its line
     // would wrap to the next, out from under the pointer, then shrink and wrap
     // back.
-    final isExpanded = labeledPlay || (focusShown && !labelUnder);
+    final isExpanded = sui.showsLabel( // server-ui
+        stock: labeledPlay || (focusShown && !labelUnder), focused: focusShown);
     final scale = _modernButtonScale(context);
-    final double height = widget.isPrimary
+    final double height = sui.height ?? (widget.isPrimary // server-ui
         ? (isMobile ? 50.0 : 54.0 * scale)
-        : (isMobile ? 48.0 : 52.0 * scale);
+        : (isMobile ? 48.0 : 52.0 * scale));
 
     // Portrait spans the primary Play full width, with the circular secondary
     // actions wrapping beneath. Landscape keeps it content-width, inline with
@@ -449,12 +459,12 @@ class _DetailActionButtonState extends State<_DetailActionButton>
         padding: const EdgeInsets.symmetric(horizontal: 16),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: showHighlight
+          color: sui.background ?? (showHighlight // server-ui
               ? AppColorScheme.buttonFocused
               : (accentPrimary
                     ? AppColorScheme.accent
-                    : Colors.white.withValues(alpha: 0.06)),
-          borderRadius: AppRadius.circular(height / 2),
+                    : Colors.white.withValues(alpha: 0.06))),
+          borderRadius: AppRadius.circular(sui.radius ?? height / 2), // server-ui
           border: Border.all(
             color: showHighlight
                 ? focusColor
@@ -508,6 +518,8 @@ class _DetailActionButtonState extends State<_DetailActionButton>
         : (accentPrimary
               ? Colors.transparent
               : AppColorScheme.onSurface.withValues(alpha: 0.35));
+    final fill = sui.background ?? containerColor; // server-ui
+    final edge = sui.borderColor ?? borderColor; // server-ui
 
     final iconWidget = widget.isPrimary
         ? AdaptiveIcon(
@@ -541,10 +553,10 @@ class _DetailActionButtonState extends State<_DetailActionButton>
               height: height,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: containerColor,
+                color: fill, // server-ui
                 border: Border.all(
-                  color: borderColor,
-                  width: showHighlight ? 2.5 : 1.5,
+                  color: edge, // server-ui
+                  width: sui.borderWidth ?? (showHighlight ? 2.5 : 1.5), // server-ui
                 ),
               ),
               child: Center(child: iconWidget),
@@ -595,15 +607,15 @@ class _DetailActionButtonState extends State<_DetailActionButton>
         right: isExpanded ? 16 * scale : 0,
       ),
       decoration: BoxDecoration(
-        borderRadius: AppRadius.circular(height / 2),
-        color: containerColor,
+        borderRadius: AppRadius.circular(sui.radius ?? height / 2), // server-ui
+        color: fill, // server-ui
         border: Border.all(
-          color: borderColor,
-          width: showHighlight ? 2.5 : 1.5,
+          color: edge, // server-ui
+          width: sui.borderWidth ?? (showHighlight ? 2.5 : 1.5), // server-ui
         ),
       ),
       child: ClipRRect(
-        borderRadius: AppRadius.circular(height / 2),
+        borderRadius: AppRadius.circular(sui.radius ?? height / 2), // server-ui
         clipBehavior: Clip.hardEdge,
         child: SingleChildScrollView(
           scrollDirection: Axis.horizontal,
@@ -781,11 +793,11 @@ class _DetailActionButtonState extends State<_DetailActionButton>
     final desktopScale = _desktopUiScale();
     final accentTitles = AppColorScheme.accentTitles;
     final outlinePanels = AppColorScheme.outlinePanels;
-    final focusColor = Color(
+    final focusColor = serverUiFocusColor(Color( // server-ui
       GetIt.instance<UserPreferences>()
           .get(UserPreferences.focusColor)
           .colorValue,
-    );
+    ));
     final nodeHasFocus = widget.focusNode?.hasFocus ?? false;
     // Focus only shows while the keys are driving, or the Play button that
     // takes focus on arrival would stay lit beside whatever the mouse hovers.
@@ -924,8 +936,8 @@ class _DetailActionButtonState extends State<_DetailActionButton>
                   showHighlight: showHighlight,
                   focusShown: focusShown,
                   focusColor: focusColor,
-                  iconColor: iconColor,
-                  labelColor: labelColor,
+                  iconColor: _serverUiButton(context, widget.isPrimary, showHighlight, widget.serverUiStyle).foreground ?? iconColor, // server-ui
+                  labelColor: _serverUiButton(context, widget.isPrimary, showHighlight, widget.serverUiStyle).foreground ?? labelColor, // server-ui
                 )
               : SizedBox(
                   width: isMobile ? 80 : 108 * desktopScale,
@@ -1150,3 +1162,23 @@ class _SpotlightOverflowTileState extends State<_SpotlightOverflowTile> {
     );
   }
 }
+
+// server-ui: the server theme's `button.primary` / `button.secondary` look in
+// this state, or ServerUiComponentStyle.none for the stock face. An enclosing
+// ServerUiStyleScope(component: 'button') picks another variant or
+// overrides it for one button, as does [instance] (a manifest action's own
+// style).
+ServerUiComponentStyle _serverUiButton(
+  BuildContext context,
+  bool primary,
+  bool focused, [
+  ServerUiStyleRef? instance,
+]) => ServerUiStyle.of(context)
+    .button(primary ? 'primary' : 'secondary', instance: instance)
+    .forState(focused: focused);
+
+// server-ui: [child] under [style] as its `button` look, or [child] itself.
+Widget _serverUiButtonScope(ServerUiStyleRef? style, Widget child) =>
+    style == null
+        ? child
+        : ServerUiStyleScope(component: 'button', style: style, child: child);

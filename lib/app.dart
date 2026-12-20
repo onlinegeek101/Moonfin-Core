@@ -39,6 +39,8 @@ import 'l10n/current_app_localizations.dart';
 import 'preference/preference_constants.dart' show GlassSettledQuality;
 import 'preference/user_preferences.dart';
 import 'server_ui/motion/motion_tokens.dart';
+import 'server_ui/theme/server_ui_style.dart'; // server-ui
+import 'server_ui/theme/server_ui_theme.dart'; // server-ui
 import 'preview/preview_session.dart';
 import 'syncplay/syncplay_manager.dart';
 import 'ui/navigation/app_router.dart';
@@ -293,12 +295,12 @@ class _MoonfinAppState extends State<MoonfinApp> {
       child: MotionScope.root(child: AppThemeScope(
         controller: _themeController,
         child: AnimatedBuilder(
-          animation: _themeController,
+          animation: Listenable.merge([_themeController, ServerUiStyle.active]), // server-ui
           builder: (context, _) {
             return MaterialApp.router(
               onGenerateTitle: (context) =>
                   AppLocalizations.of(context).appTitle,
-              theme: AppTheme.buildTheme(_themeController.activeSpec),
+              theme: serverUiThemeData(AppTheme.buildTheme(_themeController.activeSpec)), // server-ui
               routerConfig: appRouter,
               debugShowCheckedModeBanner: false,
               localizationsDelegates: AppLocalizations.localizationsDelegates,

@@ -64,6 +64,7 @@ import 'adaptive/sf_symbol.dart';
 import 'user_avatar_image.dart';
 import '../../server_ui/server_ui_controller.dart'; // server-ui
 import '../../server_ui/server_ui_top_bar.dart'; // server-ui
+import '../../server_ui/theme/server_ui_top_bar_style.dart'; // server-ui
 
 const _kToolbarHeightTV = 95.0;
 const _kToolbarHeightDesktop = 80.0;
@@ -1469,9 +1470,10 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
         nextColor: nextNavColor, wrap: (o, c) => _orderButton(order: o, child: c), gap: _gap, homeFocus: _homeFocus);
 
     return Align(
-      alignment: style == TopNavbarStyle.classic
+      alignment: serverUiTopBarAlignment(context) ?? // server-ui
+          (style == TopNavbarStyle.classic
           ? Alignment.center
-          : AlignmentDirectional.centerStart,
+          : AlignmentDirectional.centerStart), // server-ui
       child: _wrapPill(
         edgeGlow: edgeGlow,
         child: SingleChildScrollView(
@@ -1823,6 +1825,9 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
   }
 
   Widget _wrapPill({required bool edgeGlow, required Widget child}) {
+    if (_style != TopNavbarStyle.tabline && _style != TopNavbarStyle.atlas) { // server-ui
+      if (serverUiTopBarSurface(context, child) case final bar?) return bar; // server-ui
+    } // server-ui
     if (_style != TopNavbarStyle.classic) return child;
     if (AppColorScheme.isGlass) {
       return GlassSurface(

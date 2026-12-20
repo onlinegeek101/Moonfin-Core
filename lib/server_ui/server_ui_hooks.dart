@@ -23,6 +23,10 @@ String serverUiHomeCacheKey() {
 bool serverUiTakePageSwitch() =>
     ServerUiController.maybe?.takePageSwitch() ?? false;
 
+/// The active page's `mediaBar.infoCard` look, or null.
+ServerUiStyleRef? serverUiInfoCardRef() =>
+    ServerUiController.maybe?.activePage?.mediaBar.infoCard;
+
 /// false hides the media bar on the active page; null follows the user.
 bool? serverUiHeroEnabled() => ServerUiController.maybe?.heroEnabled;
 
