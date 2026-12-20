@@ -34,6 +34,7 @@ import 'server_ui_cache.dart';
 import 'server_ui_http.dart';
 import 'server_ui_manifest.dart';
 import 'server_ui_sections.dart';
+import 'theme/server_ui_theme.dart';
 
 /// DisplayPreferences id and key holding the manifest URL.
 const serverUiDisplayPreferencesId = 'moonfin-ui';
@@ -122,6 +123,8 @@ class ServerUiController extends ChangeNotifier with WidgetsBindingObserver {
       MotionTokens.active.value = entry == null
           ? MotionTokens.defaults
           : MotionTokens.fromTheme(entry.manifest.theme);
+      // Tokens and component styles over the user's theme, or none.
+      serverUiApplyTheme(entry?.manifest.theme);
     }
     _scheduleTtl();
     if (changed) {

@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:moonfin/preference/user_preferences.dart';
+import 'package:moonfin/server_ui/theme/server_ui_theme.dart'; // server-ui
 
 /// The Focus Border Color the user picked. Theme Default follows the theme.
 Color userFocusColor() {
-  return Color(
+  return serverUiFocusColor(Color( // server-ui: a server theme's ring wins
     GetIt.instance<UserPreferences>().get(UserPreferences.focusColor).colorValue,
-  );
+  ));
 }
 
 mixin FocusStateMixin<T extends StatefulWidget> on State<T> {

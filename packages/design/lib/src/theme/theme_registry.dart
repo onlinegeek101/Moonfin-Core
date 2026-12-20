@@ -79,7 +79,21 @@ class ThemeRegistry {
     _recompute();
   }
 
-  static void _recompute() => _active = applyOled(_base, _oled);
+  // server-ui: an app layer over the picked theme (a server's design tokens),
+  // applied before OLED Mode. Null draws the picked theme as is.
+  static ThemeSpec Function(ThemeSpec base)? _overlay;
+
+  /// Lays [overlay] over whatever theme is picked, now and after every
+  /// change, and fires [changes] so the active theme is read again. // server-ui
+  static void setOverlay(ThemeSpec Function(ThemeSpec base)? overlay) {
+    if (overlay == null && _overlay == null) return;
+    _overlay = overlay;
+    _recompute();
+    _revision.value++;
+  }
+
+  static void _recompute() =>
+      _active = applyOled(_overlay?.call(_base) ?? _base, _oled); // server-ui
 
   static ThemeSpec resolveById(String id) {
     return availableThemes[id] ?? _moonfin;
