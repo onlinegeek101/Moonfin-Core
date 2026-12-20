@@ -352,6 +352,94 @@ non-system apps often can't get on Google TV) and report it in the
 capability header, so the server can fold "continue in <app>" rows in.
 Out of scope for slice 2.
 
+## Detail content (`detailContent`, branch `server-driven-detail`)
+
+The details page's content sections, from the server. A separate key from
+slice 2's `detail` (action buttons), so the two never collide; it sits in
+`lib/server_ui/detail/` and stays off the action buttons.
+
+```jsonc
+"detailContent": [{
+  "match": {"itemTypes":["Video"], "libraryIds":["<home videos library>"]},
+  "hide":  ["cast", "similar", "mediaInfoBadges"],
+  "sections": [
+    {"id":"same-event", "type":"row", "variant":"collection",
+     "props":{"id":"{{parentId}}", "title":"Same event"}},
+    {"id":"this-year", "type":"row", "variant":"endpoint",
+     "props":{"url":"/Curator/HomeVideos/Year/{{year}}?exclude={{id}}",
+              "title":"More from this year", "ttlSeconds":3600}},
+    {"type":"chapters"}],
+  "order": ["chapters", "same-event", "this-year"]
+}]
+```
+
+- **Match** is data: `itemTypes`, `libraryIds`, `tags`, `genres`,
+  `pathContains`, `providerIds` (keys present). AND across fields, OR within
+  a list, any case for tags/genres/path/provider keys. A rule with a match
+  key the client doesn't know never matches (an old client can't tell
+  whether the item meets it). `libraryIds` are the item's ancestors'
+  CollectionFolder ids (one `/Items/{id}/Ancestors` call, only when a rule
+  uses `libraryIds`) plus its parent, so before that lands a rule matches on
+  the parent folder alone.
+- **Every matching rule applies**, in order: sections add up, hides add up,
+  orders join (first mention wins).
+- **Typed sections** (Ghost style: type + variant + props, client draws):
+  `row` (`collection` with a templated `props.id`, the item itself left out;
+  `endpoint` with `url` answering the endpoint-row contract; a slice 1
+  `{kind:"endpoint"}` entry is read as an endpoint row), `related` (an
+  endpoint row keyed by the item: `url` with `{{id}}`), `text` (templated
+  `body`, or `url` answering `{title?, body}`), `facts` (label/value chips,
+  or `url` answering `{facts:[...]}`), and the stock placeholders `chapters`
+  and `people` (put the stock chapters / cast there). Unknown types and
+  variants are skipped.
+- **Stock ids** for `hide` and `order`: metadata, cast, crew, studios,
+  chapters, extras, trailers, collections, similar, reviews, seasons,
+  moreEpisodes, upNext, mediaInfoBadges, tagline, seerr (aliases: people,
+  moreLikeThis, mediaInfo, …).
+- **Order**: listed ids first, in that order (every section sharing an id,
+  e.g. several collection rows, moves together), then the rest as the style
+  had them. Without `order`, sections that place stock ones give the order;
+  otherwise server sections follow the stock ones.
+- **Templating** `{{id}} {{name}} {{type}} {{year}} {{parentId}}
+  {{seriesId}} {{seasonId}} {{libraryId}} {{serverId}}
+  {{providerIds.Tmdb}}`, or any top-level scalar item field. URL values are
+  percent-encoded; a missing value skips the section rather than calling a
+  half-filled URL. In text a missing value is empty.
+- **Caching**: answers are cached per user and resolved URL (so per item),
+  fresh for `ttlSeconds` (default 15 min), then shown stale while a
+  background fetch revalidates and updates the page in place. A failed
+  fetch keeps the last answer. Calls go through `server_ui_http.dart`, so the
+  token only goes to the media server.
+- **Handshake**: `X-Moonfin-UI-Capabilities` gains `detailContent:
+  {sections, rowVariants, match, stockSections}`.
+
+| Piece | Where |
+|---|---|
+| Rules, match, templating, plan, arrange (pure) | `lib/server_ui/detail/detail_content_rules.dart` |
+| Per-item loads and the answer cache | `lib/server_ui/detail/detail_content_loader.dart` |
+| Page scope, hidden ids for the shared visibility check | `lib/server_ui/detail/detail_content_scope.dart`, `detail_hidden_sections.dart` |
+| `text` and `facts` drawings | `lib/server_ui/detail/detail_content_views.dart` |
+
+Upstream hooks (each marked `// server-ui`):
+
+- `item_detail_screen.dart`: the ready page is built inside
+  `serverUiDetailScope(item, …)`, which plans the item, starts its loads and
+  rebuilds the page when they land. With no rules it builds the stock page.
+- `preference/detail_section_layout.dart`: `DetailSectionVisibility.of` adds
+  the top details page's hidden ids, so a hide reaches every details style
+  (Classic, Modern, Frost, Spotlight, …) through the check they all share.
+- `item_detail/classic_detail_content.dart`: `_stopsOf` and
+  `_composeSections` lay the server's sections, hides and order over the
+  page's own `_SectionSpec`s; rows reuse the stock `_itemRowSpec`, so focus
+  chaining and the row look are stock.
+
+Limits: server sections and `order` are drawn by Classic only. Frost (the
+TV default) and Modern (the phone default) are tabbed and get the hides,
+not the sections yet; that needs a hook per style (a tab or an overview
+block each). Several details pages stacked share one hidden-id source (the
+top one), so a page under another rebuilding off screen can briefly use the
+top page's hides until it is on top again.
+
 ## Slice 3: agnostic search answers
 
 `searchAnswerUrl` (relative resolves to the media server) replaces the
@@ -376,6 +464,10 @@ short TTL.
 - Banner layout presets (`overlay`, `cardStyle`, row `limit`).
 
 ## Testing
+
+`test/server_ui/detail_content_rules_test.dart` covers `detailContent`
+parsing, matching, templating, plan merging, arranging, the Classic label
+mapping and the answer TTL.
 
 `test/server_ui/server_ui_manifest_test.dart` covers parsing (both page and
 top bar shapes, shorthands, unknown/malformed skipping, schema rejection),

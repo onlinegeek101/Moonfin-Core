@@ -95,6 +95,10 @@ import '../../../preference/user_preferences.dart';
 import '../../../preference/seerr_preferences.dart';
 import '../../../server_ui/motion/motion_tokens.dart';
 import '../../../server_ui/actions/server_ui_detail.dart'; // server-ui
+import '../../../server_ui/detail/detail_content_loader.dart'; // server-ui
+import '../../../server_ui/detail/detail_content_rules.dart'; // server-ui
+import '../../../server_ui/detail/detail_content_scope.dart'; // server-ui
+import '../../../server_ui/detail/detail_content_views.dart'; // server-ui
 import '../../../ui/mixins/focus_state_mixin.dart';
 import '../../../auth/repositories/user_repository.dart';
 import '../../../util/focus/key_event_utils.dart';
@@ -932,7 +936,10 @@ class _ItemDetailScreenState extends State<ItemDetailScreen>
         ),
       ),
       ItemDetailState.ready => _guardCardCopy(
-        buildDetailContent(_screen, _contentArgs),
+        serverUiDetailScope(
+          _viewModel.item,
+          (_) => buildDetailContent(_screen, _contentArgs),
+        ), // server-ui
       ),
     };
   }
