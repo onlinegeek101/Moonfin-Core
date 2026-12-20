@@ -9,6 +9,7 @@ import 'package:moonfin/l10n/app_localizations.dart';
 import 'package:moonfin/preference/preference_constants.dart'
     show NavbarPosition, SidebarStyle, TopNavbarStyle;
 import 'package:moonfin/preference/user_preferences.dart';
+import 'package:moonfin/server_ui/motion/motion_tokens.dart';
 import 'package:moonfin/ui/theme/app_theme.dart';
 import 'package:moonfin/ui/theme/focus_foreground.dart';
 import 'package:moonfin/ui/widgets/bottom_nav/bottom_nav_theme.dart';
@@ -325,7 +326,8 @@ void main() {
         ThemeRegistry.setActiveById(id);
         expect(MediaCard.focusScale, 1.05);
         PlatformDetection.setInterfaceLayout(InterfaceLayout.tv);
-        expect(MediaCard.focusScale, 1.12);
+        // server-ui: a TV's lift comes from the motion tokens.
+        expect(MediaCard.focusScale, MotionTokens.defaults.focusScale);
         PlatformDetection.setInterfaceLayout(InterfaceLayout.phone);
         expect(
           math.max(3.0, ThemeRegistry.active.borders.focusBorder.width),

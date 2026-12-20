@@ -33,6 +33,8 @@ import '../../data/viewmodels/media_bar_view_model.dart';
 import '../../preference/media_bar_style.dart';
 import '../../preference/preference_constants.dart';
 import '../../preference/user_preferences.dart';
+import '../../server_ui/motion/motion_tokens.dart';
+import '../../server_ui/motion/motion_widgets.dart';
 import '../navigation/app_router.dart';
 import '../navigation/destinations.dart';
 import '../screensaver/screensaver_controller.dart';
@@ -903,11 +905,9 @@ class _MediaBarState extends State<MediaBar>
     final image = mediaBarArtImage(widget.prefs);
 
     // Prefetch close items (next 2 slides and previous 2 slides)
+    // server-ui: wraps, so the first slide is ready when the last advances.
     final indicesToPrefetch = [
-      centerIndex + 1,
-      centerIndex + 2,
-      centerIndex - 1,
-      centerIndex - 2,
+      for (final d in const [1, 2, -1, -2]) (centerIndex + d) % items.length,
     ];
     for (final idx in indicesToPrefetch) {
       if (idx >= 0 && idx < items.length) {
@@ -1967,7 +1967,9 @@ class _MediaBarState extends State<MediaBar>
                     Positioned(
                       top: g.logoTop,
                       left: logoLeftInset,
-                      child: AnimatedSwitcher(
+                      // server-ui: anchored token crossfade.
+                      child: motionSlideSwitcher(context,
+                        alignment: AlignmentDirectional.topStart,
                         duration: const Duration(milliseconds: 300),
                         child: Column(
                           key: ValueKey('logo_${currentItem.itemId}'),
@@ -2020,7 +2022,9 @@ class _MediaBarState extends State<MediaBar>
                         onHorizontalDragEnd: PlatformDetection.useMobileUi
                             ? (details) => _swipeSlides(details, items.length)
                             : null,
-                        child: AnimatedSwitcher(
+                        // server-ui: anchored token crossfade, no height jump.
+                        child: motionSlideSwitcher(context,
+                          alignment: AlignmentDirectional.bottomStart,
                           duration: const Duration(milliseconds: 300),
                           child: Column(
                             key: ValueKey(
@@ -4019,7 +4023,8 @@ class _IndicatorDots extends StatelessWidget {
           children: List.generate(count, (i) {
             final isActive = i == current;
             return AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
+              duration: MotionTokens.of(context).fast, // server-ui:
+              curve: MotionTokens.of(context).curve, // server-ui:
               margin: const EdgeInsets.symmetric(horizontal: 4),
               width: isActive ? 10 : 8,
               height: isActive ? 10 : 8,

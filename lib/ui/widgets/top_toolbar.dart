@@ -22,6 +22,8 @@ import '../../data/services/plugin_sync_service.dart';
 import '../../preference/preference_constants.dart';
 import '../../preference/seerr_preferences.dart';
 import '../../preference/user_preferences.dart';
+import '../../server_ui/motion/motion_tokens.dart';
+import '../../server_ui/motion/motion_widgets.dart';
 import '../../util/audio_artwork_url.dart';
 import '../../util/clock_format.dart';
 import '../../util/game_library.dart';
@@ -1348,7 +1350,8 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
         onTap: _showUserMenu,
         child: AnimatedScale(
           scale: avatarFocusVisible ? 1.08 : 1.0,
-          duration: const Duration(milliseconds: 200),
+          duration: MotionTokens.of(context).fast, // server-ui:
+          curve: MotionTokens.of(context).curve, // server-ui:
           child: Container(
             width: avatarSize,
             height: avatarSize,
@@ -2166,8 +2169,8 @@ class _AndroidTvExpandableLibrariesButtonState
             },
           ),
           AnimatedSize(
-            duration: const Duration(milliseconds: 220),
-            curve: Curves.easeOut,
+            duration: MotionTokens.of(context).standard, // server-ui:
+            curve: MotionTokens.of(context).curve, // server-ui:
             child: _expanded
                 ? Padding(
                     padding: const EdgeInsets.only(left: 8),
@@ -2344,8 +2347,8 @@ class _ToolbarLibrariesTriggerButtonState
                   ),
                 )
               : AnimatedContainer(
-            duration: const Duration(milliseconds: 150),
-            curve: Curves.easeOut,
+            duration: MotionTokens.of(context).standard, // server-ui:
+            curve: MotionTokens.of(context).curve, // server-ui:
             constraints: const BoxConstraints(minHeight: 44),
             padding: EdgeInsets.symmetric(horizontal: showLabel ? 18 : 10),
             decoration: BoxDecoration(
@@ -2363,7 +2366,8 @@ class _ToolbarLibrariesTriggerButtonState
                   color: fgColor,
                   fit: BoxFit.contain,
                 ),
-                if (showLabel) ...[
+                // server-ui: the label fades and opens, not pops.
+                ...motionRevealed(showLabel, [
                   const SizedBox(width: 10),
                   Text(
                     widget.label,
@@ -2373,7 +2377,7 @@ class _ToolbarLibrariesTriggerButtonState
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                ],
+                ], flexible: false),
               ],
             ),
           ),
@@ -2490,8 +2494,8 @@ class _ToolbarLibraryLabelButtonState
                   ),
                 )
               : AnimatedContainer(
-            duration: const Duration(milliseconds: 120),
-            curve: Curves.easeOut,
+            duration: MotionTokens.of(context).fast, // server-ui:
+            curve: MotionTokens.of(context).curve, // server-ui:
             constraints: const BoxConstraints(minHeight: 44),
             alignment: Alignment.center,
             padding: const EdgeInsets.symmetric(horizontal: 14),

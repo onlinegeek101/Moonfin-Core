@@ -8,6 +8,7 @@ import 'package:moonfin_design/moonfin_design.dart';
 
 import 'seerr/seerr_media_type_badge.dart';
 import '../../preference/preference_constants.dart';
+import '../../server_ui/motion/motion_tokens.dart';
 import '../../util/artwork_request_size.dart';
 import '../../util/platform_detection.dart';
 import '../../util/tv_ui_scale.dart';
@@ -35,7 +36,9 @@ class MediaCard extends StatefulWidget {
   /// Every television lays out on the same canvas, so which television it is
   /// doesn't come into it. A theme's own card focus scale replaces both.
   static double get focusScale =>
-      AppColorScheme.cardFocusScale ?? (PlatformDetection.isTV ? 1.12 : 1.05);
+      AppColorScheme.cardFocusScale ??
+      // server-ui: a TV's lift comes from the motion tokens.
+      (PlatformDetection.isTV ? MotionTokens.current.focusScale : 1.05);
 
   /// How much room to leave beside a card of [extent] so a focused one keeps
   /// its edges.
@@ -465,7 +468,7 @@ class _MediaCardState extends State<MediaCard> with FocusStateMixin {
         (externallyDriven ? effectiveFocused : showFocusBorder);
     final focusCurve = PlatformDetection.isAppleTV
         ? Curves.easeOutCubic
-        : Curves.linear;
+        : MotionTokens.of(context).curve; // server-ui:
     final inner = GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTapDown: (_) => widget.onPressStart?.call(),

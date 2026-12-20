@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:moonfin_design/moonfin_design.dart';
 
 import '../../../preference/preference_constants.dart';
+import '../../../server_ui/motion/motion_tokens.dart';
 
 /// The Atlas panel's fill, which an open tab shares to read as joined to it.
 const kAtlasPanelColor = Color(0xFF1B1F26);
@@ -113,8 +114,8 @@ class TablineTabLabel extends StatelessWidget {
     return Center(
       child: AnimatedScale(
         scale: focused ? 1.12 : 1.0,
-        duration: _duration,
-        curve: Curves.easeOut,
+        duration: MotionTokens.of(context).fast, // server-ui:
+        curve: MotionTokens.of(context).curve, // server-ui:
         child: IntrinsicWidth(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -133,9 +134,9 @@ class TablineTabLabel extends StatelessWidget {
                       color: color,
                       fontSize: fontSize,
                       height: 1.3,
-                      fontWeight: focused
-                          ? FontWeight.w700
-                          : selected
+                      // server-ui: focus no longer changes the weight, which
+                      // reflowed the label and shifted the tabs beside it.
+                      fontWeight: selected
                           ? FontWeight.w600
                           : FontWeight.w500,
                       shadows: [

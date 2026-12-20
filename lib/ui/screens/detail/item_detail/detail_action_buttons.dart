@@ -258,8 +258,8 @@ class _HorizontalActionRowState extends State<_HorizontalActionRow> {
 
     _scrollController.animateTo(
       targetOffset,
-      duration: const Duration(milliseconds: 220),
-      curve: Curves.easeOutCubic,
+      duration: MotionTokens.read(context).standard, // server-ui:
+      curve: MotionTokens.read(context).curve, // server-ui:
     );
   }
 
@@ -274,8 +274,8 @@ class _HorizontalActionRowState extends State<_HorizontalActionRow> {
     final target = (clampedIndex * stride).clamp(0.0, maxOffset);
     _scrollController.animateTo(
       target,
-      duration: const Duration(milliseconds: 240),
-      curve: Curves.easeOutCubic,
+      duration: MotionTokens.read(context).standard, // server-ui:
+      curve: MotionTokens.read(context).curve, // server-ui:
     );
   }
 
