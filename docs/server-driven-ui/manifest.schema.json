@@ -785,6 +785,18 @@
           "type": "object",
           "properties": {
             "topBar": { "$ref": "#/$defs/topBarStyle" },
+            "defaults": {
+              "description": "Defaults for settings Moonfin's setup wizard would ask (Roxy never runs it). Each is one value or a map by form factor (tv, mobile, desktop); they apply only while the user hasn't chosen. Unknown names keep the app's default. Navigation placement is topBar.placement.",
+              "type": "object",
+              "properties": {
+                "homeRows": { "description": "v1, v2, carousel", "oneOf": [{ "type": "string" }, { "type": "object" }] },
+                "detailStyle": { "description": "classic, modern, spotlight, frost, ...", "oneOf": [{ "type": "string" }, { "type": "object" }] },
+                "mediaBar": { "description": "moonfin, makd, bookshelf, gallery, banner, aya, off", "oneOf": [{ "type": "string" }, { "type": "object" }] },
+                "topBarStyle": { "description": "classic, tabline, atlas, ...", "oneOf": [{ "type": "string" }, { "type": "object" }] },
+                "bottomBarStyle": { "description": "dock, split, strip, ...", "oneOf": [{ "type": "string" }, { "type": "object" }] },
+                "sidebarStyle": { "description": "classic, reel, mosaic, ...", "oneOf": [{ "type": "string" }, { "type": "object" }] }
+              }
+            },
             "signIn": {
               "description": "The screens before Home (server list, adding a server, Who's watching, Sign In). They wear the last manifest theme the device saw (for that server, else any), else the app's bundled one (assets/server_ui/signin-theme.json, a theme block in this schema). Every value is optional; a theme without the block still restyles them from its tokens.",
               "type": "object",

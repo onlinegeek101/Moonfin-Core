@@ -22,6 +22,7 @@ import 'media_bar_style.dart';
 import 'preference_constants.dart';
 import 'seerr_row_config.dart';
 import '../server_ui/layout/nav_placement.dart' show serverUiNavbarPosition; // server-ui
+import '../server_ui/layout/pref_defaults.dart' show serverUiPreferenceDefault; // server-ui
 
 class UserPreferences extends ChangeNotifier {
   static const _lastServerIdPreferenceKey = 'pref_last_server_id';
@@ -1070,6 +1071,11 @@ class UserPreferences extends ChangeNotifier {
     // server-ui: the manifest's navbar placement stands in for the setting.
     if (pref.key == 'pref_navbar_position') {
       if (serverUiNavbarPosition() case final placed?) return placed as T;
+    }
+    // server-ui: a theme's default stands in until the user picks their own.
+    if (serverUiPreferenceDefault(pref) case final preset?
+        when !containsPreference(pref)) {
+      return preset as T;
     }
     if (_isScopedPreference(pref)) {
       final scoped = _scopedPreference(pref);

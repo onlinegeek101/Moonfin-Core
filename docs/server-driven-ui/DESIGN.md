@@ -880,6 +880,15 @@ the UI (manifest) server at `/ui/`, both on the page's origin
   (`tools/branding/generate_roxy_icons.py --web`); CanvasKit loads from
   `build/web/canvaskit/`, so nothing comes from a CDN.
 
+**No setup wizard.** Roxy never runs Moonfin's first-run wizard (a re-run
+from Settings still does); its questions keep the app's per-device defaults
+(top bar on TV, bottom tab bar on phones, `topBar.placement` deciding where
+the manifest says). A theme's `components.defaults` (`homeRows`,
+`detailStyle`, `mediaBar`, `topBarStyle`, `bottomBarStyle`, `sidebarStyle`;
+one value or a map by form factor) stands in for those defaults until the
+user picks their own (`lib/server_ui/layout/pref_defaults.dart`, hooks in
+`UserPreferences.get` and `SetupWizardGate.shouldRun`).
+
 ## Testing
 
 `test/server_ui/detail_content_rules_test.dart` covers `detailContent`
