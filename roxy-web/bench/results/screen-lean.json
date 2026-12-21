@@ -1,0 +1,1380 @@
+[
+ {
+  "run": 0,
+  "cores": "all",
+  "client": "roxy",
+  "cold": true,
+  "firstPaint": 233,
+  "visuallyComplete": 683,
+  "lastChange": 633,
+  "startupCpuMs": 1250,
+  "rssMB": 501,
+  "keyP50": 64,
+  "keyP95": 84,
+  "keyMax": 97,
+  "keyMissed": 0,
+  "doneP50": 226,
+  "droppedPerKey": 0.1,
+  "dropRate": 0.011,
+  "freezeP95": 33,
+  "jankyKeys": 0,
+  "keys": [
+   {
+    "key": "Down",
+    "ms": 83,
+    "motionMs": 200,
+    "dropped": 1,
+    "longestFreezeMs": 33,
+    "doneMs": 283
+   },
+   {
+    "key": "Right",
+    "ms": 64,
+    "motionMs": 150,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 214
+   },
+   {
+    "key": "Right",
+    "ms": 58,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 33,
+    "doneMs": 225
+   },
+   {
+    "key": "Right",
+    "ms": 72,
+    "motionMs": 150,
+    "dropped": 0,
+    "longestFreezeMs": 33,
+    "doneMs": 222
+   },
+   {
+    "key": "Right",
+    "ms": 64,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 231
+   },
+   {
+    "key": "Right",
+    "ms": 63,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 230
+   },
+   {
+    "key": "Left",
+    "ms": 58,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 224
+   },
+   {
+    "key": "Left",
+    "ms": 71,
+    "motionMs": 150,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 221
+   },
+   {
+    "key": "Down",
+    "ms": 68,
+    "motionMs": 200,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 268
+   },
+   {
+    "key": "Right",
+    "ms": 60,
+    "motionMs": 133,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 194
+   },
+   {
+    "key": "Right",
+    "ms": 56,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 223
+   },
+   {
+    "key": "Right",
+    "ms": 52,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 33,
+    "doneMs": 218
+   },
+   {
+    "key": "Down",
+    "ms": 97,
+    "motionMs": 183,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 281
+   },
+   {
+    "key": "Right",
+    "ms": 60,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 33,
+    "doneMs": 226
+   },
+   {
+    "key": "Right",
+    "ms": 72,
+    "motionMs": 150,
+    "dropped": 0,
+    "longestFreezeMs": 33,
+    "doneMs": 222
+   },
+   {
+    "key": "Up",
+    "ms": 66,
+    "motionMs": 200,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 266
+   },
+   {
+    "key": "Left",
+    "ms": 61,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 33,
+    "doneMs": 228
+   },
+   {
+    "key": "Down",
+    "ms": 74,
+    "motionMs": 200,
+    "dropped": 0,
+    "longestFreezeMs": 33,
+    "doneMs": 274
+   },
+   {
+    "key": "Down",
+    "ms": 84,
+    "motionMs": 200,
+    "dropped": 1,
+    "longestFreezeMs": 33,
+    "doneMs": 284
+   },
+   {
+    "key": "Right",
+    "ms": 63,
+    "motionMs": 133,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 196
+   },
+   {
+    "key": "Right",
+    "ms": 59,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 225
+   },
+   {
+    "key": "Right",
+    "ms": 55,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 222
+   },
+   {
+    "key": "Up",
+    "ms": 65,
+    "motionMs": 217,
+    "dropped": 1,
+    "longestFreezeMs": 33,
+    "doneMs": 281
+   },
+   {
+    "key": "Up",
+    "ms": 78,
+    "motionMs": 200,
+    "dropped": 0,
+    "longestFreezeMs": 33,
+    "doneMs": 278
+   }
+  ],
+  "cpuMsPerKey": 270,
+  "cpuThreads": {
+   "chrome:gpu-process/VizCompositorTh": 2940,
+   "chrome:renderer/chrome": 1040,
+   "chrome:renderer/ThreadPoolForeg": 1040,
+   "chrome:renderer/Compositor": 740,
+   "chrome:main/ThreadPoolForeg": 250,
+   "chrome:renderer/ServiceWorker t": 110,
+   "chrome:utility/Chrome_ChildIOT": 90,
+   "chrome:main/chrome": 80,
+   "chrome:main/Chrome_IOThread": 80,
+   "chrome:gpu-process/Chrome_ChildIOT": 50,
+   "chrome:renderer/Chrome_ChildIOT": 40,
+   "chrome:utility/ThreadPoolForeg": 20,
+   "chrome:gpu-process/chrome": 10
+  }
+ },
+ {
+  "run": 0,
+  "cores": "all",
+  "client": "roxy",
+  "cold": false,
+  "firstPaint": 247,
+  "visuallyComplete": 730,
+  "lastChange": 580,
+  "startupCpuMs": 1280,
+  "rssMB": 490,
+  "keyP50": 67,
+  "keyP95": 78,
+  "keyMax": 83,
+  "keyMissed": 0,
+  "doneP50": 231,
+  "droppedPerKey": 0.2,
+  "dropRate": 0.015,
+  "freezeP95": 33,
+  "jankyKeys": 0,
+  "keys": [
+   {
+    "key": "Down",
+    "ms": 83,
+    "motionMs": 200,
+    "dropped": 2,
+    "longestFreezeMs": 33,
+    "doneMs": 283
+   },
+   {
+    "key": "Right",
+    "ms": 75,
+    "motionMs": 150,
+    "dropped": 0,
+    "longestFreezeMs": 33,
+    "doneMs": 225
+   },
+   {
+    "key": "Right",
+    "ms": 68,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 235
+   },
+   {
+    "key": "Right",
+    "ms": 62,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 229
+   },
+   {
+    "key": "Right",
+    "ms": 58,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 224
+   },
+   {
+    "key": "Right",
+    "ms": 64,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 231
+   },
+   {
+    "key": "Left",
+    "ms": 61,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 227
+   },
+   {
+    "key": "Left",
+    "ms": 73,
+    "motionMs": 150,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 223
+   },
+   {
+    "key": "Down",
+    "ms": 78,
+    "motionMs": 200,
+    "dropped": 0,
+    "longestFreezeMs": 33,
+    "doneMs": 278
+   },
+   {
+    "key": "Right",
+    "ms": 74,
+    "motionMs": 133,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 207
+   },
+   {
+    "key": "Right",
+    "ms": 67,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 233
+   },
+   {
+    "key": "Right",
+    "ms": 61,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 228
+   },
+   {
+    "key": "Down",
+    "ms": 74,
+    "motionMs": 200,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 274
+   },
+   {
+    "key": "Right",
+    "ms": 66,
+    "motionMs": 133,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 200
+   },
+   {
+    "key": "Right",
+    "ms": 62,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 229
+   },
+   {
+    "key": "Up",
+    "ms": 74,
+    "motionMs": 183,
+    "dropped": 1,
+    "longestFreezeMs": 33,
+    "doneMs": 258
+   },
+   {
+    "key": "Left",
+    "ms": 51,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 218
+   },
+   {
+    "key": "Down",
+    "ms": 63,
+    "motionMs": 217,
+    "dropped": 1,
+    "longestFreezeMs": 33,
+    "doneMs": 279
+   },
+   {
+    "key": "Down",
+    "ms": 76,
+    "motionMs": 183,
+    "dropped": 0,
+    "longestFreezeMs": 33,
+    "doneMs": 259
+   },
+   {
+    "key": "Right",
+    "ms": 55,
+    "motionMs": 133,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 188
+   },
+   {
+    "key": "Right",
+    "ms": 68,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 235
+   },
+   {
+    "key": "Right",
+    "ms": 63,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 230
+   },
+   {
+    "key": "Up",
+    "ms": 72,
+    "motionMs": 200,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 272
+   },
+   {
+    "key": "Up",
+    "ms": 64,
+    "motionMs": 217,
+    "dropped": 0,
+    "longestFreezeMs": 33,
+    "doneMs": 281
+   }
+  ],
+  "cpuMsPerKey": 278,
+  "cpuThreads": {
+   "chrome:gpu-process/VizCompositorTh": 2980,
+   "chrome:renderer/chrome": 1060,
+   "chrome:renderer/ThreadPoolForeg": 1050,
+   "chrome:renderer/Compositor": 770,
+   "chrome:main/ThreadPoolForeg": 390,
+   "chrome:renderer/ServiceWorker t": 110,
+   "chrome:main/chrome": 80,
+   "chrome:main/Chrome_IOThread": 80,
+   "chrome:gpu-process/Chrome_ChildIOT": 50,
+   "chrome:utility/Chrome_ChildIOT": 50,
+   "chrome:renderer/Chrome_ChildIOT": 30,
+   "chrome:utility/ThreadPoolForeg": 20,
+   "chrome:gpu-process/chrome": 10
+  }
+ },
+ {
+  "run": 1,
+  "cores": "all",
+  "client": "roxy",
+  "cold": true,
+  "firstPaint": 224,
+  "visuallyComplete": 724,
+  "lastChange": 591,
+  "startupCpuMs": 1310,
+  "rssMB": 501,
+  "keyP50": 61,
+  "keyP95": 78,
+  "keyMax": 79,
+  "keyMissed": 0,
+  "doneP50": 224,
+  "droppedPerKey": 0.4,
+  "dropRate": 0.037,
+  "freezeP95": 33,
+  "jankyKeys": 0,
+  "keys": [
+   {
+    "key": "Down",
+    "ms": 79,
+    "motionMs": 200,
+    "dropped": 0,
+    "longestFreezeMs": 33,
+    "doneMs": 279
+   },
+   {
+    "key": "Right",
+    "ms": 57,
+    "motionMs": 150,
+    "dropped": 0,
+    "longestFreezeMs": 33,
+    "doneMs": 207
+   },
+   {
+    "key": "Right",
+    "ms": 54,
+    "motionMs": 167,
+    "dropped": 1,
+    "longestFreezeMs": 33,
+    "doneMs": 221
+   },
+   {
+    "key": "Right",
+    "ms": 66,
+    "motionMs": 150,
+    "dropped": 0,
+    "longestFreezeMs": 33,
+    "doneMs": 216
+   },
+   {
+    "key": "Right",
+    "ms": 58,
+    "motionMs": 167,
+    "dropped": 1,
+    "longestFreezeMs": 33,
+    "doneMs": 225
+   },
+   {
+    "key": "Right",
+    "ms": 52,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 218
+   },
+   {
+    "key": "Left",
+    "ms": 64,
+    "motionMs": 150,
+    "dropped": 0,
+    "longestFreezeMs": 33,
+    "doneMs": 214
+   },
+   {
+    "key": "Left",
+    "ms": 56,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 222
+   },
+   {
+    "key": "Down",
+    "ms": 67,
+    "motionMs": 200,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 267
+   },
+   {
+    "key": "Right",
+    "ms": 62,
+    "motionMs": 133,
+    "dropped": 2,
+    "longestFreezeMs": 33,
+    "doneMs": 195
+   },
+   {
+    "key": "Right",
+    "ms": 57,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 33,
+    "doneMs": 224
+   },
+   {
+    "key": "Right",
+    "ms": 53,
+    "motionMs": 167,
+    "dropped": 1,
+    "longestFreezeMs": 33,
+    "doneMs": 220
+   },
+   {
+    "key": "Down",
+    "ms": 66,
+    "motionMs": 200,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 266
+   },
+   {
+    "key": "Right",
+    "ms": 61,
+    "motionMs": 117,
+    "dropped": 0,
+    "longestFreezeMs": 33,
+    "doneMs": 178
+   },
+   {
+    "key": "Right",
+    "ms": 58,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 33,
+    "doneMs": 224
+   },
+   {
+    "key": "Up",
+    "ms": 54,
+    "motionMs": 200,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 254
+   },
+   {
+    "key": "Left",
+    "ms": 68,
+    "motionMs": 167,
+    "dropped": 2,
+    "longestFreezeMs": 33,
+    "doneMs": 234
+   },
+   {
+    "key": "Down",
+    "ms": 78,
+    "motionMs": 183,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 261
+   },
+   {
+    "key": "Down",
+    "ms": 73,
+    "motionMs": 217,
+    "dropped": 1,
+    "longestFreezeMs": 33,
+    "doneMs": 289
+   },
+   {
+    "key": "Right",
+    "ms": 65,
+    "motionMs": 133,
+    "dropped": 1,
+    "longestFreezeMs": 33,
+    "doneMs": 199
+   },
+   {
+    "key": "Right",
+    "ms": 59,
+    "motionMs": 167,
+    "dropped": 1,
+    "longestFreezeMs": 33,
+    "doneMs": 226
+   },
+   {
+    "key": "Right",
+    "ms": 55,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 221
+   },
+   {
+    "key": "Up",
+    "ms": 67,
+    "motionMs": 200,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 267
+   },
+   {
+    "key": "Up",
+    "ms": 57,
+    "motionMs": 200,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 257
+   }
+  ],
+  "cpuMsPerKey": 272,
+  "cpuThreads": {
+   "chrome:gpu-process/VizCompositorTh": 2960,
+   "chrome:renderer/ThreadPoolForeg": 1070,
+   "chrome:renderer/chrome": 1060,
+   "chrome:renderer/Compositor": 730,
+   "chrome:main/ThreadPoolForeg": 240,
+   "chrome:renderer/ServiceWorker t": 120,
+   "chrome:main/chrome": 80,
+   "chrome:main/Chrome_IOThread": 80,
+   "chrome:utility/Chrome_ChildIOT": 70,
+   "chrome:gpu-process/Chrome_ChildIOT": 50,
+   "chrome:renderer/Chrome_ChildIOT": 30,
+   "chrome:gpu-process/chrome": 20,
+   "chrome:utility/ThreadPoolForeg": 10
+  }
+ },
+ {
+  "run": 1,
+  "cores": "all",
+  "client": "roxy",
+  "cold": false,
+  "firstPaint": 263,
+  "visuallyComplete": 729,
+  "lastChange": 613,
+  "startupCpuMs": 1260,
+  "rssMB": 491,
+  "keyP50": 68,
+  "keyP95": 83,
+  "keyMax": 85,
+  "keyMissed": 0,
+  "doneP50": 233,
+  "droppedPerKey": 0.2,
+  "dropRate": 0.018,
+  "freezeP95": 33,
+  "jankyKeys": 0,
+  "keys": [
+   {
+    "key": "Down",
+    "ms": 85,
+    "motionMs": 200,
+    "dropped": 0,
+    "longestFreezeMs": 33,
+    "doneMs": 285
+   },
+   {
+    "key": "Right",
+    "ms": 66,
+    "motionMs": 150,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 216
+   },
+   {
+    "key": "Right",
+    "ms": 62,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 228
+   },
+   {
+    "key": "Right",
+    "ms": 59,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 226
+   },
+   {
+    "key": "Right",
+    "ms": 72,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 238
+   },
+   {
+    "key": "Right",
+    "ms": 66,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 233
+   },
+   {
+    "key": "Left",
+    "ms": 77,
+    "motionMs": 150,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 227
+   },
+   {
+    "key": "Left",
+    "ms": 71,
+    "motionMs": 150,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 221
+   },
+   {
+    "key": "Down",
+    "ms": 68,
+    "motionMs": 217,
+    "dropped": 1,
+    "longestFreezeMs": 33,
+    "doneMs": 285
+   },
+   {
+    "key": "Right",
+    "ms": 66,
+    "motionMs": 133,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 199
+   },
+   {
+    "key": "Right",
+    "ms": 80,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 33,
+    "doneMs": 247
+   },
+   {
+    "key": "Right",
+    "ms": 72,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 238
+   },
+   {
+    "key": "Down",
+    "ms": 83,
+    "motionMs": 200,
+    "dropped": 0,
+    "longestFreezeMs": 33,
+    "doneMs": 283
+   },
+   {
+    "key": "Right",
+    "ms": 61,
+    "motionMs": 133,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 194
+   },
+   {
+    "key": "Right",
+    "ms": 57,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 223
+   },
+   {
+    "key": "Up",
+    "ms": 69,
+    "motionMs": 217,
+    "dropped": 1,
+    "longestFreezeMs": 33,
+    "doneMs": 286
+   },
+   {
+    "key": "Left",
+    "ms": 66,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 232
+   },
+   {
+    "key": "Down",
+    "ms": 80,
+    "motionMs": 200,
+    "dropped": 0,
+    "longestFreezeMs": 33,
+    "doneMs": 280
+   },
+   {
+    "key": "Down",
+    "ms": 75,
+    "motionMs": 200,
+    "dropped": 1,
+    "longestFreezeMs": 33,
+    "doneMs": 275
+   },
+   {
+    "key": "Right",
+    "ms": 67,
+    "motionMs": 133,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 201
+   },
+   {
+    "key": "Right",
+    "ms": 64,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 231
+   },
+   {
+    "key": "Right",
+    "ms": 61,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 227
+   },
+   {
+    "key": "Up",
+    "ms": 73,
+    "motionMs": 183,
+    "dropped": 1,
+    "longestFreezeMs": 33,
+    "doneMs": 256
+   },
+   {
+    "key": "Up",
+    "ms": 68,
+    "motionMs": 200,
+    "dropped": 1,
+    "longestFreezeMs": 33,
+    "doneMs": 268
+   }
+  ],
+  "cpuMsPerKey": 268,
+  "cpuThreads": {
+   "chrome:gpu-process/VizCompositorTh": 2920,
+   "chrome:renderer/ThreadPoolForeg": 1000,
+   "chrome:renderer/chrome": 990,
+   "chrome:renderer/Compositor": 720,
+   "chrome:main/ThreadPoolForeg": 420,
+   "chrome:renderer/ServiceWorker t": 100,
+   "chrome:main/chrome": 80,
+   "chrome:main/Chrome_IOThread": 60,
+   "chrome:utility/Chrome_ChildIOT": 50,
+   "chrome:gpu-process/Chrome_ChildIOT": 40,
+   "chrome:renderer/Chrome_ChildIOT": 30,
+   "chrome:utility/ThreadPoolForeg": 20,
+   "chrome:gpu-process/chrome": 10
+  }
+ },
+ {
+  "run": 2,
+  "cores": "all",
+  "client": "roxy",
+  "cold": true,
+  "firstPaint": 230,
+  "visuallyComplete": 713,
+  "lastChange": 647,
+  "startupCpuMs": 1270,
+  "rssMB": 502,
+  "keyP50": 66,
+  "keyP95": 78,
+  "keyMax": 83,
+  "keyMissed": 0,
+  "doneP50": 237,
+  "droppedPerKey": 0.3,
+  "dropRate": 0.022,
+  "freezeP95": 33,
+  "jankyKeys": 0,
+  "keys": [
+   {
+    "key": "Down",
+    "ms": 83,
+    "motionMs": 183,
+    "dropped": 1,
+    "longestFreezeMs": 33,
+    "doneMs": 267
+   },
+   {
+    "key": "Right",
+    "ms": 61,
+    "motionMs": 150,
+    "dropped": 0,
+    "longestFreezeMs": 33,
+    "doneMs": 211
+   },
+   {
+    "key": "Right",
+    "ms": 73,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 33,
+    "doneMs": 239
+   },
+   {
+    "key": "Right",
+    "ms": 66,
+    "motionMs": 167,
+    "dropped": 1,
+    "longestFreezeMs": 33,
+    "doneMs": 233
+   },
+   {
+    "key": "Right",
+    "ms": 63,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 33,
+    "doneMs": 230
+   },
+   {
+    "key": "Right",
+    "ms": 60,
+    "motionMs": 167,
+    "dropped": 1,
+    "longestFreezeMs": 33,
+    "doneMs": 226
+   },
+   {
+    "key": "Left",
+    "ms": 73,
+    "motionMs": 167,
+    "dropped": 3,
+    "longestFreezeMs": 33,
+    "doneMs": 240
+   },
+   {
+    "key": "Left",
+    "ms": 71,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 33,
+    "doneMs": 237
+   },
+   {
+    "key": "Down",
+    "ms": 66,
+    "motionMs": 200,
+    "dropped": 0,
+    "longestFreezeMs": 33,
+    "doneMs": 266
+   },
+   {
+    "key": "Right",
+    "ms": 62,
+    "motionMs": 133,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 195
+   },
+   {
+    "key": "Right",
+    "ms": 57,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 223
+   },
+   {
+    "key": "Right",
+    "ms": 70,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 237
+   },
+   {
+    "key": "Down",
+    "ms": 66,
+    "motionMs": 200,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 266
+   },
+   {
+    "key": "Right",
+    "ms": 62,
+    "motionMs": 133,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 196
+   },
+   {
+    "key": "Right",
+    "ms": 59,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 226
+   },
+   {
+    "key": "Up",
+    "ms": 73,
+    "motionMs": 200,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 273
+   },
+   {
+    "key": "Left",
+    "ms": 70,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 237
+   },
+   {
+    "key": "Down",
+    "ms": 78,
+    "motionMs": 200,
+    "dropped": 0,
+    "longestFreezeMs": 33,
+    "doneMs": 278
+   },
+   {
+    "key": "Down",
+    "ms": 73,
+    "motionMs": 200,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 273
+   },
+   {
+    "key": "Right",
+    "ms": 64,
+    "motionMs": 133,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 197
+   },
+   {
+    "key": "Right",
+    "ms": 60,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 227
+   },
+   {
+    "key": "Right",
+    "ms": 72,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 238
+   },
+   {
+    "key": "Up",
+    "ms": 63,
+    "motionMs": 200,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 263
+   },
+   {
+    "key": "Up",
+    "ms": 77,
+    "motionMs": 183,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 260
+   }
+  ],
+  "cpuMsPerKey": 267,
+  "cpuThreads": {
+   "chrome:gpu-process/VizCompositorTh": 2920,
+   "chrome:renderer/ThreadPoolForeg": 1010,
+   "chrome:renderer/chrome": 990,
+   "chrome:renderer/Compositor": 730,
+   "chrome:main/ThreadPoolForeg": 280,
+   "chrome:renderer/ServiceWorker t": 110,
+   "chrome:main/chrome": 90,
+   "chrome:main/Chrome_IOThread": 80,
+   "chrome:utility/Chrome_ChildIOT": 80,
+   "chrome:gpu-process/Chrome_ChildIOT": 40,
+   "chrome:renderer/Chrome_ChildIOT": 40,
+   "chrome:utility/ThreadPoolForeg": 30,
+   "chrome:gpu-process/chrome": 10
+  }
+ },
+ {
+  "run": 2,
+  "cores": "all",
+  "client": "roxy",
+  "cold": false,
+  "firstPaint": 256,
+  "visuallyComplete": 723,
+  "lastChange": 606,
+  "startupCpuMs": 1210,
+  "rssMB": 490,
+  "keyP50": 69,
+  "keyP95": 80,
+  "keyMax": 90,
+  "keyMissed": 0,
+  "doneP50": 236,
+  "droppedPerKey": 0,
+  "dropRate": 0.004,
+  "freezeP95": 33,
+  "jankyKeys": 0,
+  "keys": [
+   {
+    "key": "Down",
+    "ms": 68,
+    "motionMs": 217,
+    "dropped": 1,
+    "longestFreezeMs": 33,
+    "doneMs": 284
+   },
+   {
+    "key": "Right",
+    "ms": 64,
+    "motionMs": 150,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 214
+   },
+   {
+    "key": "Right",
+    "ms": 76,
+    "motionMs": 150,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 226
+   },
+   {
+    "key": "Right",
+    "ms": 71,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 238
+   },
+   {
+    "key": "Right",
+    "ms": 66,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 233
+   },
+   {
+    "key": "Right",
+    "ms": 62,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 228
+   },
+   {
+    "key": "Left",
+    "ms": 75,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 242
+   },
+   {
+    "key": "Left",
+    "ms": 68,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 234
+   },
+   {
+    "key": "Down",
+    "ms": 80,
+    "motionMs": 183,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 263
+   },
+   {
+    "key": "Right",
+    "ms": 59,
+    "motionMs": 133,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 192
+   },
+   {
+    "key": "Right",
+    "ms": 73,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 33,
+    "doneMs": 240
+   },
+   {
+    "key": "Right",
+    "ms": 69,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 236
+   },
+   {
+    "key": "Down",
+    "ms": 66,
+    "motionMs": 200,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 266
+   },
+   {
+    "key": "Right",
+    "ms": 63,
+    "motionMs": 133,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 197
+   },
+   {
+    "key": "Right",
+    "ms": 60,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 227
+   },
+   {
+    "key": "Up",
+    "ms": 90,
+    "motionMs": 200,
+    "dropped": 0,
+    "longestFreezeMs": 33,
+    "doneMs": 290
+   },
+   {
+    "key": "Left",
+    "ms": 69,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 236
+   },
+   {
+    "key": "Down",
+    "ms": 64,
+    "motionMs": 200,
+    "dropped": 0,
+    "longestFreezeMs": 33,
+    "doneMs": 264
+   },
+   {
+    "key": "Down",
+    "ms": 77,
+    "motionMs": 200,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 277
+   },
+   {
+    "key": "Right",
+    "ms": 72,
+    "motionMs": 133,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 205
+   },
+   {
+    "key": "Right",
+    "ms": 69,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 236
+   },
+   {
+    "key": "Right",
+    "ms": 63,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 230
+   },
+   {
+    "key": "Up",
+    "ms": 75,
+    "motionMs": 217,
+    "dropped": 0,
+    "longestFreezeMs": 33,
+    "doneMs": 292
+   },
+   {
+    "key": "Up",
+    "ms": 69,
+    "motionMs": 200,
+    "dropped": 0,
+    "longestFreezeMs": 33,
+    "doneMs": 269
+   }
+  ],
+  "cpuMsPerKey": 275,
+  "cpuThreads": {
+   "chrome:gpu-process/VizCompositorTh": 2980,
+   "chrome:renderer/ThreadPoolForeg": 1070,
+   "chrome:renderer/chrome": 1040,
+   "chrome:renderer/Compositor": 740,
+   "chrome:main/ThreadPoolForeg": 350,
+   "chrome:main/chrome": 90,
+   "chrome:renderer/ServiceWorker t": 90,
+   "chrome:main/Chrome_IOThread": 70,
+   "chrome:gpu-process/Chrome_ChildIOT": 60,
+   "chrome:utility/Chrome_ChildIOT": 50,
+   "chrome:renderer/Chrome_ChildIOT": 50
+  }
+ }
+]

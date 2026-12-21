@@ -70,6 +70,9 @@ class Destinations {
   // General
   static const home = '/home';
 
+  /// Web UI mode's full-screen host, shown in place of [home].
+  static const webShell = '/web-ui';
+
   /// The Watch Parties screen, `?code=` joining a room as it opens. Party
   /// pushes and invite links land here.
   static const watchParty = '/watch-party';

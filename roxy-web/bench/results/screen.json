@@ -1,0 +1,2631 @@
+[
+ {
+  "run": 0,
+  "cores": "all",
+  "client": "native",
+  "cold": true,
+  "firstPaint": 204,
+  "visuallyComplete": 2571,
+  "lastChange": 2571,
+  "startupCpuMs": 3520,
+  "rssMB": 588,
+  "keyP50": 190,
+  "keyP95": 462,
+  "keyMax": 462,
+  "keyMissed": 4,
+  "doneP50": 773,
+  "droppedPerKey": 20.9,
+  "dropRate": 0.666,
+  "freezeP95": 167,
+  "jankyKeys": 19,
+  "keys": [
+   {
+    "key": "Down",
+    "ms": null
+   },
+   {
+    "key": "Right",
+    "ms": 462,
+    "motionMs": 367,
+    "dropped": 16,
+    "longestFreezeMs": 83,
+    "doneMs": 829
+   },
+   {
+    "key": "Right",
+    "ms": 322,
+    "motionMs": 383,
+    "dropped": 17,
+    "longestFreezeMs": 117,
+    "doneMs": 705
+   },
+   {
+    "key": "Right",
+    "ms": 296,
+    "motionMs": 483,
+    "dropped": 23,
+    "longestFreezeMs": 117,
+    "doneMs": 779
+   },
+   {
+    "key": "Right",
+    "ms": 306,
+    "motionMs": 467,
+    "dropped": 21,
+    "longestFreezeMs": 117,
+    "doneMs": 773
+   },
+   {
+    "key": "Right",
+    "ms": 330,
+    "motionMs": 483,
+    "dropped": 21,
+    "longestFreezeMs": 117,
+    "doneMs": 813
+   },
+   {
+    "key": "Left",
+    "ms": 307,
+    "motionMs": 500,
+    "dropped": 24,
+    "longestFreezeMs": 167,
+    "doneMs": 807
+   },
+   {
+    "key": "Left",
+    "ms": 384,
+    "motionMs": 433,
+    "dropped": 19,
+    "longestFreezeMs": 117,
+    "doneMs": 817
+   },
+   {
+    "key": "Down",
+    "ms": 344,
+    "motionMs": 383,
+    "dropped": 19,
+    "longestFreezeMs": 167,
+    "doneMs": 728
+   },
+   {
+    "key": "Right",
+    "ms": 186,
+    "motionMs": 0,
+    "dropped": 0,
+    "longestFreezeMs": 0,
+    "doneMs": 186
+   },
+   {
+    "key": "Right",
+    "ms": null
+   },
+   {
+    "key": "Right",
+    "ms": null
+   },
+   {
+    "key": "Down",
+    "ms": 139,
+    "motionMs": 483,
+    "dropped": 20,
+    "longestFreezeMs": 133,
+    "doneMs": 623
+   },
+   {
+    "key": "Right",
+    "ms": 16,
+    "motionMs": 767,
+    "dropped": 32,
+    "longestFreezeMs": 133,
+    "doneMs": 783
+   },
+   {
+    "key": "Right",
+    "ms": 174,
+    "motionMs": 650,
+    "dropped": 26,
+    "longestFreezeMs": 67,
+    "doneMs": 824
+   },
+   {
+    "key": "Up",
+    "ms": 189,
+    "motionMs": 550,
+    "dropped": 21,
+    "longestFreezeMs": 67,
+    "doneMs": 739
+   },
+   {
+    "key": "Left",
+    "ms": null
+   },
+   {
+    "key": "Down",
+    "ms": 145,
+    "motionMs": 650,
+    "dropped": 24,
+    "longestFreezeMs": 67,
+    "doneMs": 795
+   },
+   {
+    "key": "Down",
+    "ms": 190,
+    "motionMs": 583,
+    "dropped": 22,
+    "longestFreezeMs": 83,
+    "doneMs": 773
+   },
+   {
+    "key": "Right",
+    "ms": 146,
+    "motionMs": 600,
+    "dropped": 24,
+    "longestFreezeMs": 133,
+    "doneMs": 746
+   },
+   {
+    "key": "Right",
+    "ms": 172,
+    "motionMs": 583,
+    "dropped": 23,
+    "longestFreezeMs": 100,
+    "doneMs": 756
+   },
+   {
+    "key": "Right",
+    "ms": 179,
+    "motionMs": 567,
+    "dropped": 21,
+    "longestFreezeMs": 83,
+    "doneMs": 745
+   },
+   {
+    "key": "Up",
+    "ms": 196,
+    "motionMs": 600,
+    "dropped": 22,
+    "longestFreezeMs": 67,
+    "doneMs": 796
+   },
+   {
+    "key": "Up",
+    "ms": 185,
+    "motionMs": 567,
+    "dropped": 22,
+    "longestFreezeMs": 67,
+    "doneMs": 752
+   }
+  ],
+  "cpuMsPerKey": 1808,
+  "cpuThreads": {
+   "moonfin:main/llvmpipe-#": 34600,
+   "moonfin:main/io.flutter.rast": 5060,
+   "moonfin:main/moonfin": 2800,
+   "moonfin:main/DartWorker": 710,
+   "moonfin:main/io.worker.#": 150,
+   "moonfin:main/io.flutter.io": 70,
+   "moonfin:main/moonfin:disk$#": 10
+  }
+ },
+ {
+  "run": 0,
+  "cores": "all",
+  "client": "native",
+  "cold": false,
+  "firstPaint": 221,
+  "visuallyComplete": 1471,
+  "lastChange": 1471,
+  "startupCpuMs": 4710,
+  "rssMB": 567,
+  "keyP50": 214,
+  "keyP95": 429,
+  "keyMax": 429,
+  "keyMissed": 4,
+  "doneP50": 779,
+  "droppedPerKey": 20.8,
+  "dropRate": 0.67,
+  "freezeP95": 133,
+  "jankyKeys": 19,
+  "keys": [
+   {
+    "key": "Down",
+    "ms": null
+   },
+   {
+    "key": "Right",
+    "ms": 422,
+    "motionMs": 417,
+    "dropped": 19,
+    "longestFreezeMs": 100,
+    "doneMs": 839
+   },
+   {
+    "key": "Right",
+    "ms": 429,
+    "motionMs": 350,
+    "dropped": 15,
+    "longestFreezeMs": 100,
+    "doneMs": 779
+   },
+   {
+    "key": "Right",
+    "ms": 317,
+    "motionMs": 483,
+    "dropped": 23,
+    "longestFreezeMs": 133,
+    "doneMs": 801
+   },
+   {
+    "key": "Right",
+    "ms": 336,
+    "motionMs": 450,
+    "dropped": 19,
+    "longestFreezeMs": 100,
+    "doneMs": 786
+   },
+   {
+    "key": "Right",
+    "ms": 322,
+    "motionMs": 483,
+    "dropped": 21,
+    "longestFreezeMs": 100,
+    "doneMs": 805
+   },
+   {
+    "key": "Left",
+    "ms": 342,
+    "motionMs": 500,
+    "dropped": 22,
+    "longestFreezeMs": 100,
+    "doneMs": 842
+   },
+   {
+    "key": "Left",
+    "ms": 412,
+    "motionMs": 383,
+    "dropped": 17,
+    "longestFreezeMs": 117,
+    "doneMs": 795
+   },
+   {
+    "key": "Down",
+    "ms": 297,
+    "motionMs": 317,
+    "dropped": 15,
+    "longestFreezeMs": 117,
+    "doneMs": 613
+   },
+   {
+    "key": "Right",
+    "ms": 169,
+    "motionMs": 0,
+    "dropped": 0,
+    "longestFreezeMs": 0,
+    "doneMs": 169
+   },
+   {
+    "key": "Right",
+    "ms": null
+   },
+   {
+    "key": "Right",
+    "ms": null
+   },
+   {
+    "key": "Down",
+    "ms": 140,
+    "motionMs": 467,
+    "dropped": 19,
+    "longestFreezeMs": 117,
+    "doneMs": 606
+   },
+   {
+    "key": "Right",
+    "ms": 31,
+    "motionMs": 683,
+    "dropped": 27,
+    "longestFreezeMs": 83,
+    "doneMs": 715
+   },
+   {
+    "key": "Right",
+    "ms": 208,
+    "motionMs": 567,
+    "dropped": 22,
+    "longestFreezeMs": 83,
+    "doneMs": 774
+   },
+   {
+    "key": "Up",
+    "ms": 155,
+    "motionMs": 600,
+    "dropped": 25,
+    "longestFreezeMs": 117,
+    "doneMs": 755
+   },
+   {
+    "key": "Left",
+    "ms": null
+   },
+   {
+    "key": "Down",
+    "ms": 157,
+    "motionMs": 767,
+    "dropped": 31,
+    "longestFreezeMs": 117,
+    "doneMs": 923
+   },
+   {
+    "key": "Down",
+    "ms": 246,
+    "motionMs": 667,
+    "dropped": 28,
+    "longestFreezeMs": 117,
+    "doneMs": 913
+   },
+   {
+    "key": "Right",
+    "ms": 141,
+    "motionMs": 583,
+    "dropped": 23,
+    "longestFreezeMs": 83,
+    "doneMs": 724
+   },
+   {
+    "key": "Right",
+    "ms": 159,
+    "motionMs": 600,
+    "dropped": 25,
+    "longestFreezeMs": 100,
+    "doneMs": 759
+   },
+   {
+    "key": "Right",
+    "ms": 210,
+    "motionMs": 483,
+    "dropped": 18,
+    "longestFreezeMs": 117,
+    "doneMs": 693
+   },
+   {
+    "key": "Up",
+    "ms": 214,
+    "motionMs": 600,
+    "dropped": 22,
+    "longestFreezeMs": 83,
+    "doneMs": 814
+   },
+   {
+    "key": "Up",
+    "ms": 177,
+    "motionMs": 583,
+    "dropped": 24,
+    "longestFreezeMs": 83,
+    "doneMs": 761
+   }
+  ],
+  "cpuMsPerKey": 1809,
+  "cpuThreads": {
+   "moonfin:main/llvmpipe-#": 35070,
+   "moonfin:main/io.flutter.rast": 4670,
+   "moonfin:main/moonfin": 2940,
+   "moonfin:main/DartWorker": 460,
+   "moonfin:main/io.worker.#": 190,
+   "moonfin:main/io.flutter.io": 80
+  }
+ },
+ {
+  "run": 0,
+  "cores": "all",
+  "client": "roxy",
+  "cold": true,
+  "firstPaint": 224,
+  "visuallyComplete": 724,
+  "lastChange": 557,
+  "startupCpuMs": 1400,
+  "rssMB": 512,
+  "keyP50": 95,
+  "keyP95": 106,
+  "keyMax": 107,
+  "keyMissed": 0,
+  "doneP50": 277,
+  "droppedPerKey": 0.3,
+  "dropRate": 0.024,
+  "freezeP95": 33,
+  "jankyKeys": 0,
+  "keys": [
+   {
+    "key": "Down",
+    "ms": 100,
+    "motionMs": 217,
+    "dropped": 0,
+    "longestFreezeMs": 33,
+    "doneMs": 317
+   },
+   {
+    "key": "Right",
+    "ms": 93,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 260
+   },
+   {
+    "key": "Right",
+    "ms": 88,
+    "motionMs": 183,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 271
+   },
+   {
+    "key": "Right",
+    "ms": 98,
+    "motionMs": 183,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 281
+   },
+   {
+    "key": "Right",
+    "ms": 89,
+    "motionMs": 183,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 272
+   },
+   {
+    "key": "Right",
+    "ms": 94,
+    "motionMs": 183,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 277
+   },
+   {
+    "key": "Left",
+    "ms": 104,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 271
+   },
+   {
+    "key": "Left",
+    "ms": 98,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 265
+   },
+   {
+    "key": "Down",
+    "ms": 92,
+    "motionMs": 200,
+    "dropped": 1,
+    "longestFreezeMs": 33,
+    "doneMs": 292
+   },
+   {
+    "key": "Right",
+    "ms": 85,
+    "motionMs": 150,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 235
+   },
+   {
+    "key": "Right",
+    "ms": 94,
+    "motionMs": 183,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 277
+   },
+   {
+    "key": "Right",
+    "ms": 102,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 269
+   },
+   {
+    "key": "Down",
+    "ms": 93,
+    "motionMs": 233,
+    "dropped": 2,
+    "longestFreezeMs": 33,
+    "doneMs": 326
+   },
+   {
+    "key": "Right",
+    "ms": 85,
+    "motionMs": 150,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 235
+   },
+   {
+    "key": "Right",
+    "ms": 95,
+    "motionMs": 183,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 278
+   },
+   {
+    "key": "Up",
+    "ms": 106,
+    "motionMs": 200,
+    "dropped": 1,
+    "longestFreezeMs": 33,
+    "doneMs": 306
+   },
+   {
+    "key": "Left",
+    "ms": 94,
+    "motionMs": 183,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 277
+   },
+   {
+    "key": "Down",
+    "ms": 105,
+    "motionMs": 183,
+    "dropped": 0,
+    "longestFreezeMs": 33,
+    "doneMs": 288
+   },
+   {
+    "key": "Down",
+    "ms": 99,
+    "motionMs": 200,
+    "dropped": 1,
+    "longestFreezeMs": 33,
+    "doneMs": 299
+   },
+   {
+    "key": "Right",
+    "ms": 91,
+    "motionMs": 150,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 241
+   },
+   {
+    "key": "Right",
+    "ms": 102,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 268
+   },
+   {
+    "key": "Right",
+    "ms": 93,
+    "motionMs": 183,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 277
+   },
+   {
+    "key": "Up",
+    "ms": 102,
+    "motionMs": 217,
+    "dropped": 1,
+    "longestFreezeMs": 33,
+    "doneMs": 318
+   },
+   {
+    "key": "Up",
+    "ms": 107,
+    "motionMs": 200,
+    "dropped": 1,
+    "longestFreezeMs": 33,
+    "doneMs": 307
+   }
+  ],
+  "cpuMsPerKey": 239,
+  "cpuThreads": {
+   "chrome:gpu-process/VizCompositorTh": 2340,
+   "chrome:renderer/chrome": 1080,
+   "chrome:renderer/ThreadPoolForeg": 940,
+   "chrome:renderer/Compositor": 640,
+   "chrome:main/ThreadPoolForeg": 220,
+   "chrome:main/chrome": 120,
+   "chrome:renderer/ServiceWorker t": 110,
+   "chrome:main/Chrome_IOThread": 80,
+   "chrome:utility/Chrome_ChildIOT": 80,
+   "chrome:gpu-process/Chrome_ChildIOT": 60,
+   "chrome:renderer/Chrome_ChildIOT": 40,
+   "chrome:utility/ThreadPoolForeg": 20,
+   "chrome:gpu-process/chrome": 10
+  }
+ },
+ {
+  "run": 0,
+  "cores": "all",
+  "client": "roxy",
+  "cold": false,
+  "firstPaint": 306,
+  "visuallyComplete": 856,
+  "lastChange": 723,
+  "startupCpuMs": 1490,
+  "rssMB": 502,
+  "keyP50": 84,
+  "keyP95": 90,
+  "keyMax": 94,
+  "keyMissed": 0,
+  "doneP50": 260,
+  "droppedPerKey": 0.1,
+  "dropRate": 0.01,
+  "freezeP95": 33,
+  "jankyKeys": 0,
+  "keys": [
+   {
+    "key": "Down",
+    "ms": 90,
+    "motionMs": 217,
+    "dropped": 0,
+    "longestFreezeMs": 33,
+    "doneMs": 306
+   },
+   {
+    "key": "Right",
+    "ms": 82,
+    "motionMs": 150,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 232
+   },
+   {
+    "key": "Right",
+    "ms": 77,
+    "motionMs": 183,
+    "dropped": 0,
+    "longestFreezeMs": 33,
+    "doneMs": 260
+   },
+   {
+    "key": "Right",
+    "ms": 88,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 255
+   },
+   {
+    "key": "Right",
+    "ms": 82,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 33,
+    "doneMs": 249
+   },
+   {
+    "key": "Right",
+    "ms": 77,
+    "motionMs": 183,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 260
+   },
+   {
+    "key": "Left",
+    "ms": 89,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 256
+   },
+   {
+    "key": "Left",
+    "ms": 84,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 33,
+    "doneMs": 250
+   },
+   {
+    "key": "Down",
+    "ms": 78,
+    "motionMs": 217,
+    "dropped": 0,
+    "longestFreezeMs": 33,
+    "doneMs": 295
+   },
+   {
+    "key": "Right",
+    "ms": 74,
+    "motionMs": 150,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 224
+   },
+   {
+    "key": "Right",
+    "ms": 84,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 251
+   },
+   {
+    "key": "Right",
+    "ms": 79,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 246
+   },
+   {
+    "key": "Down",
+    "ms": 90,
+    "motionMs": 217,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 307
+   },
+   {
+    "key": "Right",
+    "ms": 84,
+    "motionMs": 133,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 217
+   },
+   {
+    "key": "Right",
+    "ms": 80,
+    "motionMs": 183,
+    "dropped": 1,
+    "longestFreezeMs": 33,
+    "doneMs": 263
+   },
+   {
+    "key": "Up",
+    "ms": 85,
+    "motionMs": 233,
+    "dropped": 2,
+    "longestFreezeMs": 33,
+    "doneMs": 318
+   },
+   {
+    "key": "Left",
+    "ms": 94,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 261
+   },
+   {
+    "key": "Down",
+    "ms": 87,
+    "motionMs": 217,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 304
+   },
+   {
+    "key": "Down",
+    "ms": 83,
+    "motionMs": 217,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 299
+   },
+   {
+    "key": "Right",
+    "ms": 75,
+    "motionMs": 150,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 225
+   },
+   {
+    "key": "Right",
+    "ms": 85,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 251
+   },
+   {
+    "key": "Right",
+    "ms": 78,
+    "motionMs": 183,
+    "dropped": 0,
+    "longestFreezeMs": 33,
+    "doneMs": 262
+   },
+   {
+    "key": "Up",
+    "ms": 87,
+    "motionMs": 200,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 287
+   },
+   {
+    "key": "Up",
+    "ms": 81,
+    "motionMs": 233,
+    "dropped": 0,
+    "longestFreezeMs": 33,
+    "doneMs": 315
+   }
+  ],
+  "cpuMsPerKey": 229,
+  "cpuThreads": {
+   "chrome:gpu-process/VizCompositorTh": 2230,
+   "chrome:renderer/chrome": 970,
+   "chrome:renderer/ThreadPoolForeg": 920,
+   "chrome:renderer/Compositor": 580,
+   "chrome:main/ThreadPoolForeg": 340,
+   "chrome:main/chrome": 110,
+   "chrome:renderer/ServiceWorker t": 80,
+   "chrome:main/Chrome_IOThread": 70,
+   "chrome:utility/Chrome_ChildIOT": 60,
+   "chrome:gpu-process/Chrome_ChildIOT": 50,
+   "chrome:renderer/Chrome_ChildIOT": 40,
+   "chrome:gpu-process/chrome": 20,
+   "chrome:utility/ThreadPoolForeg": 20
+  }
+ },
+ {
+  "run": 1,
+  "cores": "all",
+  "client": "native",
+  "cold": true,
+  "firstPaint": 217,
+  "visuallyComplete": 2951,
+  "lastChange": 2951,
+  "startupCpuMs": 4930,
+  "rssMB": 556,
+  "keyP50": 181,
+  "keyP95": 479,
+  "keyMax": 479,
+  "keyMissed": 4,
+  "doneP50": 802,
+  "droppedPerKey": 22.6,
+  "dropRate": 0.688,
+  "freezeP95": 167,
+  "jankyKeys": 19,
+  "keys": [
+   {
+    "key": "Down",
+    "ms": null
+   },
+   {
+    "key": "Right",
+    "ms": 479,
+    "motionMs": 350,
+    "dropped": 15,
+    "longestFreezeMs": 83,
+    "doneMs": 829
+   },
+   {
+    "key": "Right",
+    "ms": 340,
+    "motionMs": 500,
+    "dropped": 22,
+    "longestFreezeMs": 117,
+    "doneMs": 840
+   },
+   {
+    "key": "Right",
+    "ms": 333,
+    "motionMs": 433,
+    "dropped": 20,
+    "longestFreezeMs": 100,
+    "doneMs": 767
+   },
+   {
+    "key": "Right",
+    "ms": 312,
+    "motionMs": 533,
+    "dropped": 24,
+    "longestFreezeMs": 117,
+    "doneMs": 846
+   },
+   {
+    "key": "Right",
+    "ms": 341,
+    "motionMs": 500,
+    "dropped": 22,
+    "longestFreezeMs": 150,
+    "doneMs": 841
+   },
+   {
+    "key": "Left",
+    "ms": 302,
+    "motionMs": 517,
+    "dropped": 23,
+    "longestFreezeMs": 100,
+    "doneMs": 818
+   },
+   {
+    "key": "Left",
+    "ms": 377,
+    "motionMs": 433,
+    "dropped": 18,
+    "longestFreezeMs": 83,
+    "doneMs": 810
+   },
+   {
+    "key": "Down",
+    "ms": 320,
+    "motionMs": 433,
+    "dropped": 22,
+    "longestFreezeMs": 167,
+    "doneMs": 754
+   },
+   {
+    "key": "Right",
+    "ms": 165,
+    "motionMs": 0,
+    "dropped": 0,
+    "longestFreezeMs": 0,
+    "doneMs": 165
+   },
+   {
+    "key": "Right",
+    "ms": null
+   },
+   {
+    "key": "Right",
+    "ms": null
+   },
+   {
+    "key": "Down",
+    "ms": 163,
+    "motionMs": 433,
+    "dropped": 17,
+    "longestFreezeMs": 133,
+    "doneMs": 596
+   },
+   {
+    "key": "Right",
+    "ms": 7,
+    "motionMs": 733,
+    "dropped": 31,
+    "longestFreezeMs": 100,
+    "doneMs": 741
+   },
+   {
+    "key": "Right",
+    "ms": 152,
+    "motionMs": 650,
+    "dropped": 28,
+    "longestFreezeMs": 117,
+    "doneMs": 802
+   },
+   {
+    "key": "Up",
+    "ms": 162,
+    "motionMs": 633,
+    "dropped": 27,
+    "longestFreezeMs": 67,
+    "doneMs": 796
+   },
+   {
+    "key": "Left",
+    "ms": null
+   },
+   {
+    "key": "Down",
+    "ms": 181,
+    "motionMs": 733,
+    "dropped": 30,
+    "longestFreezeMs": 83,
+    "doneMs": 914
+   },
+   {
+    "key": "Down",
+    "ms": 223,
+    "motionMs": 700,
+    "dropped": 30,
+    "longestFreezeMs": 167,
+    "doneMs": 923
+   },
+   {
+    "key": "Right",
+    "ms": 163,
+    "motionMs": 583,
+    "dropped": 25,
+    "longestFreezeMs": 100,
+    "doneMs": 747
+   },
+   {
+    "key": "Right",
+    "ms": 140,
+    "motionMs": 633,
+    "dropped": 26,
+    "longestFreezeMs": 100,
+    "doneMs": 774
+   },
+   {
+    "key": "Right",
+    "ms": 166,
+    "motionMs": 517,
+    "dropped": 19,
+    "longestFreezeMs": 67,
+    "doneMs": 683
+   },
+   {
+    "key": "Up",
+    "ms": 178,
+    "motionMs": 717,
+    "dropped": 30,
+    "longestFreezeMs": 100,
+    "doneMs": 894
+   },
+   {
+    "key": "Up",
+    "ms": 164,
+    "motionMs": 567,
+    "dropped": 22,
+    "longestFreezeMs": 100,
+    "doneMs": 731
+   }
+  ],
+  "cpuMsPerKey": 1793,
+  "cpuThreads": {
+   "moonfin:main/llvmpipe-#": 34030,
+   "moonfin:main/io.flutter.rast": 5070,
+   "moonfin:main/moonfin": 2910,
+   "moonfin:main/DartWorker": 770,
+   "moonfin:main/io.worker.#": 160,
+   "moonfin:main/io.flutter.io": 70,
+   "moonfin:main/moonfin:disk$#": 20,
+   "moonfin:main/dart:io EventHa": 10
+  }
+ },
+ {
+  "run": 1,
+  "cores": "all",
+  "client": "native",
+  "cold": false,
+  "firstPaint": 209,
+  "visuallyComplete": 1443,
+  "lastChange": 1443,
+  "startupCpuMs": 4500,
+  "rssMB": 584,
+  "keyP50": 198,
+  "keyP95": 376,
+  "keyMax": 376,
+  "keyMissed": 4,
+  "doneP50": 783,
+  "droppedPerKey": 21.1,
+  "dropRate": 0.671,
+  "freezeP95": 167,
+  "jankyKeys": 19,
+  "keys": [
+   {
+    "key": "Down",
+    "ms": null
+   },
+   {
+    "key": "Right",
+    "ms": 366,
+    "motionMs": 417,
+    "dropped": 19,
+    "longestFreezeMs": 133,
+    "doneMs": 783
+   },
+   {
+    "key": "Right",
+    "ms": 327,
+    "motionMs": 500,
+    "dropped": 23,
+    "longestFreezeMs": 150,
+    "doneMs": 827
+   },
+   {
+    "key": "Right",
+    "ms": 337,
+    "motionMs": 417,
+    "dropped": 18,
+    "longestFreezeMs": 83,
+    "doneMs": 753
+   },
+   {
+    "key": "Right",
+    "ms": 346,
+    "motionMs": 450,
+    "dropped": 20,
+    "longestFreezeMs": 117,
+    "doneMs": 796
+   },
+   {
+    "key": "Right",
+    "ms": 307,
+    "motionMs": 517,
+    "dropped": 24,
+    "longestFreezeMs": 133,
+    "doneMs": 824
+   },
+   {
+    "key": "Left",
+    "ms": 297,
+    "motionMs": 500,
+    "dropped": 22,
+    "longestFreezeMs": 83,
+    "doneMs": 797
+   },
+   {
+    "key": "Left",
+    "ms": 376,
+    "motionMs": 350,
+    "dropped": 15,
+    "longestFreezeMs": 100,
+    "doneMs": 726
+   },
+   {
+    "key": "Down",
+    "ms": 304,
+    "motionMs": 433,
+    "dropped": 21,
+    "longestFreezeMs": 133,
+    "doneMs": 737
+   },
+   {
+    "key": "Right",
+    "ms": 143,
+    "motionMs": 0,
+    "dropped": 0,
+    "longestFreezeMs": 0,
+    "doneMs": 143
+   },
+   {
+    "key": "Right",
+    "ms": null
+   },
+   {
+    "key": "Right",
+    "ms": null
+   },
+   {
+    "key": "Down",
+    "ms": 153,
+    "motionMs": 467,
+    "dropped": 18,
+    "longestFreezeMs": 100,
+    "doneMs": 620
+   },
+   {
+    "key": "Right",
+    "ms": 81,
+    "motionMs": 533,
+    "dropped": 20,
+    "longestFreezeMs": 83,
+    "doneMs": 614
+   },
+   {
+    "key": "Right",
+    "ms": 176,
+    "motionMs": 533,
+    "dropped": 20,
+    "longestFreezeMs": 83,
+    "doneMs": 709
+   },
+   {
+    "key": "Up",
+    "ms": 198,
+    "motionMs": 467,
+    "dropped": 17,
+    "longestFreezeMs": 67,
+    "doneMs": 664
+   },
+   {
+    "key": "Left",
+    "ms": null
+   },
+   {
+    "key": "Down",
+    "ms": 139,
+    "motionMs": 717,
+    "dropped": 27,
+    "longestFreezeMs": 100,
+    "doneMs": 855
+   },
+   {
+    "key": "Down",
+    "ms": 166,
+    "motionMs": 650,
+    "dropped": 26,
+    "longestFreezeMs": 167,
+    "doneMs": 816
+   },
+   {
+    "key": "Right",
+    "ms": 111,
+    "motionMs": 683,
+    "dropped": 29,
+    "longestFreezeMs": 100,
+    "doneMs": 795
+   },
+   {
+    "key": "Right",
+    "ms": 182,
+    "motionMs": 583,
+    "dropped": 24,
+    "longestFreezeMs": 100,
+    "doneMs": 766
+   },
+   {
+    "key": "Right",
+    "ms": 210,
+    "motionMs": 567,
+    "dropped": 22,
+    "longestFreezeMs": 117,
+    "doneMs": 777
+   },
+   {
+    "key": "Up",
+    "ms": 151,
+    "motionMs": 717,
+    "dropped": 30,
+    "longestFreezeMs": 100,
+    "doneMs": 867
+   },
+   {
+    "key": "Up",
+    "ms": 178,
+    "motionMs": 667,
+    "dropped": 28,
+    "longestFreezeMs": 83,
+    "doneMs": 844
+   }
+  ],
+  "cpuMsPerKey": 1827,
+  "cpuThreads": {
+   "moonfin:main/llvmpipe-#": 35600,
+   "moonfin:main/io.flutter.rast": 4730,
+   "moonfin:main/moonfin": 2900,
+   "moonfin:main/DartWorker": 370,
+   "moonfin:main/io.worker.#": 150,
+   "moonfin:main/io.flutter.io": 80,
+   "moonfin:main/dart:io EventHa": 10
+  }
+ },
+ {
+  "run": 1,
+  "cores": "all",
+  "client": "roxy",
+  "cold": true,
+  "firstPaint": 232,
+  "visuallyComplete": 682,
+  "lastChange": 549,
+  "startupCpuMs": 1250,
+  "rssMB": 512,
+  "keyP50": 85,
+  "keyP95": 95,
+  "keyMax": 98,
+  "keyMissed": 0,
+  "doneP50": 267,
+  "droppedPerKey": 0.2,
+  "dropRate": 0.014,
+  "freezeP95": 33,
+  "jankyKeys": 0,
+  "keys": [
+   {
+    "key": "Down",
+    "ms": 90,
+    "motionMs": 233,
+    "dropped": 0,
+    "longestFreezeMs": 33,
+    "doneMs": 323
+   },
+   {
+    "key": "Right",
+    "ms": 83,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 250
+   },
+   {
+    "key": "Right",
+    "ms": 93,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 259
+   },
+   {
+    "key": "Right",
+    "ms": 83,
+    "motionMs": 183,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 267
+   },
+   {
+    "key": "Right",
+    "ms": 92,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 258
+   },
+   {
+    "key": "Right",
+    "ms": 84,
+    "motionMs": 183,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 268
+   },
+   {
+    "key": "Left",
+    "ms": 95,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 261
+   },
+   {
+    "key": "Left",
+    "ms": 83,
+    "motionMs": 183,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 267
+   },
+   {
+    "key": "Down",
+    "ms": 94,
+    "motionMs": 200,
+    "dropped": 0,
+    "longestFreezeMs": 33,
+    "doneMs": 294
+   },
+   {
+    "key": "Right",
+    "ms": 83,
+    "motionMs": 150,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 233
+   },
+   {
+    "key": "Right",
+    "ms": 76,
+    "motionMs": 183,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 259
+   },
+   {
+    "key": "Right",
+    "ms": 84,
+    "motionMs": 183,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 268
+   },
+   {
+    "key": "Down",
+    "ms": 93,
+    "motionMs": 183,
+    "dropped": 1,
+    "longestFreezeMs": 33,
+    "doneMs": 276
+   },
+   {
+    "key": "Right",
+    "ms": 84,
+    "motionMs": 150,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 234
+   },
+   {
+    "key": "Right",
+    "ms": 91,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 257
+   },
+   {
+    "key": "Up",
+    "ms": 98,
+    "motionMs": 200,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 298
+   },
+   {
+    "key": "Left",
+    "ms": 89,
+    "motionMs": 183,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 272
+   },
+   {
+    "key": "Down",
+    "ms": 81,
+    "motionMs": 200,
+    "dropped": 1,
+    "longestFreezeMs": 33,
+    "doneMs": 281
+   },
+   {
+    "key": "Down",
+    "ms": 74,
+    "motionMs": 200,
+    "dropped": 2,
+    "longestFreezeMs": 33,
+    "doneMs": 274
+   },
+   {
+    "key": "Right",
+    "ms": 85,
+    "motionMs": 150,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 235
+   },
+   {
+    "key": "Right",
+    "ms": 81,
+    "motionMs": 183,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 264
+   },
+   {
+    "key": "Right",
+    "ms": 77,
+    "motionMs": 183,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 260
+   },
+   {
+    "key": "Up",
+    "ms": 86,
+    "motionMs": 200,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 286
+   },
+   {
+    "key": "Up",
+    "ms": 94,
+    "motionMs": 200,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 294
+   }
+  ],
+  "cpuMsPerKey": 241,
+  "cpuThreads": {
+   "chrome:gpu-process/VizCompositorTh": 2320,
+   "chrome:renderer/chrome": 1120,
+   "chrome:renderer/ThreadPoolForeg": 990,
+   "chrome:renderer/Compositor": 640,
+   "chrome:main/ThreadPoolForeg": 230,
+   "chrome:main/chrome": 120,
+   "chrome:renderer/ServiceWorker t": 100,
+   "chrome:main/Chrome_IOThread": 80,
+   "chrome:utility/Chrome_ChildIOT": 80,
+   "chrome:gpu-process/Chrome_ChildIOT": 40,
+   "chrome:renderer/Chrome_ChildIOT": 30,
+   "chrome:utility/ThreadPoolForeg": 20,
+   "chrome:gpu-process/chrome": 10
+  }
+ },
+ {
+  "run": 1,
+  "cores": "all",
+  "client": "roxy",
+  "cold": false,
+  "firstPaint": 230,
+  "visuallyComplete": 697,
+  "lastChange": 580,
+  "startupCpuMs": 1410,
+  "rssMB": 501,
+  "keyP50": 98,
+  "keyP95": 108,
+  "keyMax": 109,
+  "keyMissed": 0,
+  "doneP50": 282,
+  "droppedPerKey": 0,
+  "dropRate": 0.003,
+  "freezeP95": 33,
+  "jankyKeys": 0,
+  "keys": [
+   {
+    "key": "Down",
+    "ms": 107,
+    "motionMs": 233,
+    "dropped": 0,
+    "longestFreezeMs": 33,
+    "doneMs": 340
+   },
+   {
+    "key": "Right",
+    "ms": 98,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 265
+   },
+   {
+    "key": "Right",
+    "ms": 91,
+    "motionMs": 183,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 274
+   },
+   {
+    "key": "Right",
+    "ms": 98,
+    "motionMs": 183,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 282
+   },
+   {
+    "key": "Right",
+    "ms": 90,
+    "motionMs": 183,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 273
+   },
+   {
+    "key": "Right",
+    "ms": 99,
+    "motionMs": 183,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 283
+   },
+   {
+    "key": "Left",
+    "ms": 93,
+    "motionMs": 183,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 276
+   },
+   {
+    "key": "Left",
+    "ms": 89,
+    "motionMs": 183,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 272
+   },
+   {
+    "key": "Down",
+    "ms": 99,
+    "motionMs": 200,
+    "dropped": 0,
+    "longestFreezeMs": 33,
+    "doneMs": 299
+   },
+   {
+    "key": "Right",
+    "ms": 95,
+    "motionMs": 150,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 245
+   },
+   {
+    "key": "Right",
+    "ms": 90,
+    "motionMs": 183,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 274
+   },
+   {
+    "key": "Right",
+    "ms": 100,
+    "motionMs": 183,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 283
+   },
+   {
+    "key": "Down",
+    "ms": 92,
+    "motionMs": 200,
+    "dropped": 1,
+    "longestFreezeMs": 33,
+    "doneMs": 292
+   },
+   {
+    "key": "Right",
+    "ms": 88,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 33,
+    "doneMs": 255
+   },
+   {
+    "key": "Right",
+    "ms": 97,
+    "motionMs": 183,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 281
+   },
+   {
+    "key": "Up",
+    "ms": 108,
+    "motionMs": 217,
+    "dropped": 0,
+    "longestFreezeMs": 33,
+    "doneMs": 324
+   },
+   {
+    "key": "Left",
+    "ms": 98,
+    "motionMs": 183,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 282
+   },
+   {
+    "key": "Down",
+    "ms": 109,
+    "motionMs": 183,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 292
+   },
+   {
+    "key": "Down",
+    "ms": 102,
+    "motionMs": 200,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 302
+   },
+   {
+    "key": "Right",
+    "ms": 96,
+    "motionMs": 150,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 246
+   },
+   {
+    "key": "Right",
+    "ms": 90,
+    "motionMs": 183,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 273
+   },
+   {
+    "key": "Right",
+    "ms": 99,
+    "motionMs": 183,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 282
+   },
+   {
+    "key": "Up",
+    "ms": 108,
+    "motionMs": 183,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 292
+   },
+   {
+    "key": "Up",
+    "ms": 96,
+    "motionMs": 217,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 313
+   }
+  ],
+  "cpuMsPerKey": 239,
+  "cpuThreads": {
+   "chrome:gpu-process/VizCompositorTh": 2310,
+   "chrome:renderer/chrome": 1040,
+   "chrome:renderer/ThreadPoolForeg": 970,
+   "chrome:renderer/Compositor": 620,
+   "chrome:main/ThreadPoolForeg": 340,
+   "chrome:main/chrome": 120,
+   "chrome:renderer/ServiceWorker t": 90,
+   "chrome:main/Chrome_IOThread": 70,
+   "chrome:utility/Chrome_ChildIOT": 60,
+   "chrome:gpu-process/Chrome_ChildIOT": 50,
+   "chrome:renderer/Chrome_ChildIOT": 30,
+   "chrome:gpu-process/chrome": 20,
+   "chrome:utility/ThreadPoolForeg": 10
+  }
+ },
+ {
+  "run": 2,
+  "cores": "all",
+  "client": "native",
+  "cold": true,
+  "firstPaint": 205,
+  "visuallyComplete": 2789,
+  "lastChange": 2789,
+  "startupCpuMs": 3750,
+  "rssMB": 579,
+  "keyP50": 193,
+  "keyP95": 466,
+  "keyMax": 466,
+  "keyMissed": 4,
+  "doneP50": 754,
+  "droppedPerKey": 20.3,
+  "dropRate": 0.661,
+  "freezeP95": 183,
+  "jankyKeys": 19,
+  "keys": [
+   {
+    "key": "Down",
+    "ms": null
+   },
+   {
+    "key": "Right",
+    "ms": 466,
+    "motionMs": 350,
+    "dropped": 16,
+    "longestFreezeMs": 150,
+    "doneMs": 816
+   },
+   {
+    "key": "Right",
+    "ms": 376,
+    "motionMs": 450,
+    "dropped": 21,
+    "longestFreezeMs": 183,
+    "doneMs": 826
+   },
+   {
+    "key": "Right",
+    "ms": 303,
+    "motionMs": 517,
+    "dropped": 25,
+    "longestFreezeMs": 133,
+    "doneMs": 819
+   },
+   {
+    "key": "Right",
+    "ms": 283,
+    "motionMs": 450,
+    "dropped": 20,
+    "longestFreezeMs": 83,
+    "doneMs": 733
+   },
+   {
+    "key": "Right",
+    "ms": 305,
+    "motionMs": 483,
+    "dropped": 22,
+    "longestFreezeMs": 133,
+    "doneMs": 788
+   },
+   {
+    "key": "Left",
+    "ms": 302,
+    "motionMs": 483,
+    "dropped": 22,
+    "longestFreezeMs": 100,
+    "doneMs": 786
+   },
+   {
+    "key": "Left",
+    "ms": 361,
+    "motionMs": 400,
+    "dropped": 18,
+    "longestFreezeMs": 117,
+    "doneMs": 761
+   },
+   {
+    "key": "Down",
+    "ms": 354,
+    "motionMs": 400,
+    "dropped": 20,
+    "longestFreezeMs": 183,
+    "doneMs": 754
+   },
+   {
+    "key": "Right",
+    "ms": 166,
+    "motionMs": 0,
+    "dropped": 0,
+    "longestFreezeMs": 0,
+    "doneMs": 166
+   },
+   {
+    "key": "Right",
+    "ms": null
+   },
+   {
+    "key": "Right",
+    "ms": null
+   },
+   {
+    "key": "Down",
+    "ms": 132,
+    "motionMs": 483,
+    "dropped": 19,
+    "longestFreezeMs": 117,
+    "doneMs": 615
+   },
+   {
+    "key": "Right",
+    "ms": 59,
+    "motionMs": 650,
+    "dropped": 25,
+    "longestFreezeMs": 117,
+    "doneMs": 709
+   },
+   {
+    "key": "Right",
+    "ms": 193,
+    "motionMs": 500,
+    "dropped": 18,
+    "longestFreezeMs": 100,
+    "doneMs": 693
+   },
+   {
+    "key": "Up",
+    "ms": 216,
+    "motionMs": 500,
+    "dropped": 18,
+    "longestFreezeMs": 67,
+    "doneMs": 716
+   },
+   {
+    "key": "Left",
+    "ms": null
+   },
+   {
+    "key": "Down",
+    "ms": 138,
+    "motionMs": 717,
+    "dropped": 27,
+    "longestFreezeMs": 100,
+    "doneMs": 855
+   },
+   {
+    "key": "Down",
+    "ms": 167,
+    "motionMs": 583,
+    "dropped": 21,
+    "longestFreezeMs": 83,
+    "doneMs": 751
+   },
+   {
+    "key": "Right",
+    "ms": 157,
+    "motionMs": 533,
+    "dropped": 20,
+    "longestFreezeMs": 67,
+    "doneMs": 690
+   },
+   {
+    "key": "Right",
+    "ms": 151,
+    "motionMs": 517,
+    "dropped": 19,
+    "longestFreezeMs": 67,
+    "doneMs": 667
+   },
+   {
+    "key": "Right",
+    "ms": 159,
+    "motionMs": 567,
+    "dropped": 22,
+    "longestFreezeMs": 117,
+    "doneMs": 726
+   },
+   {
+    "key": "Up",
+    "ms": 152,
+    "motionMs": 700,
+    "dropped": 28,
+    "longestFreezeMs": 83,
+    "doneMs": 852
+   },
+   {
+    "key": "Up",
+    "ms": 178,
+    "motionMs": 617,
+    "dropped": 25,
+    "longestFreezeMs": 100,
+    "doneMs": 795
+   }
+  ],
+  "cpuMsPerKey": 1823,
+  "cpuThreads": {
+   "moonfin:main/llvmpipe-#": 35050,
+   "moonfin:main/io.flutter.rast": 5000,
+   "moonfin:main/moonfin": 2780,
+   "moonfin:main/DartWorker": 690,
+   "moonfin:main/io.worker.#": 150,
+   "moonfin:main/io.flutter.io": 70,
+   "moonfin:main/moonfin:disk$#": 20
+  }
+ },
+ {
+  "run": 2,
+  "cores": "all",
+  "client": "native",
+  "cold": false,
+  "firstPaint": 249,
+  "visuallyComplete": 1533,
+  "lastChange": 1533,
+  "startupCpuMs": 4220,
+  "rssMB": 562,
+  "keyP50": 190,
+  "keyP95": 414,
+  "keyMax": 414,
+  "keyMissed": 4,
+  "doneP50": 784,
+  "droppedPerKey": 20.4,
+  "dropRate": 0.665,
+  "freezeP95": 200,
+  "jankyKeys": 18,
+  "keys": [
+   {
+    "key": "Down",
+    "ms": null
+   },
+   {
+    "key": "Right",
+    "ms": 414,
+    "motionMs": 433,
+    "dropped": 20,
+    "longestFreezeMs": 150,
+    "doneMs": 847
+   },
+   {
+    "key": "Right",
+    "ms": 340,
+    "motionMs": 500,
+    "dropped": 22,
+    "longestFreezeMs": 100,
+    "doneMs": 840
+   },
+   {
+    "key": "Right",
+    "ms": 368,
+    "motionMs": 400,
+    "dropped": 19,
+    "longestFreezeMs": 200,
+    "doneMs": 768
+   },
+   {
+    "key": "Right",
+    "ms": 343,
+    "motionMs": 450,
+    "dropped": 20,
+    "longestFreezeMs": 117,
+    "doneMs": 793
+   },
+   {
+    "key": "Right",
+    "ms": 335,
+    "motionMs": 483,
+    "dropped": 21,
+    "longestFreezeMs": 100,
+    "doneMs": 819
+   },
+   {
+    "key": "Left",
+    "ms": 290,
+    "motionMs": 533,
+    "dropped": 25,
+    "longestFreezeMs": 117,
+    "doneMs": 823
+   },
+   {
+    "key": "Left",
+    "ms": 401,
+    "motionMs": 383,
+    "dropped": 17,
+    "longestFreezeMs": 117,
+    "doneMs": 784
+   },
+   {
+    "key": "Down",
+    "ms": 311,
+    "motionMs": 300,
+    "dropped": 14,
+    "longestFreezeMs": 117,
+    "doneMs": 611
+   },
+   {
+    "key": "Right",
+    "ms": 172,
+    "motionMs": 0,
+    "dropped": 0,
+    "longestFreezeMs": 0,
+    "doneMs": 172
+   },
+   {
+    "key": "Right",
+    "ms": null
+   },
+   {
+    "key": "Right",
+    "ms": null
+   },
+   {
+    "key": "Down",
+    "ms": 138,
+    "motionMs": 500,
+    "dropped": 19,
+    "longestFreezeMs": 100,
+    "doneMs": 638
+   },
+   {
+    "key": "Right",
+    "ms": 84,
+    "motionMs": 567,
+    "dropped": 24,
+    "longestFreezeMs": 133,
+    "doneMs": 650
+   },
+   {
+    "key": "Right",
+    "ms": 187,
+    "motionMs": 567,
+    "dropped": 22,
+    "longestFreezeMs": 100,
+    "doneMs": 754
+   },
+   {
+    "key": "Up",
+    "ms": 180,
+    "motionMs": 617,
+    "dropped": 25,
+    "longestFreezeMs": 100,
+    "doneMs": 796
+   },
+   {
+    "key": "Left",
+    "ms": null
+   },
+   {
+    "key": "Down",
+    "ms": 135,
+    "motionMs": 733,
+    "dropped": 29,
+    "longestFreezeMs": 67,
+    "doneMs": 869
+   },
+   {
+    "key": "Down",
+    "ms": 196,
+    "motionMs": 600,
+    "dropped": 23,
+    "longestFreezeMs": 133,
+    "doneMs": 796
+   },
+   {
+    "key": "Right",
+    "ms": 108,
+    "motionMs": 617,
+    "dropped": 25,
+    "longestFreezeMs": 100,
+    "doneMs": 725
+   },
+   {
+    "key": "Right",
+    "ms": 156,
+    "motionMs": 483,
+    "dropped": 17,
+    "longestFreezeMs": 67,
+    "doneMs": 640
+   },
+   {
+    "key": "Right",
+    "ms": 167,
+    "motionMs": 450,
+    "dropped": 15,
+    "longestFreezeMs": 50,
+    "doneMs": 617
+   },
+   {
+    "key": "Up",
+    "ms": 190,
+    "motionMs": 633,
+    "dropped": 25,
+    "longestFreezeMs": 100,
+    "doneMs": 823
+   },
+   {
+    "key": "Up",
+    "ms": 151,
+    "motionMs": 617,
+    "dropped": 25,
+    "longestFreezeMs": 83,
+    "doneMs": 768
+   }
+  ],
+  "cpuMsPerKey": 1822,
+  "cpuThreads": {
+   "moonfin:main/llvmpipe-#": 35340,
+   "moonfin:main/io.flutter.rast": 4780,
+   "moonfin:main/moonfin": 2840,
+   "moonfin:main/DartWorker": 510,
+   "moonfin:main/io.worker.#": 160,
+   "moonfin:main/io.flutter.io": 80,
+   "moonfin:main/dart:io EventHa": 10
+  }
+ },
+ {
+  "run": 2,
+  "cores": "all",
+  "client": "roxy",
+  "cold": true,
+  "firstPaint": 231,
+  "visuallyComplete": 715,
+  "lastChange": 565,
+  "startupCpuMs": 1360,
+  "rssMB": 511,
+  "keyP50": 79,
+  "keyP95": 88,
+  "keyMax": 88,
+  "keyMissed": 0,
+  "doneP50": 255,
+  "droppedPerKey": 0.3,
+  "dropRate": 0.024,
+  "freezeP95": 33,
+  "jankyKeys": 0,
+  "keys": [
+   {
+    "key": "Down",
+    "ms": 87,
+    "motionMs": 217,
+    "dropped": 1,
+    "longestFreezeMs": 33,
+    "doneMs": 304
+   },
+   {
+    "key": "Right",
+    "ms": 80,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 247
+   },
+   {
+    "key": "Right",
+    "ms": 74,
+    "motionMs": 183,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 257
+   },
+   {
+    "key": "Right",
+    "ms": 84,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 251
+   },
+   {
+    "key": "Right",
+    "ms": 78,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 244
+   },
+   {
+    "key": "Right",
+    "ms": 88,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 33,
+    "doneMs": 255
+   },
+   {
+    "key": "Left",
+    "ms": 79,
+    "motionMs": 183,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 262
+   },
+   {
+    "key": "Left",
+    "ms": 71,
+    "motionMs": 183,
+    "dropped": 0,
+    "longestFreezeMs": 33,
+    "doneMs": 255
+   },
+   {
+    "key": "Down",
+    "ms": 79,
+    "motionMs": 200,
+    "dropped": 0,
+    "longestFreezeMs": 33,
+    "doneMs": 279
+   },
+   {
+    "key": "Right",
+    "ms": 88,
+    "motionMs": 133,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 221
+   },
+   {
+    "key": "Right",
+    "ms": 82,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 248
+   },
+   {
+    "key": "Right",
+    "ms": 75,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 242
+   },
+   {
+    "key": "Down",
+    "ms": 87,
+    "motionMs": 217,
+    "dropped": 2,
+    "longestFreezeMs": 33,
+    "doneMs": 303
+   },
+   {
+    "key": "Right",
+    "ms": 67,
+    "motionMs": 150,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 217
+   },
+   {
+    "key": "Right",
+    "ms": 76,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 243
+   },
+   {
+    "key": "Up",
+    "ms": 86,
+    "motionMs": 200,
+    "dropped": 0,
+    "longestFreezeMs": 33,
+    "doneMs": 286
+   },
+   {
+    "key": "Left",
+    "ms": 80,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 247
+   },
+   {
+    "key": "Down",
+    "ms": 72,
+    "motionMs": 200,
+    "dropped": 0,
+    "longestFreezeMs": 33,
+    "doneMs": 272
+   },
+   {
+    "key": "Down",
+    "ms": 83,
+    "motionMs": 200,
+    "dropped": 2,
+    "longestFreezeMs": 33,
+    "doneMs": 283
+   },
+   {
+    "key": "Right",
+    "ms": 76,
+    "motionMs": 150,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 226
+   },
+   {
+    "key": "Right",
+    "ms": 71,
+    "motionMs": 183,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 255
+   },
+   {
+    "key": "Right",
+    "ms": 67,
+    "motionMs": 183,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 250
+   },
+   {
+    "key": "Up",
+    "ms": 79,
+    "motionMs": 217,
+    "dropped": 1,
+    "longestFreezeMs": 33,
+    "doneMs": 296
+   },
+   {
+    "key": "Up",
+    "ms": 75,
+    "motionMs": 233,
+    "dropped": 1,
+    "longestFreezeMs": 33,
+    "doneMs": 308
+   }
+  ],
+  "cpuMsPerKey": 219,
+  "cpuThreads": {
+   "chrome:gpu-process/VizCompositorTh": 2130,
+   "chrome:renderer/chrome": 970,
+   "chrome:renderer/ThreadPoolForeg": 910,
+   "chrome:renderer/Compositor": 560,
+   "chrome:main/ThreadPoolForeg": 210,
+   "chrome:main/chrome": 100,
+   "chrome:renderer/ServiceWorker t": 100,
+   "chrome:utility/Chrome_ChildIOT": 80,
+   "chrome:main/Chrome_IOThread": 70,
+   "chrome:gpu-process/Chrome_ChildIOT": 40,
+   "chrome:renderer/Chrome_ChildIOT": 40,
+   "chrome:utility/ThreadPoolForeg": 30,
+   "chrome:gpu-process/chrome": 10
+  }
+ },
+ {
+  "run": 2,
+  "cores": "all",
+  "client": "roxy",
+  "cold": false,
+  "firstPaint": 292,
+  "visuallyComplete": 775,
+  "lastChange": 642,
+  "startupCpuMs": 1380,
+  "rssMB": 504,
+  "keyP50": 72,
+  "keyP95": 82,
+  "keyMax": 83,
+  "keyMissed": 0,
+  "doneP50": 260,
+  "droppedPerKey": 0.1,
+  "dropRate": 0.007,
+  "freezeP95": 33,
+  "jankyKeys": 0,
+  "keys": [
+   {
+    "key": "Down",
+    "ms": 72,
+    "motionMs": 233,
+    "dropped": 2,
+    "longestFreezeMs": 50,
+    "doneMs": 306
+   },
+   {
+    "key": "Right",
+    "ms": 66,
+    "motionMs": 167,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 233
+   },
+   {
+    "key": "Right",
+    "ms": 78,
+    "motionMs": 183,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 262
+   },
+   {
+    "key": "Right",
+    "ms": 67,
+    "motionMs": 183,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 250
+   },
+   {
+    "key": "Right",
+    "ms": 78,
+    "motionMs": 183,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 262
+   },
+   {
+    "key": "Right",
+    "ms": 72,
+    "motionMs": 183,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 255
+   },
+   {
+    "key": "Left",
+    "ms": 82,
+    "motionMs": 183,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 266
+   },
+   {
+    "key": "Left",
+    "ms": 72,
+    "motionMs": 183,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 255
+   },
+   {
+    "key": "Down",
+    "ms": 81,
+    "motionMs": 217,
+    "dropped": 0,
+    "longestFreezeMs": 33,
+    "doneMs": 298
+   },
+   {
+    "key": "Right",
+    "ms": 83,
+    "motionMs": 133,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 216
+   },
+   {
+    "key": "Right",
+    "ms": 72,
+    "motionMs": 183,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 256
+   },
+   {
+    "key": "Right",
+    "ms": 65,
+    "motionMs": 183,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 248
+   },
+   {
+    "key": "Down",
+    "ms": 73,
+    "motionMs": 200,
+    "dropped": 0,
+    "longestFreezeMs": 33,
+    "doneMs": 273
+   },
+   {
+    "key": "Right",
+    "ms": 68,
+    "motionMs": 150,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 218
+   },
+   {
+    "key": "Right",
+    "ms": 62,
+    "motionMs": 183,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 245
+   },
+   {
+    "key": "Up",
+    "ms": 74,
+    "motionMs": 217,
+    "dropped": 0,
+    "longestFreezeMs": 33,
+    "doneMs": 291
+   },
+   {
+    "key": "Left",
+    "ms": 68,
+    "motionMs": 183,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 251
+   },
+   {
+    "key": "Down",
+    "ms": 75,
+    "motionMs": 200,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 275
+   },
+   {
+    "key": "Down",
+    "ms": 71,
+    "motionMs": 200,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 271
+   },
+   {
+    "key": "Right",
+    "ms": 66,
+    "motionMs": 150,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 216
+   },
+   {
+    "key": "Right",
+    "ms": 77,
+    "motionMs": 183,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 260
+   },
+   {
+    "key": "Right",
+    "ms": 67,
+    "motionMs": 183,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 251
+   },
+   {
+    "key": "Up",
+    "ms": 78,
+    "motionMs": 183,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 261
+   },
+   {
+    "key": "Up",
+    "ms": 73,
+    "motionMs": 217,
+    "dropped": 0,
+    "longestFreezeMs": 17,
+    "doneMs": 290
+   }
+  ],
+  "cpuMsPerKey": 229,
+  "cpuThreads": {
+   "chrome:gpu-process/VizCompositorTh": 2180,
+   "chrome:renderer/chrome": 1020,
+   "chrome:renderer/ThreadPoolForeg": 960,
+   "chrome:renderer/Compositor": 570,
+   "chrome:main/ThreadPoolForeg": 330,
+   "chrome:main/chrome": 110,
+   "chrome:renderer/ServiceWorker t": 80,
+   "chrome:main/Chrome_IOThread": 70,
+   "chrome:utility/Chrome_ChildIOT": 60,
+   "chrome:gpu-process/Chrome_ChildIOT": 50,
+   "chrome:renderer/Chrome_ChildIOT": 30,
+   "chrome:utility/ThreadPoolForeg": 20,
+   "chrome:zygote/chrome": 10,
+   "chrome:gpu-process/chrome": 10
+  }
+ }
+]

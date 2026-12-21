@@ -1,0 +1,4 @@
+node_modules/
+dist/
+media/
+results/*.trace.json

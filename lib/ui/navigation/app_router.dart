@@ -89,6 +89,7 @@ import '../screens/search/search_screen.dart';
 import '../screens/settings/settings_side_panel.dart';
 import '../screens/setup/setup_wizard_gate.dart';
 import '../screens/setup/setup_wizard_screen.dart';
+import '../screens/web_shell/web_shell_screen.dart';
 import 'destinations.dart';
 import 'focus_route_observer.dart';
 import 'route_lifecycle_observer.dart';
@@ -257,6 +258,16 @@ final appRouter = GoRouter(
       return Destinations.home;
     }
 
+    // Web UI mode: a web page from the server replaces the native Home. It
+    // only takes Home, so every other screen (settings, the players) is still
+    // reachable, and leaving the mode for the session sends Home back here.
+    if (path == Destinations.home && WebShellGate.active) {
+      return Destinations.webShell;
+    }
+    if (path == Destinations.webShell && !WebShellGate.active) {
+      return Destinations.home;
+    }
+
     final connectivity = GetIt.instance<ConnectivityService>();
     if (!connectivity.canReachServer && _isOfflineBlocked(path)) {
       return Destinations.home;
@@ -343,6 +354,10 @@ final appRouter = GoRouter(
       ),
 
     // General
+    GoRoute(
+      path: Destinations.webShell,
+      builder: (context, state) => const WebShellScreen(),
+    ),
     GoRoute(
       path: Destinations.home,
       builder: (context, state) {

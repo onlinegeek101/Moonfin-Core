@@ -70,6 +70,19 @@ class _AdvancedOptionsScreenState extends State<_AdvancedOptionsScreen> {
                 ],
               ),
             ],
+            if (WebShellGate.supported) ...[
+              _SectionHeader(l10n.webUiSection),
+              adaptiveListSection(
+                children: [
+                  _EditableStringPreferenceTile(
+                    preference: UserPreferences.webUiUrl,
+                    title: l10n.webUiAddress,
+                    icon: Icons.language,
+                    hintText: l10n.webUiAddressHint,
+                  ),
+                ],
+              ),
+            ],
             if (!PlatformDetection.isTV &&
                 !PlatformDetection.isIOS &&
                 !PlatformDetection.isWeb) ...[

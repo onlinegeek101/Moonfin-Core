@@ -1,0 +1,59 @@
+[
+ {
+  "cpu": 1,
+  "loadMs": 75,
+  "keyP50": 24,
+  "keyP95": 40,
+  "slowKeys": 16,
+  "frames": 838,
+  "droppedFrames": 7,
+  "dropRate": 0.008,
+  "longestFrameMs": 33,
+  "blockingMs": 0,
+  "heapMB": 2.2,
+  "nodes": 226,
+  "commands": [
+   "toggle",
+   "toggle",
+   "seek"
+  ]
+ },
+ {
+  "cpu": 4,
+  "loadMs": 121,
+  "keyP50": 40,
+  "keyP95": 48,
+  "slowKeys": 18,
+  "frames": 844,
+  "droppedFrames": 5,
+  "dropRate": 0.006,
+  "longestFrameMs": 33,
+  "blockingMs": 0,
+  "heapMB": 2.2,
+  "nodes": 228,
+  "commands": [
+   "toggle",
+   "toggle",
+   "seek"
+  ]
+ },
+ {
+  "cpu": 6,
+  "loadMs": 197,
+  "keyP50": 24,
+  "keyP95": 48,
+  "slowKeys": 20,
+  "frames": 843,
+  "droppedFrames": 10,
+  "dropRate": 0.012,
+  "longestFrameMs": 33,
+  "blockingMs": 0,
+  "heapMB": 2.2,
+  "nodes": 230,
+  "commands": [
+   "toggle",
+   "toggle",
+   "seek"
+  ]
+ }
+]

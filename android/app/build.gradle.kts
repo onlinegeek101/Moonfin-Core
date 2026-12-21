@@ -62,6 +62,9 @@ android {
         // the server, so an uninstall can lose real game progress. A distinct id
         // installs alongside instead and touches nothing.
         val testIdSuffix = System.getenv("MOONFIN_TEST_ID_SUFFIX").orEmpty()
+        // Optional launcher name for such a side-by-side build, e.g.
+        //   MOONFIN_TEST_ID_SUFFIX=.roxylite MOONFIN_TEST_APP_NAME=Roxy-lite
+        val testAppName = System.getenv("MOONFIN_TEST_APP_NAME").orEmpty()
         val abis = listOf("arm64-v8a", "armeabi-v7a", "x86_64")
         // Phones, tablets and TVs share this package, and the app picks the TV
         // UI and the renderer at runtime.
@@ -72,7 +75,11 @@ android {
             versionName = flutter.versionName
             ndk { abiFilters += abis }
             manifestPlaceholders["appName"] =
-                if (testIdSuffix.isEmpty()) baseAppName else "$baseAppName Test"
+                when {
+                    testIdSuffix.isEmpty() -> baseAppName
+                    testAppName.isNotEmpty() -> testAppName
+                    else -> "$baseAppName Test"
+                }
         }
         create("mobile-beta") {
             dimension = "device"

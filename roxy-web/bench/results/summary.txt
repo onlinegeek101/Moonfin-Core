@@ -1,0 +1,41 @@
+net	client	cpu	cache	n	settled	fcp	homeInteractive	longTasks	longTaskMs	kb	requests	apiCalls	heapMB
+lan	roxy	1x	cold	3	807	72	67	0	0	1492	136	13	2.1
+lan	roxy	1x	warm	3	769	72	65	0	0	556	60	13	1.1
+lan	moonfin	1x	cold	3	7815	36		31	3038	16190	126	48	53.8
+lan	moonfin	1x	warm	3	6532	56		27	2837	1814	73	45	53.5
+lan	roxy	4x	cold	3	1226	120	161	0	0	1476	134	13	1.1
+lan	roxy	4x	warm	3	1058	124	168	0	0	555	61	13	1.1
+lan	moonfin	4x	cold	3	13235	68		89	10055	16239	124	46	52.7
+lan	moonfin	4x	warm	3	11968	104		87	9236	1969	73	45	53.2
+lan	roxy	6x	cold	3	1105	188	208	0	0	1498	135	13	1.1
+lan	roxy	6x	warm	3	1338	176	193	0	0	743	62	13	1.1
+lan	moonfin	6x	cold	3	18404	164		95	15343	16234	124	46	52.4
+lan	moonfin	6x	warm	3	15820	176		89	13621	1999	71	43	50.4
+remote	roxy	1x	cold	2	934	204	223	0	0	1029	94	13	2.2
+remote	roxy	1x	warm	2	860	120	143	0	0	547	47	13	2.1
+remote	moonfin	1x	cold	2	12365	88		35	3074	16309	128	50	56.3
+remote	moonfin	1x	warm	2	7388	92		33	3326	1942	72	44	54.1
+remote	roxy	4x	cold	2	1359	260	303	0	0	1032	95	13	1.1
+remote	roxy	4x	warm	2	1012	224	254	0	0	466	42	13	1.1
+remote	moonfin	4x	cold	2	20129	104		95	12714	16317	127	49	53.8
+remote	moonfin	4x	warm	2	14369	140		92	11733	2028	73	45	53.5
+
+Input (warm, run 0):
+net	client	cpu	keyP50	keyP95	keyMax	slowFrames	slowFrameMs	blockingMs	heapAfterMB
+lan	roxy	1x	24	32	32	0	0	0	1.3
+lan	moonfin	1x	104	192	208	124	8780	2477	74.5
+lan	roxy	4x	40	64	64	0	0	0	1.3
+lan	moonfin	4x	184	360	536	94	10923	5834	66.5
+lan	roxy	6x	40	72	88	0	0	0	1.3
+lan	moonfin	6x	216	440	1520	59	11445	7889	59.8
+remote	roxy	1x	48	56	56	0	0	0	1.3
+remote	moonfin	1x	104	192	192	119	8607	2542	74.6
+remote	roxy	4x	48	80	80	0	0	0	1.3
+remote	moonfin	4x	200	408	1056	89	12469	7579	58.8
+
+Roxy extras (warm, run 0):
+lan 1x detail 51ms, search/key med 250ms, direct start 284ms seek [54,72,44], transcode start 1678ms seek [1295,1533,1299]
+lan 4x detail 55ms, search/key med 267ms, direct start 437ms seek [119,141,123], transcode start 1956ms seek [1530,1771,1456]
+lan 6x detail 100ms, search/key med 292ms, direct start 594ms seek [200,164,200], transcode start 2262ms seek [1544,1868,1566]
+remote 1x detail 71ms, search/key med 250ms, direct start 1049ms seek [179,181,179], transcode start 4104ms seek [3726,6223,3605]
+remote 4x detail 90ms, search/key med 270ms, direct start 1125ms seek [206,198,189], transcode start 4511ms seek [3925,6667,4003]

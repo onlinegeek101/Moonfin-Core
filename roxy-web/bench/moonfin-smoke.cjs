@@ -1,0 +1,20 @@
+const { chromium } = require('playwright');
+(async () => {
+  const b = await chromium.launch();
+  const ctx = await b.newContext({ viewport: { width: 1920, height: 1080 } });
+  const p = await ctx.newPage();
+  const miss = new Set();
+  p.on('response', (r) => { if (r.status() >= 400) miss.add(r.status() + ' ' + r.url().replace('http://127.0.0.1:8096', '').slice(0, 120)); });
+  await p.goto('http://127.0.0.1:8096/moonfin/');
+  await p.waitForTimeout(6000);
+  await p.mouse.click(960, 312);
+  await p.waitForTimeout(3000);
+  await p.mouse.click(1032, 352);
+  await p.waitForTimeout(1500);
+  await p.screenshot({ path: '/tmp/claude-0/m-b.png' });
+  await p.keyboard.type('tj'); await p.keyboard.press('Tab'); await p.keyboard.type('pw'); await p.keyboard.press('Enter');
+  await p.waitForTimeout(10000);
+  await p.screenshot({ path: '/tmp/claude-0/m-c.png' });
+  console.log([...miss].slice(0, 30).join('\n'));
+  await b.close();
+})();

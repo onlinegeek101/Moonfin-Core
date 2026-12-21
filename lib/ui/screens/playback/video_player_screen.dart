@@ -113,6 +113,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../util/error_message.dart';
 import '../../../playback/media3_player_backend.dart';
 import '../../../util/system_ui.dart';
+import '../web_shell/web_player_controls.dart';
 import 'playback_takeover.dart';
 import 'episode_browser.dart';
 import 'episode_browser_panel.dart';
@@ -343,7 +344,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     }
   }
 
-  bool _controlsVisible = true;
+  bool _controlsVisible = !WebPlayerControls.active.value;
   bool _subtitleDelayOpen = false;
   Timer? _hideTimer;
   bool _displayPlaying = false;
@@ -436,6 +437,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   StreamSubscription<bool>? _screenLockSub;
   StreamSubscription<bool>? _screensaverPlayingSub;
   StreamSubscription<void>? _completedSub;
+  StreamSubscription<void>? _webControlsExitSub;
   StreamSubscription<String>? _endedByServerSub;
   bool _isRestoringPosition = false;
   DateTime? _suppressSeekPromptsUntil;
@@ -893,6 +895,10 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   @override
   void initState() {
     super.initState();
+    WebPlayerControls.active.addListener(_onWebControlsChanged);
+    _webControlsExitSub = WebPlayerControls.exitRequests.listen((_) {
+      if (mounted) unawaited(_exitPlayback());
+    });
     _cinemaSkip = CinemaSkipController(onSkip: _manager.nextInQueue);
     _configureCinemaSkip();
     _syncCinemaSkip();
@@ -1185,6 +1191,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
 
   @override
   void dispose() {
+    WebPlayerControls.active.removeListener(_onWebControlsChanged);
+    unawaited(_webControlsExitSub?.cancel());
     if (kIsWeb) unawaited(BrowserContextMenu.enableContextMenu());
     _closeQueuePanel();
     _cancelPopAfterBackKeyUp?.call();
@@ -3203,7 +3211,20 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     _focusTvSeekbar();
   }
 
+  /// A web page draws the controls over this screen (web UI mode), or has
+  /// just handed them back.
+  void _onWebControlsChanged() {
+    if (!mounted) return;
+    if (WebPlayerControls.active.value) {
+      _hideTimer?.cancel();
+      setState(() => _controlsVisible = false);
+    } else {
+      _showControls();
+    }
+  }
+
   void _showControls({bool focusSeekbar = false}) {
+    if (WebPlayerControls.active.value) return;
     if (_isCurrentPreroll) {
       _syncPrerollOsdState();
       return;
