@@ -7388,8 +7388,10 @@ class HomeRowListState extends State<HomeRowList>
     final target = homeRowSeeAllTarget(row);
     if (target == null) return null;
     final serverId = row.items.first.serverId;
+    // Roxy: See All on a collection row opens the collection's titles as a
+    // grid, not the collection's detail page in between.
     if (target.isCollection) {
-      return Destinations.item(target.id, serverId: serverId);
+      return Destinations.library(target.id, serverId: serverId);
     }
     // Games, music and books each open their own screen, so the library's
     // type decides the route.
