@@ -49,6 +49,7 @@ export function push(view: View, replace = false) {
   }
   app.stack.push(view);
   if (!view.el.isConnected) root.appendChild(view.el);
+  document.getElementById('boot')?.remove();
   view.el.hidden = false;
   view.onShow?.();
   if (!replace) history.pushState({ depth: app.stack.length }, '');

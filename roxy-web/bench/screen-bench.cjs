@@ -57,7 +57,10 @@ async function launch(client, cold) {
   let cmd;
   if (client === 'native') cmd = [...pre, NATIVE_BIN];
   else cmd = [...pre, process.env.CHROME || '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', `--user-data-dir=${home}/chrome`, '--no-sandbox', '--no-first-run', '--no-default-browser-check',
-    '--kiosk', '--test-type', '--disable-infobars', '--window-position=0,0', '--window-size=1920,1080', '--autoplay-policy=no-user-gesture-required', '--password-store=basic', `${BASE}/roxy/?tv=1`];
+    '--kiosk', '--test-type', '--disable-infobars', '--window-position=0,0', '--window-size=1920,1080', '--autoplay-policy=no-user-gesture-required', '--password-store=basic',
+    // A dedicated TV shell has no use for Chrome's background services.
+    ...(args.includes('--lean') ? ['--disable-background-networking', '--disable-component-update', '--disable-extensions', '--disable-sync', '--disable-default-apps', '--disable-breakpad', '--no-pings'] : []),
+    `${BASE}/roxy/?tv=1`];
   const t0 = Date.now();
   const p = spawn(cmd[0], cmd.slice(1), { env, cwd: client === 'native' ? path.dirname(NATIVE_BIN) : home, stdio: 'ignore', detached: true });
   return { p, t0 };

@@ -111,6 +111,14 @@ under ~50 ms. Native's 88 ms reading is below that floor: its always-moving
 banner is counted as a response. The page's own trace (`?trace=1`) shows
 0 ms input queueing and 20-38 ms to the painted frame.
 
+First paint, re-checked (screen-boot.json, screen-lean.json): native 175-199 ms,
+web 197-263 ms. A skeleton painted by the HTML parser before any script and
+Chrome's lean kiosk flags (`--lean`) made no difference, so the gap is
+Chrome's own process start, not page work (the page is interactive about
+90 ms after navigation starts). In Roxy-lite on the Shield the web UI runs
+inside the app, so the app's first frame is identical in both modes
+(`am start` TotalTime 1.10-1.16 s web vs 1.12-1.19 s native).
+
 ## Player: the app plays, the web draws the controls
 
 `osd.html` is drawn in a transparent layer over the app's native player

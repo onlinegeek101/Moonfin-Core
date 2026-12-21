@@ -13,7 +13,21 @@
   <title>Roxy</title>
   <script>performance.mark('roxy-html');</script>
 </head>
-<body>
+<body style="margin:0;background:#0b0b0f">
+  <!-- Painted by the HTML parser before any script runs, so the first frame
+       already looks like Roxy; removed when the first view shows. -->
+  <div id="boot" aria-hidden="true">
+    <style>
+      #boot{position:fixed;inset:0;background:#0b0b0f;overflow:hidden;font:800 2.2vw/1 system-ui,sans-serif}
+      #boot .l{position:absolute;left:3.3vw;top:2.4vw;color:#e8b04a;letter-spacing:.14em}
+      #boot .h{position:absolute;left:0;right:0;top:0;height:55vh;background:linear-gradient(180deg,#1b2433,#0b0b0f)}
+      #boot .r{position:absolute;left:3.3vw;right:0;display:flex;gap:1vw}
+      #boot .r i{flex:0 0 17vw;height:9.6vw;border-radius:10px;background:#1a1a22}
+    </style>
+    <div class="h"></div><div class="l">ROXY</div>
+    <div class="r" style="top:58vh"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="r" style="top:86vh"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  </div>
   <div id="app"></div>
   <script type="module" src="/src/main.ts"></script>
 </body>
