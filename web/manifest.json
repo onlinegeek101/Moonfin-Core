@@ -1,15 +1,22 @@
 {
-    "name": "Moonfin",
-    "short_name": "Moonfin",
+    "name": "Roxy",
+    "short_name": "Roxy",
     "start_url": ".",
     "display": "standalone",
-    "display_override": ["standalone", "window-controls-overlay"],
-    "background_color": "#101010",
-    "theme_color": "#00A4DC",
-    "description": "Moonfin web client for self-hosted media servers",
+    "display_override": [
+        "standalone",
+        "window-controls-overlay"
+    ],
+    "background_color": "#3A0714",
+    "theme_color": "#3A0714",
+    "description": "Roxy, a media client for your own server",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
-    "categories": ["entertainment", "video", "music"],
+    "categories": [
+        "entertainment",
+        "video",
+        "music"
+    ],
     "icons": [
         {
             "src": "icons/Icon-192.png",
@@ -34,18 +41,5 @@
             "purpose": "maskable"
         }
     ],
-    "screenshots": [
-        {
-            "src": "screenshots/moonfin-home.png",
-            "sizes": "512x512",
-            "type": "image/png",
-            "label": "Moonfin home"
-        },
-        {
-            "src": "screenshots/moonfin-library.png",
-            "sizes": "512x512",
-            "type": "image/png",
-            "label": "Moonfin library"
-        }
-    ]
+    "id": "./"
 }

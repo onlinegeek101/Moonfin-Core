@@ -854,6 +854,32 @@ hooks marked `// server-ui` in the auth screens, `login_scaffold.dart`, the
 controller and `main.dart`. Without any theme (an empty bundled file) the
 stock pages are unchanged.
 
+**Roxy in a browser (PWA).** The same app builds for the web:
+
+    flutter build web --release \
+      --dart-define=ROXY_DEFAULT_SERVER=/jf \
+      --dart-define=ROXY_UI_PROXY=/ui
+
+Serve `build/web` over HTTPS with the media server proxied at `/jf/` and
+the UI (manifest) server at `/ui/`, both on the page's origin
+(`lib/server_ui/web/roxy_web.dart`):
+
+- `ROXY_DEFAULT_SERVER`: the media server a fresh browser connects to on
+  its own, once per page load, skipping Add Server for its Sign In (Quick
+  Connect first). A path resolves against the page; `?server=` on the page
+  URL overrides it; `config.json`'s `defaultServerUrl` may be a path too.
+- `ROXY_UI_PROXY`: the user's `manifestUrl` stays as configured; any URL the
+  manifest layer fetches (the manifest, endpoint rows, provider links,
+  search and detail endpoints) on an origin other than the page's or the
+  media server's goes through `<page>/ui/` with its path and query kept, so
+  `http://ui-host:8097/layout.json` is fetched as `<page>/ui/layout.json`.
+  The media server's token is sent only under its own path (`/jf/`).
+- A phone-sized browser (shortest side under 600) is the mobile form
+  factor, and takes the manifest's `topBar.placement` bottom bar.
+- `web/manifest.json`, `index.html` and the icons are Roxy's
+  (`tools/branding/generate_roxy_icons.py --web`); CanvasKit loads from
+  `build/web/canvaskit/`, so nothing comes from a CDN.
+
 ## Testing
 
 `test/server_ui/detail_content_rules_test.dart` covers `detailContent`

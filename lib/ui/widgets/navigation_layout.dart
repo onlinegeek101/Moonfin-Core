@@ -33,7 +33,10 @@ class NavigationLayout extends StatefulWidget {
 
   static bool get allowBottomNavbar =>
       PlatformDetection.useMobileUi &&
-      (!PlatformDetection.isWeb || PreviewMode.active);
+      (!PlatformDetection.isWeb ||
+          PreviewMode.active ||
+          // server-ui: a phone-sized browser takes the manifest's bottom bar
+          serverUiNavbarPosition() == NavbarPosition.bottom);
 
   static List<NavbarPosition> get availableNavbarPositions => <NavbarPosition>[
     NavbarPosition.top,

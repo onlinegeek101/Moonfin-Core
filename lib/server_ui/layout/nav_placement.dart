@@ -18,11 +18,9 @@
 // holds before the "You" cell; stock holds 4.
 
 import 'package:flutter/painting.dart';
-import 'package:flutter/foundation.dart';
 import 'package:moonfin_design/moonfin_design.dart' show tryParseThemeColor;
 
 import '../../preference/preference_constants.dart';
-import '../../preview/preview_mode.dart';
 import '../../util/platform_detection.dart';
 import '../theme/server_ui_style.dart';
 
@@ -33,10 +31,8 @@ NavbarPosition? serverUiNavbarPosition() {
   return switch (value) {
     'top' => NavbarPosition.top,
     'left' => NavbarPosition.left,
-    // The same rule as the navbar settings: a bottom bar is a phone's.
-    'bottom'
-        when PlatformDetection.useMobileUi && (!kIsWeb || PreviewMode.active) =>
-      NavbarPosition.bottom,
+    // A bottom bar is a phone's, a phone-sized browser included (the PWA).
+    'bottom' when PlatformDetection.useMobileUi => NavbarPosition.bottom,
     _ => null,
   };
 }

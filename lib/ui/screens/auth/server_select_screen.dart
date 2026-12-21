@@ -34,6 +34,7 @@ import '../../widgets/server_type_icon.dart';
 import 'add_server_dialog.dart';
 import '../../../server_ui/signin/signin_look.dart'; // server-ui
 import '../../../server_ui/signin/signin_widgets.dart'; // server-ui
+import '../../../server_ui/web/roxy_web.dart'; // server-ui
 import '../../../server_ui/theme/server_ui_style.dart' show ServerUiStyle; // server-ui
 
 part '../../../server_ui/signin/server_select_look.dart'; // server-ui
@@ -81,7 +82,10 @@ class _ServerSelectScreenState extends State<ServerSelectScreen> {
   String? get _webDefaultServerUrl {
     if (!PlatformDetection.isWeb) return null;
     final normalized = normalizeServerBaseUrl(
-      webRuntimeConfig.defaultServerUrl?.trim() ?? '',
+      // server-ui: a path resolves against the page; else the PWA's own
+      roxyWebResolveAddress(webRuntimeConfig.defaultServerUrl) ??
+          roxyWebDefaultServer() ??
+          '',
     );
     return normalized.isEmpty ? null : normalized;
   }
@@ -207,7 +211,7 @@ class _ServerSelectScreenState extends State<ServerSelectScreen> {
     if (!mounted || _attemptedAutoConnect) return;
 
     final configuredAddress = _webAutoConnectServerUrl;
-    if (configuredAddress == null) return;
+    if (configuredAddress == null) return _serverUiConnectDefault(); // server-ui
 
     _attemptedAutoConnect = true;
 
@@ -239,6 +243,31 @@ class _ServerSelectScreenState extends State<ServerSelectScreen> {
         _isConnecting = false;
         _errorMessage = AppLocalizations.of(context).unableToConnectToServer;
       });
+    }
+  }
+
+  // server-ui: the PWA's own server (ROXY_DEFAULT_SERVER or ?server=): a
+  // fresh browser goes straight to its Sign In, once per page load.
+  Future<void> _serverUiConnectDefault() async {
+    final address = normalizeServerBaseUrl(roxyWebDefaultServer() ?? '');
+    if (address.isEmpty || !roxyWebTakeAutoConnect()) return;
+    _attemptedAutoConnect = true;
+    var server = _findServerByAddress(address);
+    if (server == null) {
+      setState(() => _isConnecting = true);
+      try {
+        server = await _addServerWithoutAutoNavigation(address);
+      } catch (_) {
+        if (!mounted) return;
+        setState(() {
+          _isConnecting = false;
+          _errorMessage = AppLocalizations.of(context).unableToConnectToServer;
+        });
+        return;
+      }
+    }
+    if (server != null && mounted) {
+      context.go('${Destinations.server}?serverId=${server.id}');
     }
   }
 

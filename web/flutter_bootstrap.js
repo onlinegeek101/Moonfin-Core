@@ -6,7 +6,8 @@
 // The theme preview registers no service worker. Flutter's retired one
 // reloads every open tab of the app when it activates.
 _flutter.loader.load({
-  config: { fontFallbackBaseUrl: "fonts/" },
+  // Roxy: CanvasKit from build/web/canvaskit too, so the app needs no CDN.
+  config: { fontFallbackBaseUrl: "fonts/", canvasKitBaseUrl: "canvaskit/" },
   serviceWorkerSettings: window.moonfinThemePreview ? undefined : {
     serviceWorkerVersion: {{flutter_service_worker_version}},
   },
