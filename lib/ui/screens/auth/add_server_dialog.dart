@@ -18,6 +18,8 @@ import '../../widgets/client_certificate_dialog.dart';
 import '../../widgets/overlay_sheet.dart';
 import '../../widgets/server_type_icon.dart';
 import '../../widgets/silo_native_offer_dialog.dart';
+import '../../../server_ui/signin/signin_look.dart'; // server-ui
+import '../../../server_ui/signin/signin_widgets.dart'; // server-ui
 
 /// How far a centred dialog [dialog] tall moves up off the bottom of a
 /// [screen] tall view so it ends above a [keyboard] tall keyboard. Never so
@@ -71,6 +73,7 @@ Future<AddServerOutcome?> showAddServerDialog({
   return showFocusRestoringDialog<AddServerOutcome>(
     context: context,
     barrierColor: const Color(0x99050710),
+    useSafeArea: ServerUiSignInLook.current() == null, // server-ui
     builder: (ctx) => AddServerDialog(
       l10n: AppLocalizations.of(ctx),
       controller: controller,
@@ -81,14 +84,18 @@ Future<AddServerOutcome?> showAddServerDialog({
 
 bool get _isMoonfin => ThemeRegistry.active.id == ThemeRegistry.moonfinId;
 
+// server-ui: the sign-in look's ink
 Color _fg(double alpha) =>
-    (_isMoonfin ? Colors.white : AppColorScheme.onSurface).withValues(
+    (serverUiSignInInk() ??
+            (_isMoonfin ? Colors.white : AppColorScheme.onSurface))
+        .withValues(
       alpha: alpha,
     );
 
 /// Moonfin's cyan is too light for white text, so labels on it go dark.
-Color get _onAccent =>
-    _isMoonfin ? const Color(0xFF04151C) : AppColorScheme.onAccent;
+Color get _onAccent => _isMoonfin && serverUiSignInInk() == null // server-ui
+    ? const Color(0xFF04151C)
+    : AppColorScheme.onAccent;
 
 const _errorText = Color(0xFFFFB4B4);
 const _warningText = Color(0xFFFFD27A);
@@ -604,6 +611,7 @@ class _AddServerDialogState extends State<AddServerDialog> {
       _Step.address => _addressStep(l10n),
       _Step.found => _foundStep(l10n),
     };
+    final look = ServerUiSignInLook.current(); // server-ui
     return Focus(
       canRequestFocus: false,
       skipTraversal: true,
@@ -627,7 +635,9 @@ class _AddServerDialogState extends State<AddServerDialog> {
           ),
           child: child,
         ),
-        child: Dialog(
+        child: look != null
+            ? _serverUiPage(look, content) // server-ui
+            : Dialog(
           backgroundColor: Colors.transparent,
           surfaceTintColor: Colors.transparent,
           shadowColor: Colors.transparent,
@@ -658,6 +668,41 @@ class _AddServerDialogState extends State<AddServerDialog> {
       ),
     );
   }
+
+  // server-ui: the themed dialog fills the screen on the sign-in backdrop,
+  // with no panel and no close button; Cancel is a quiet text button.
+  Widget _serverUiPage(ServerUiSignInLook look, Widget content) =>
+      SizedBox.expand(
+        child: SignInBackdrop(
+          look: look,
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
+              child: ConstrainedBox(
+                key: _panelKey,
+                constraints: const BoxConstraints(maxWidth: 520),
+                child: AnimatedSize(
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOutCubic,
+                  alignment: Alignment.topCenter,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _StepEntrance(key: ValueKey(_step), child: content),
+                      const SizedBox(height: 20),
+                      SignInTextButton(
+                        look: look,
+                        label: widget.l10n.cancel,
+                        onPressed: _isConnecting ? null : () => _close(null),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
 
   Widget _panel(Widget child) {
     final tier = GlassSettings.tier;
@@ -716,7 +761,7 @@ class _AddServerDialogState extends State<AddServerDialog> {
                 Text(
                   title,
                   style: TextStyle(
-                    fontSize: 22,
+                    fontSize: ServerUiSignInLook.current() == null ? 22 : 30, // server-ui
                     height: 1.3,
                     fontWeight: FontWeight.w600,
                     letterSpacing: -0.2,
@@ -743,7 +788,10 @@ class _AddServerDialogState extends State<AddServerDialog> {
     );
   }
 
-  Widget _closeButton() => _RoundIconButton(
+  // server-ui: a themed page has no close button; Cancel sits under it.
+  Widget? _closeButton() => ServerUiSignInLook.current() != null
+      ? null
+      : _RoundIconButton(
     icon: Icons.close_rounded,
     tooltip: widget.l10n.close,
     onPressed: _isConnecting ? null : () => _close(null),

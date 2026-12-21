@@ -47,6 +47,7 @@ import 'package:moonfin/server_ui/server_ui_controller.dart';
 import 'package:moonfin/server_ui/server_ui_endpoint_rows.dart';
 import 'package:moonfin/server_ui/server_ui_http.dart';
 import 'package:moonfin/server_ui/server_ui_manifest.dart';
+import 'package:moonfin/server_ui/signin/signin_look.dart';
 import 'package:moonfin/server_ui/theme/server_ui_style.dart';
 import 'package:moonfin/server_ui/theme/server_ui_theme.dart';
 import 'package:moonfin/ui/navigation/app_router.dart';
@@ -773,6 +774,7 @@ Future<TvApp> startTvApp(
     PlatformDetection.setInterfaceLayout(InterfaceLayout.automatic);
   });
   await tester.runAsync(loadAppFonts);
+  await tester.runAsync(serverUiLoadSignInDefault);
   await tester.runAsync(_registerApp);
   // A static the layout reads once; each test sets its own position.
   NavigationLayout.positionNotifier.value =

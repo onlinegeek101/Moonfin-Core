@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:moonfin_design/moonfin_design.dart';
 
+import '../../server_ui/signin/signin_look.dart'; // server-ui
+import '../../server_ui/signin/signin_widgets.dart'; // server-ui
 import 'overlay_sheet.dart';
 
 const _kCardRadius = 20.0;
@@ -24,6 +26,10 @@ class LoginScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // server-ui: a themed page has no card; it sits on the backdrop itself.
+    if (ServerUiSignInLook.current() case final look?) {
+      return _serverUiPage(look);
+    }
     final isMoonfin = ThemeRegistry.active.id == ThemeRegistry.moonfinId;
     final cardColor = isMoonfin
         ? _kMoonfinCardColor
@@ -61,6 +67,32 @@ class LoginScaffold extends StatelessWidget {
   }
 }
 
+// server-ui
+extension on LoginScaffold {
+  Widget _serverUiPage(ServerUiSignInLook look) => Scaffold(
+    backgroundColor: look.gradient.last,
+    body: SignInBackdrop(
+      look: look,
+      child: Align(
+        alignment: const Alignment(0, -0.4),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: maxWidth),
+            child: DefaultTextStyle.merge(
+              style: TextStyle(color: look.text),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [?header, child, ?footer],
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 /// The sign-in pages' background, for a page that lays itself out rather
 /// than sitting in [LoginScaffold]'s card.
 class LoginBackdrop extends StatelessWidget {
@@ -70,6 +102,13 @@ class LoginBackdrop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (ServerUiSignInLook.current() case final look?) {
+      // server-ui
+      return Scaffold(
+        backgroundColor: look.gradient.last,
+        body: SignInBackdrop(look: look, child: child),
+      );
+    }
     final isMoonfin = ThemeRegistry.active.id == ThemeRegistry.moonfinId;
     final gradientColors = isMoonfin
         ? const [Color(0xFF0a0a0a), Color(0xFF1a1a2e), Color(0xFF16213e)]

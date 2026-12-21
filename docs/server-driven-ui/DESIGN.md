@@ -824,6 +824,36 @@ Space or Select, so typed text arrives; the session ends when the IME hides
 itself. The dialog moves up just enough to clear the on-screen keyboard
 (measured) and comes back down when it closes.
 
+**Sign-in pages (pass 6).** The screens before Home (server list, adding a
+server, Who's watching, Sign In with Quick Connect or Password, waiting and
+errors) take a theme too, though nothing has been fetched when they show.
+Signed out, the controller applies the last manifest theme the device saw
+(for that server, else any; kept in preferences when a manifest is applied
+signed in), else the bundled `assets/server_ui/signin-theme.json`: a `theme`
+block in the same schema (Roxy's burgundy `#74162B` to `#3A0714`, gold
+`#D4A64A`, cream `#F3E6C8`), so a server's theme replaces it without an app
+change. `components.signIn` holds the pages' own plain values (gradient,
+`art`/`blur`/`dim` for the last banner art behind them, title and wordmark
+size, the code's colour, size and spacing, the primary capsule's colours, the
+error colour); every one is optional and a theme without the block still
+restyles the pages from its tokens.
+
+With a look the pages are full screen on a soft backdrop (the last banner
+art, blurred and dimmed into the theme's colour, else the gradient) with no
+card or close button: the wordmark, a large title, a segmented Quick
+Connect / Password switch, the code large and widely spaced (tabular
+figures) with a breathing "Waiting…", one primary capsule and quiet text
+buttons (44 dp targets, pass 4's lift on focus). An approved code turns into
+a check, holds a beat, and the page fades out into Home. Server tiles are
+large with the server's name; Add Server is a plain secondary row (the
+primary capsule when there is nothing else). Adding a server fills the
+screen with Cancel under it. Errors are a soft note, not red text. Code:
+`lib/server_ui/signin/` (`signin_look.dart`, `signin_widgets.dart`, and
+`login_look.dart` / `server_select_look.dart`, parts of their screens);
+hooks marked `// server-ui` in the auth screens, `login_scaffold.dart`, the
+controller and `main.dart`. Without any theme (an empty bundled file) the
+stock pages are unchanged.
+
 ## Testing
 
 `test/server_ui/detail_content_rules_test.dart` covers `detailContent`
@@ -848,3 +878,10 @@ templates, action parsing, rule order, primary/hide resolution, provider
 links, button style variants and the example's Netflix rule on TV, phone
 and without the app. The example validates against the schema (JSON Schema
 2020-12, e.g. `python -m jsonschema` / `check-jsonschema`).
+
+`test/server_ui/signin_pass6_test.dart` covers the sign-in theme's
+resolution (bundled, remembered per server and for any server, forgotten)
+and the look's derivation and clamping.
+`test/server_ui/tv_screens/signin_screenshots_test.dart` captures the
+pre-Home screens on a TV and a phone (`SIGNIN_LOOK=stock|cached`,
+`SIGNIN_BEFORE=1` for the stock pages).

@@ -783,7 +783,24 @@
         "components": {
           "description": "Style variants by '<component>' (defaults for every variant) or '<component>.<variant>': button.primary, button.secondary, button.ghost, card.poster, card.landscape, row, row.<rowType>, row.title, mediaBar, mediaBar.infoCard. 'topBar' is the top bar's style (bar and item blocks). 'topBar.<name>' entries are unused named examples to copy into 'topBar'. Detail actions' style variants are button.<variant> (e.g. button.provider); 'primary' / 'emphasis':'primary' draws the stock primary button.",
           "type": "object",
-          "properties": { "topBar": { "$ref": "#/$defs/topBarStyle" } },
+          "properties": {
+            "topBar": { "$ref": "#/$defs/topBarStyle" },
+            "signIn": {
+              "description": "The screens before Home (server list, adding a server, Who's watching, Sign In). They wear the last manifest theme the device saw (for that server, else any), else the app's bundled one (assets/server_ui/signin-theme.json, a theme block in this schema). Every value is optional; a theme without the block still restyles them from its tokens.",
+              "type": "object",
+              "properties": {
+                "background": { "type": "object", "properties": { "gradient": { "type": "array", "items": { "type": "string" }, "minItems": 2, "description": "Top to bottom. Absent: surface to background." } } },
+                "art": { "type": "boolean", "description": "The last banner art, blurred, behind the page. Default true." },
+                "blur": { "type": "number", "minimum": 0, "maximum": 80 },
+                "dim": { "type": "number", "minimum": 0, "maximum": 1, "description": "How dark the art is under the theme's colour." },
+                "title": { "type": "object", "properties": { "size": { "type": "number", "minimum": 22, "maximum": 56 } } },
+                "marquee": { "type": "object", "properties": { "height": { "type": "number", "minimum": 0, "maximum": 96, "description": "The wordmark above the title; 0 hides it." } } },
+                "code": { "type": "object", "properties": { "color": { "type": "string" }, "size": { "type": "number", "minimum": 32, "maximum": 96 }, "spacing": { "type": "number", "minimum": 0, "maximum": 32 } } },
+                "primary": { "type": "object", "properties": { "background": { "type": "string" }, "foreground": { "type": "string" } }, "description": "The page's one filled capsule. Absent: accent / onAccent." },
+                "error": { "type": "string", "description": "Friendly error text and icon colour." }
+              }
+            }
+          },
           "patternProperties": { "^topBar\\.": { "$ref": "#/$defs/topBarStyle" } },
           "additionalProperties": { "$ref": "#/$defs/componentStyle" }
         }

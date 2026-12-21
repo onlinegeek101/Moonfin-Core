@@ -1,0 +1,52 @@
+{
+  "$comment": "Roxy's sign-in look: the screens before Home (server list, adding a server, Who's watching, Sign In) wear this until a server's own manifest theme has been seen, then that one. A manifest `theme` block in the same schema (docs/server-driven-ui/manifest.schema.json): burgundy like the app icon and the ROXY marquee, gold accent, cream ink.",
+  "theme": {
+    "tokens": {
+      "colors": {
+        "background": "#3A0714",
+        "surface": "#4E0E20",
+        "surfaceVariant": "#5E1428",
+        "accent": "#D4A64A",
+        "onAccent": "#2A0510",
+        "text": "#F3E6C8",
+        "textMuted": "#C9B48F",
+        "focusRing": "#F3E6C8",
+        "buttonFocused": "#F3E6C8",
+        "onButtonFocused": "#3A0714"
+      },
+      "radius": { "button": 999, "pill": 999 },
+      "focus": {
+        "ring": "none",
+        "lift": {
+          "scale": 1.05,
+          "shadow": { "blur": 22, "y": 10, "color": "#66000000" },
+          "press": { "scale": 0.96, "brighten": 0.12 }
+        }
+      }
+    },
+    "motion": { "durationMs": 260, "curve": "easeOutCubic" },
+    "components": {
+      "button.secondary": {
+        "background": "#26F3E6C8",
+        "foreground": "#F3E6C8",
+        "focused": {
+          "background": "#F3E6C8",
+          "foreground": "#3A0714",
+          "scale": 1.05,
+          "shadow": { "blur": 22, "y": 10, "color": "#66000000" }
+        }
+      },
+      "signIn": {
+        "background": { "gradient": ["#74162B", "#3A0714"] },
+        "art": true,
+        "blur": 36,
+        "dim": 0.6,
+        "title": { "size": 34 },
+        "marquee": { "height": 44 },
+        "code": { "color": "#F3E6C8", "size": 60, "spacing": 14 },
+        "primary": { "background": "#F3E6C8", "foreground": "#3A0714" },
+        "error": "#F2C6B4"
+      }
+    }
+  }
+}

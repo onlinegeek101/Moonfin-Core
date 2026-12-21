@@ -35,6 +35,7 @@ import 'actions/server_ui_detail.dart';
 import 'motion/motion_tokens.dart';
 import 'server_ui_cache.dart';
 import 'server_ui_http.dart';
+import 'signin/signin_look.dart';
 import 'server_ui_manifest.dart';
 import 'server_ui_sections.dart';
 import 'theme/server_ui_theme.dart';
@@ -129,7 +130,17 @@ class ServerUiController extends ChangeNotifier with WidgetsBindingObserver {
           ? MotionTokens.defaults
           : MotionTokens.fromTheme(entry.manifest.theme);
       // Tokens and component styles over the user's theme, or none.
-      serverUiApplyTheme(entry?.manifest.theme);
+      // server-ui: signed out, the screens before Home wear the last
+      // server's theme (or the app's bundled one).
+      serverUiApplyTheme(
+        entry?.manifest.theme ?? (_scope == null ? serverUiSignInTheme() : null),
+      );
+      if (entry != null && _scope != null) {
+        final server = GetIt.instance<SessionRepository>().activeServerId;
+        if (server != null) {
+          serverUiRememberSignInTheme(server, entry.manifest.theme);
+        }
+      }
     }
     _scheduleTtl();
     if (changed) {

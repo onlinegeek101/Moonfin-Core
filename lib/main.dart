@@ -70,6 +70,7 @@ import 'ui/widgets/reader/epub_js_view.dart';
 import 'util/device_hinge.dart';
 import 'util/platform_detection.dart';
 import 'util/process_exit_reporter.dart';
+import 'server_ui/signin/signin_look.dart' show serverUiLoadSignInDefault;
 import 'util/system_ui.dart';
 import 'util/tv_image_cache_stub.dart'
     if (dart.library.io) 'util/tv_image_cache_io.dart';
@@ -1103,6 +1104,7 @@ void main() async {
   } catch (_) {}
 
   DeviceHinge.init();
+  await serverUiLoadSignInDefault(); // server-ui
 
   // The editor iframe can receive browser focus before its first layout.
   // Reading-order traversal needs bounds that don't exist yet.

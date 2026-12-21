@@ -21,6 +21,7 @@ import 'package:flutter/widgets.dart';
 import '../../ui/widgets/media_bar.dart' show MediaBar;
 import '../../ui/widgets/offline_aware_image.dart' show offlineAwareImageProvider;
 import '../server_ui_hooks.dart';
+import '../signin/signin_look.dart' show serverUiRememberSignInArt;
 import '../theme/server_ui_style.dart';
 
 /// Whether the active page sized the banner.
@@ -47,6 +48,8 @@ Widget serverUiHeroStack({
   required Widget info,
   String? art,
 }) {
+  // The sign-in pages' backdrop is the last banner art.
+  serverUiRememberSignInArt(art);
   Widget stack;
   if (!serverUiHeroSized() || logo == null) {
     stack = info;

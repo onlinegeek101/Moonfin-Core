@@ -315,6 +315,8 @@ flutter:
     - assets/licenses/cores/
     - assets/reader/
     - assets/after_hours/
+    # server-ui: the sign-in pages' default theme
+    - assets/server_ui/
 
   fonts:
     # The web engine fetches Roboto from fonts.gstatic.com unless it finds a

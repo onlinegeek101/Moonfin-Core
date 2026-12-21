@@ -32,8 +32,14 @@ import '../../widgets/login_scaffold.dart';
 import '../../widgets/overlay_sheet.dart';
 import '../../widgets/server_type_icon.dart';
 import 'add_server_dialog.dart';
+import '../../../server_ui/signin/signin_look.dart'; // server-ui
+import '../../../server_ui/signin/signin_widgets.dart'; // server-ui
+import '../../../server_ui/theme/server_ui_style.dart' show ServerUiStyle; // server-ui
 
-final _kAccent = AppColorScheme.accent;
+part '../../../server_ui/signin/server_select_look.dart'; // server-ui
+
+// server-ui: a getter, so it follows a theme applied after start.
+Color get _kAccent => AppColorScheme.accent;
 
 class ServerSelectScreen extends StatefulWidget {
   const ServerSelectScreen({super.key});
@@ -97,12 +103,17 @@ class _ServerSelectScreenState extends State<ServerSelectScreen> {
   }
 
   Color _loginForeground(double alpha) {
-    return (_isMoonfin ? Colors.white : AppColorScheme.onSurface).withValues(
+    // server-ui: the sign-in look's ink
+    return (serverUiSignInInk() ??
+            (_isMoonfin ? Colors.white : AppColorScheme.onSurface))
+        .withValues(
       alpha: alpha,
     );
   }
 
   Color get _loginErrorColor {
+    // server-ui
+    if (ServerUiSignInLook.current() case final look?) return look.error;
     return _isMoonfin
         ? const Color(0xFFef4444)
         : AppColorScheme.statusRequested;
@@ -142,6 +153,7 @@ class _ServerSelectScreenState extends State<ServerSelectScreen> {
   @override
   void initState() {
     super.initState();
+    ServerUiStyle.active.addListener(_serverUiRestyle); // server-ui
     _additionSub = _serverRepo.additionState.listen(_onAdditionState);
     _loadServers();
     _startDiscovery();
@@ -161,8 +173,14 @@ class _ServerSelectScreenState extends State<ServerSelectScreen> {
     }
   }
 
+  // server-ui: the sign-in look follows a theme applied while it shows.
+  void _serverUiRestyle() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
+    ServerUiStyle.active.removeListener(_serverUiRestyle); // server-ui
     _firstServerFocus.dispose();
     _addServerFocus.dispose();
     _addressController.dispose();
@@ -548,6 +566,9 @@ class _ServerSelectScreenState extends State<ServerSelectScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (ServerUiSignInLook.current() case final look?) {
+      return _serverUiBuild(look); // server-ui
+    }
     final servers = _serverRepo.servers;
     final l10n = AppLocalizations.of(context);
 
@@ -837,11 +858,15 @@ class _FocusableTile extends StatefulWidget {
   final VoidCallback? onLongPress;
   final FocusNode? focusNode;
 
+  /// server-ui: draws the tile itself, lit or not, in place of [child].
+  final Widget Function(bool focused)? serverUiBuilder;
+
   const _FocusableTile({
     required this.child,
     required this.onTap,
     this.onLongPress,
     this.focusNode,
+    this.serverUiBuilder,
   });
 
   @override
@@ -867,6 +892,8 @@ class _FocusableTileState extends State<_FocusableTile> {
         ? Colors.white.withValues(alpha: 0.05)
         : AppColorScheme.onSurface.withValues(alpha: 0.05);
   }
+
+  void _serverUiSetFocused(bool f) => setState(() => _focused = f); // server-ui
 
   @override
   void dispose() {
@@ -924,6 +951,7 @@ class _FocusableTileState extends State<_FocusableTile> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.serverUiBuilder != null) return _serverUiTile(); // server-ui
     final radius = AppRadius.circular(12);
     return Material(
       color: _focused ? _kAccent.withValues(alpha: 0.18) : _tileIdleColor(),
