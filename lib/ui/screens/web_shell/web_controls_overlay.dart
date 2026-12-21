@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:get_it/get_it.dart';
+import 'package:moonfin_native_video/moonfin_native_video.dart';
 import 'package:playback_core/playback_core.dart';
 import 'package:server_core/server_core.dart';
 
@@ -254,55 +255,57 @@ class _WebControlsOverlayState extends State<WebControlsOverlay> {
           focusNode: _focusNode,
           autofocus: true,
           onKeyEvent: _onKey,
-          child: InAppWebView(
-            key: const ValueKey('web-ui-controls'),
-            webViewEnvironment: gWebViewEnvironment,
-            initialUrlRequest: URLRequest(url: WebUri.uri(widget.url)),
-            initialUserScripts: UnmodifiableListView([
-              UserScript(
-                source: WebShellBridge.hostScript(
-                  serverUrl: _client.baseUrl,
-                  accessToken: _client.accessToken,
-                  userId: _client.userId,
-                  deviceId: _client.deviceInfo.id,
-                  platform: widget.platform,
-                  webUiUrl: widget.url,
+          child: UnscaledPlatformView(
+            child: InAppWebView(
+              key: const ValueKey('web-ui-controls'),
+              webViewEnvironment: gWebViewEnvironment,
+              initialUrlRequest: URLRequest(url: WebUri.uri(widget.url)),
+              initialUserScripts: UnmodifiableListView([
+                UserScript(
+                  source: WebShellBridge.hostScript(
+                    serverUrl: _client.baseUrl,
+                    accessToken: _client.accessToken,
+                    userId: _client.userId,
+                    deviceId: _client.deviceInfo.id,
+                    platform: widget.platform,
+                    webUiUrl: widget.url,
+                  ),
+                  injectionTime: UserScriptInjectionTime.AT_DOCUMENT_START,
                 ),
-                injectionTime: UserScriptInjectionTime.AT_DOCUMENT_START,
+              ]),
+              initialSettings: InAppWebViewSettings(
+                javaScriptEnabled: true,
+                domStorageEnabled: true,
+                supportZoom: false,
+                transparentBackground: true,
+                useHybridComposition: true,
               ),
-            ]),
-            initialSettings: InAppWebViewSettings(
-              javaScriptEnabled: true,
-              domStorageEnabled: true,
-              supportZoom: false,
-              transparentBackground: true,
-              useHybridComposition: true,
+              onWebViewCreated: (controller) {
+                _controller = controller;
+                controller.addJavaScriptHandler(
+                  handlerName: WebShellBridge.handlerName,
+                  callback: _onMessage,
+                );
+              },
+              onRenderProcessGone: (controller, detail) => _fail(),
+              onReceivedError: (controller, request, error) {
+                if (request.isForMainFrame == true) _fail();
+              },
+              onReceivedHttpError: (controller, request, response) {
+                if (request.isForMainFrame == true) _fail();
+              },
+              onReceivedServerTrustAuthRequest: gAllowSelfSignedCertificates
+                  ? (controller, challenge) async => ServerTrustAuthResponse(
+                      action:
+                          acceptsUntrustedCertificate(
+                            challenge.protectionSpace.host,
+                          )
+                          ? ServerTrustAuthResponseAction.PROCEED
+                          : ServerTrustAuthResponseAction.CANCEL,
+                    )
+                  : null,
+              onReceivedClientCertRequest: clientCertificateResponse,
             ),
-            onWebViewCreated: (controller) {
-              _controller = controller;
-              controller.addJavaScriptHandler(
-                handlerName: WebShellBridge.handlerName,
-                callback: _onMessage,
-              );
-            },
-            onRenderProcessGone: (controller, detail) => _fail(),
-            onReceivedError: (controller, request, error) {
-              if (request.isForMainFrame == true) _fail();
-            },
-            onReceivedHttpError: (controller, request, response) {
-              if (request.isForMainFrame == true) _fail();
-            },
-            onReceivedServerTrustAuthRequest: gAllowSelfSignedCertificates
-                ? (controller, challenge) async => ServerTrustAuthResponse(
-                    action:
-                        acceptsUntrustedCertificate(
-                          challenge.protectionSpace.host,
-                        )
-                        ? ServerTrustAuthResponseAction.PROCEED
-                        : ServerTrustAuthResponseAction.CANCEL,
-                  )
-                : null,
-            onReceivedClientCertRequest: clientCertificateResponse,
           ),
         ),
       ),

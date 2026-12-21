@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
+import 'package:moonfin_native_video/moonfin_native_video.dart';
 import 'package:playback_core/playback_core.dart';
 import 'package:server_core/server_core.dart';
 
@@ -19,6 +20,7 @@ import '../../../util/webview_client_cert.dart';
 import '../../../util/webview_environment.dart';
 import '../../navigation/destinations.dart';
 import '../../navigation/playback_launcher.dart';
+import '../../widgets/overlay_sheet.dart';
 import 'web_controls_overlay.dart';
 import 'web_player_controls.dart';
 import 'web_shell_bridge.dart';
@@ -79,10 +81,37 @@ class _WebShellScreenState extends State<WebShellScreen> {
     _lifecycle = AppLifecycleListener(
       onResume: () => _send(<String, Object?>{'type': 'resumed'}),
     );
+    // The app's back chain sees this screen as the last page and would offer
+    // to exit; the page decides first instead, while this screen is on top
+    // (the native player above it keeps its own Back).
+    InlineBackInterceptor.push(_interceptBack, wouldHandle: _isOnTop);
+    if (_webUiDebug && PlatformDetection.isAndroid) {
+      unawaited(
+        InAppWebViewController.setWebContentsDebuggingEnabled(true)
+            .catchError((_) {}),
+      );
+    }
+  }
+
+  /// `--dart-define=WEB_UI_DEBUG=true` makes the page inspectable over adb
+  /// (chrome://inspect) in a release build, for measuring on a device.
+  static const bool _webUiDebug = bool.fromEnvironment('WEB_UI_DEBUG');
+
+  bool _isOnTop() => mounted && (ModalRoute.of(context)?.isCurrent ?? false);
+
+  bool _interceptBack() {
+    if (!_isOnTop()) return false;
+    if (_error != null) {
+      _leaveWebUi();
+    } else {
+      unawaited(_onBack());
+    }
+    return true;
   }
 
   @override
   void dispose() {
+    InlineBackInterceptor.remove(_interceptBack);
     _lifecycle?.dispose();
     _focusNode.dispose();
     super.dispose();
@@ -338,60 +367,63 @@ class _WebShellScreenState extends State<WebShellScreen> {
                 focusNode: _focusNode,
                 autofocus: true,
                 onKeyEvent: _onKey,
-                child: InAppWebView(
-                  key: const ValueKey('web-ui-shell'),
-                  webViewEnvironment: gWebViewEnvironment,
-                  initialUrlRequest: URLRequest(url: WebUri.uri(_url!)),
-                  initialUserScripts: UnmodifiableListView(_userScripts),
-                  initialSettings: InAppWebViewSettings(
-                    javaScriptEnabled: true,
-                    domStorageEnabled: true,
-                    databaseEnabled: true,
-                    mediaPlaybackRequiresUserGesture: false,
-                    allowsInlineMediaPlayback: true,
-                    allowsPictureInPictureMediaPlayback: true,
-                    supportZoom: false,
-                    transparentBackground: true,
-                    useHybridComposition: true,
+                child: UnscaledPlatformView(
+                  child: InAppWebView(
+                    key: const ValueKey('web-ui-shell'),
+                    webViewEnvironment: gWebViewEnvironment,
+                    initialUrlRequest: URLRequest(url: WebUri.uri(_url!)),
+                    initialUserScripts: UnmodifiableListView(_userScripts),
+                    initialSettings: InAppWebViewSettings(
+                      javaScriptEnabled: true,
+                      domStorageEnabled: true,
+                      databaseEnabled: true,
+                      mediaPlaybackRequiresUserGesture: false,
+                      allowsInlineMediaPlayback: true,
+                      allowsPictureInPictureMediaPlayback: true,
+                      supportZoom: false,
+                      transparentBackground: true,
+                      useHybridComposition: true,
+                    ),
+                    onWebViewCreated: (controller) {
+                      _controller = controller;
+                      controller.addJavaScriptHandler(
+                        handlerName: WebShellBridge.handlerName,
+                        callback: _onMessage,
+                      );
+                    },
+                    onRenderProcessGone: (controller, detail) {
+                      _controller = null;
+                      _fail('The web UI stopped unexpectedly.');
+                    },
+                    onReceivedError: (controller, request, error) {
+                      if (request.isForMainFrame == true) {
+                        _fail(
+                          'Could not load the web UI. (${error.description})',
+                        );
+                      }
+                    },
+                    onReceivedHttpError: (controller, request, response) {
+                      if (request.isForMainFrame == true) {
+                        _fail(
+                          'Could not load the web UI. '
+                          '(HTTP ${response.statusCode})',
+                        );
+                      }
+                    },
+                    onReceivedServerTrustAuthRequest:
+                        gAllowSelfSignedCertificates
+                        ? (controller, challenge) async =>
+                              ServerTrustAuthResponse(
+                                action:
+                                    acceptsUntrustedCertificate(
+                                      challenge.protectionSpace.host,
+                                    )
+                                    ? ServerTrustAuthResponseAction.PROCEED
+                                    : ServerTrustAuthResponseAction.CANCEL,
+                              )
+                        : null,
+                    onReceivedClientCertRequest: clientCertificateResponse,
                   ),
-                  onWebViewCreated: (controller) {
-                    _controller = controller;
-                    controller.addJavaScriptHandler(
-                      handlerName: WebShellBridge.handlerName,
-                      callback: _onMessage,
-                    );
-                  },
-                  onRenderProcessGone: (controller, detail) {
-                    _controller = null;
-                    _fail('The web UI stopped unexpectedly.');
-                  },
-                  onReceivedError: (controller, request, error) {
-                    if (request.isForMainFrame == true) {
-                      _fail(
-                        'Could not load the web UI. (${error.description})',
-                      );
-                    }
-                  },
-                  onReceivedHttpError: (controller, request, response) {
-                    if (request.isForMainFrame == true) {
-                      _fail(
-                        'Could not load the web UI. '
-                        '(HTTP ${response.statusCode})',
-                      );
-                    }
-                  },
-                  onReceivedServerTrustAuthRequest: gAllowSelfSignedCertificates
-                      ? (controller, challenge) async =>
-                            ServerTrustAuthResponse(
-                              action:
-                                  acceptsUntrustedCertificate(
-                                    challenge.protectionSpace.host,
-                                  )
-                                  ? ServerTrustAuthResponseAction.PROCEED
-                                  : ServerTrustAuthResponseAction.CANCEL,
-                            )
-                      : null,
-                  onReceivedClientCertRequest: clientCertificateResponse,
                 ),
               ),
       ),
