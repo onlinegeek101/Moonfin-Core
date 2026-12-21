@@ -1,6 +1,6 @@
 {
     "@@locale": "ko",
-    "appTitle": "Moonfin",
+    "appTitle": "Roxy",
     "@appTitle": {
         "description": "The application title"
     },
@@ -82,7 +82,7 @@
     "@selectServer": {
         "description": "Button to navigate back to server selection"
     },
-    "appVersionFooter": "Moonfin 버전 {version}",
+    "appVersionFooter": "Roxy 버전 {version}",
     "@appVersionFooter": {
         "description": "App version shown in footer",
         "placeholders": {
@@ -172,13 +172,13 @@
     "@settingsAppearanceThemeSubtitle": {
         "description": "Subtitle for the theme selection screen and theme settings entry"
     },
-    "themeMoonfin": "Moonfin",
+    "themeMoonfin": "Roxy",
     "@themeMoonfin": {
-        "description": "Display name for the Moonfin theme"
+        "description": "Display name for the Roxy theme"
     },
-    "themeMoonfinSubtitle": "깔끔한 기본 Moonfin 스타일입니다.",
+    "themeMoonfinSubtitle": "깔끔한 기본 Roxy 스타일입니다.",
     "@themeMoonfinSubtitle": {
-        "description": "Preview description for the Moonfin theme"
+        "description": "Preview description for the Roxy theme"
     },
     "themeNeonPulse": "네온 펄스",
     "@themeNeonPulse": {
@@ -3524,9 +3524,9 @@
     "@mediaBarModeDescription": {
         "description": "Description for media bar style setting"
     },
-    "mediaBarModeMoonfin": "Moonfin",
+    "mediaBarModeMoonfin": "Roxy",
     "@mediaBarModeMoonfin": {
-        "description": "Media bar style option: Moonfin"
+        "description": "Media bar style option: Roxy"
     },
     "mediaBarModeMakd": "MakD",
     "@mediaBarModeMakd": {
@@ -4254,7 +4254,7 @@
     },
     "playInMoonfin": "Moonfin에서 재생",
     "@playInMoonfin": {
-        "description": "Button to play available media in Moonfin"
+        "description": "Button to play available media in Roxy"
     },
     "requestedByName": "{name} 요청",
     "@requestedByName": {
@@ -4306,7 +4306,7 @@
     "@keep": {
         "description": "Button to keep/dismiss a cancel dialog"
     },
-    "itemNotFoundInLibrary": "Moonfin 라이브러리에서 항목을 찾을 수 없습니다.",
+    "itemNotFoundInLibrary": "Roxy 라이브러리에서 항목을 찾을 수 없습니다.",
     "@itemNotFoundInLibrary": {
         "description": "Snackbar when Seerr item cannot be found in Jellyfin"
     },
@@ -6517,14 +6517,14 @@
     "settingsJoinDiscord": "Discord 참여하기",
     "settingsJoinDiscordSubtitle": "커뮤니티와 채팅",
     "settingsJoinTheDiscord": "Discord 참여하기",
-    "settingsSupportMoonfin": "Moonfin 후원",
+    "settingsSupportMoonfin": "Roxy 후원",
     "settingsLegal": "법적 고지",
     "settingsLicenses": "라이선스",
     "settingsOpenSourceLicenseNotices": "오픈소스 라이선스 공지",
     "settingsPrivacyPolicy": "개인 정보 보호 정책",
     "settingsPrivacyPolicySubtitle": "Moonfin이 데이터를 처리하는 방법",
     "settingsCheckForUpdates": "업데이트 확인",
-    "settingsCheckForUpdatesSubtitle": "최신 Moonfin 릴리스를 확인합니다",
+    "settingsCheckForUpdatesSubtitle": "최신 Roxy 릴리스를 확인합니다",
     "settingsPoweredByFlutter": "Flutter에서 제공",
     "settingsLicenseNoticesCount": "{count, plural, one {라이선스 고지 #건} other {라이선스 고지 #건}}",
     "@settingsLicenseNoticesCount": {
@@ -6994,7 +6994,7 @@
         }
     },
     "savedThemesTitle": "저장된 테마",
-    "savedThemesDescription": "현재 서버의 Moonfin 플러그인에서 다운로드한 테마입니다. 삭제해도 이 기기의 사본만 지워집니다.",
+    "savedThemesDescription": "현재 서버의 Roxy 플러그인에서 다운로드한 테마입니다. 삭제해도 이 기기의 사본만 지워집니다.",
     "savedThemesEmpty": "이 서버에 저장된 테마가 없습니다.",
     "savedThemesCurrentThemeId": "{themeId} • 현재 사용 중",
     "@savedThemesCurrentThemeId": {
@@ -7008,7 +7008,7 @@
     "savedThemesDeleteTooltip": "저장된 테마 삭제",
     "savedThemesManageSubtitle": "이 기기에 다운로드한 플러그인 테마를 관리합니다",
     "themeEditor": "테마 편집기",
-    "themeEditorSubtitle": "브라우저에서 Moonfin 테마 편집기를 엽니다",
+    "themeEditorSubtitle": "브라우저에서 Roxy 테마 편집기를 엽니다",
     "homeScreen": "홈 화면",
     "bottomBar": "하단 바",
     "homeRowsStyleClassic": "클래식",
@@ -7057,7 +7057,7 @@
     "preferSdhSubtitles": "SDH 자막 우선",
     "preferSdhSubtitlesSubtitle": "자막을 자동으로 선택할 때 SDH/CC 트랙을 우선합니다.",
     "webDiagnostics": "웹 진단",
-    "webDiagnosticsTitle": "Moonfin 웹 진단",
+    "webDiagnosticsTitle": "Roxy 웹 진단",
     "webDiagnosticsIntro": "이 페이지에서 브라우저 연결 문제(CORS, 혼합 콘텐츠, 검색 설정)를 진단할 수 있습니다.",
     "webDiagnosticsDetectedMixedContentFailure": "혼합 콘텐츠 오류 감지됨",
     "webDiagnosticsDetectedCorsPreflightFailure": "CORS/프리플라이트 오류 감지됨",
@@ -7320,13 +7320,13 @@
     "@recommendationSystem": {
         "description": "Label for the Recommendation System setting"
     },
-    "recommendationSystemSubtitle": "로컬 라이브러리 기반 Moonfin 추천 알고리즘, 미디어 서버의 추천 기능 또는 온라인 TMDB 유사도 지표를 사용합니다. 참고: 온라인 추천에는 Seerr 연동이 필요합니다.",
+    "recommendationSystemSubtitle": "로컬 라이브러리 기반 Roxy 추천 알고리즘, 미디어 서버의 추천 기능 또는 온라인 TMDB 유사도 지표를 사용합니다. 참고: 온라인 추천에는 Seerr 연동이 필요합니다.",
     "@recommendationSystemSubtitle": {
         "description": "Explanation under the recommendation system setting"
     },
-    "recommendationSystemMoonfin": "Moonfin 추천",
+    "recommendationSystemMoonfin": "Roxy 추천",
     "@recommendationSystemMoonfin": {
-        "description": "Recommendation system option: Moonfin Recommends"
+        "description": "Recommendation system option: Roxy Recommends"
     },
     "recommendationSystemTmdb": "TMDb 유사도",
     "@recommendationSystemTmdb": {
@@ -7336,7 +7336,7 @@
     "@recommendationsApplyParentalRatingCap": {
         "description": "Label for the toggle that controls whether similar suggestions are capped by target media parental rating"
     },
-    "recommendationsApplyParentalRatingCapSubtitle": "대상 미디어의 시청 등급에 따라 Moonfin 추천 항목을 제한합니다",
+    "recommendationsApplyParentalRatingCapSubtitle": "대상 미디어의 시청 등급에 따라 Roxy 추천 항목을 제한합니다",
     "@recommendationsApplyParentalRatingCapSubtitle": {
         "description": "Explanation under the parental rating cap setting toggle"
     },
@@ -7384,7 +7384,7 @@
     "@customThemeTitle": {
         "description": "Title for the custom theme settings section"
     },
-    "customThemeSubtitle": "사용자 지정 테마는 Moonfin 전반의 시각 요소를 바꿉니다. 취향에 맞는 테마를 선택하세요.",
+    "customThemeSubtitle": "사용자 지정 테마는 Roxy 전반의 시각 요소를 바꿉니다. 취향에 맞는 테마를 선택하세요.",
     "@customThemeSubtitle": {
         "description": "Description under custom themes section"
     },
@@ -10620,7 +10620,7 @@
     "@shortcutToggleFullscreen": {
         "description": "F11 and Alt+Enter anywhere, F in the player"
     },
-    "shortcutQuit": "Moonfin 종료",
+    "shortcutQuit": "Roxy 종료",
     "@shortcutQuit": {
         "description": "What Ctrl+Q does on desktop"
     },
@@ -10946,7 +10946,7 @@
     "@loadingAnimation": {
         "description": "Setting title for custom loading animation"
     },
-    "loadingAnimationDescription": "Moonfin 전체에서 사용하는 로딩 애니메이션을 사용자 지정합니다",
+    "loadingAnimationDescription": "Roxy 전체에서 사용하는 로딩 애니메이션을 사용자 지정합니다",
     "@loadingAnimationDescription": {
         "description": "Description for loading animation customization settings"
     },
@@ -10958,9 +10958,9 @@
     "@loadingAnimationImage": {
         "description": "Title for loading animation image selection"
     },
-    "loadingAnimationImageMoonfinLogo": "Moonfin 로고",
+    "loadingAnimationImageMoonfinLogo": "Roxy 로고",
     "@loadingAnimationImageMoonfinLogo": {
-        "description": "Loading animation image option: Moonfin Logo"
+        "description": "Loading animation image option: Roxy Logo"
     },
     "loadingAnimationImageSpinner": "스피너",
     "@loadingAnimationImageSpinner": {
@@ -10974,9 +10974,9 @@
     "@loadingAnimationImageMoonPhases": {
         "description": "Loading animation image option: Moon Phases"
     },
-    "loadingAnimationImageMoonfinPhases": "Moonfin 위상",
+    "loadingAnimationImageMoonfinPhases": "Roxy 위상",
     "@loadingAnimationImageMoonfinPhases": {
-        "description": "Loading animation image option: Moonfin Phases in brand gradient"
+        "description": "Loading animation image option: Roxy Phases in brand gradient"
     },
     "loadingAnimationImageNeonfinPhases": "Neonfin 위상",
     "@loadingAnimationImageNeonfinPhases": {
@@ -11742,9 +11742,9 @@
     "@screensaverBackdropBlack": {
         "description": "Screensaver backdrop: Black"
     },
-    "screensaverBackdropMoonfin": "Moonfin",
+    "screensaverBackdropMoonfin": "Roxy",
     "@screensaverBackdropMoonfin": {
-        "description": "Screensaver backdrop: Moonfin"
+        "description": "Screensaver backdrop: Roxy"
     },
     "screensaverBackdropCalm": "차분함",
     "@screensaverBackdropCalm": {
@@ -11762,9 +11762,9 @@
     "@screensaverAdditionalComponent": {
         "description": "Setting for screensaver additional component"
     },
-    "screensaverComponentMoonfinLogo": "Moonfin 로고",
+    "screensaverComponentMoonfinLogo": "Roxy 로고",
     "@screensaverComponentMoonfinLogo": {
-        "description": "Screensaver component: Moonfin Logo"
+        "description": "Screensaver component: Roxy Logo"
     },
     "screensaverComponentRunner": "러너",
     "@screensaverComponentRunner": {
@@ -14294,9 +14294,9 @@
     },
     "topShelf": "Top Shelf",
     "@topShelf": {
-        "description": "Apple TV settings label for what the tvOS home screen shows above the Moonfin icon. Top Shelf is Apple's name for that area"
+        "description": "Apple TV settings label for what the tvOS home screen shows above the Roxy icon. Top Shelf is Apple's name for that area"
     },
-    "topShelfDescription": "Moonfin 아이콘을 선택했을 때 Apple TV 홈 화면에서 아이콘 위에 표시되는 내용입니다. 이 설정은 이 기기에만 저장됩니다.",
+    "topShelfDescription": "Roxy 아이콘을 선택했을 때 Apple TV 홈 화면에서 아이콘 위에 표시되는 내용입니다. 이 설정은 이 기기에만 저장됩니다.",
     "@topShelfDescription": {
         "description": "Apple TV settings subtitle for the Top Shelf option"
     },
@@ -14304,9 +14304,9 @@
     "@topShelfLatestMedia": {
         "description": "Top Shelf option that shows a carousel of the newest items from the home screen's Latest rows"
     },
-    "topShelfAppBanner": "Moonfin 배너",
+    "topShelfAppBanner": "Roxy 배너",
     "@topShelfAppBanner": {
-        "description": "Top Shelf option that shows only the static Moonfin logo banner, nothing from the library"
+        "description": "Top Shelf option that shows only the static Roxy logo banner, nothing from the library"
     },
     "keepVideoClearOfDynamicIsland": "Dynamic Island를 피해 영상 표시",
     "@keepVideoClearOfDynamicIsland": {
@@ -14729,7 +14729,7 @@
     "@keyboardStyle": {
         "description": "Label for the setting that picks how the on-screen keyboard looks, or whether the TV's own keyboard is used"
     },
-    "keyboardStyleDescription": "시스템은 TV 자체 키보드를 사용합니다. 클래식은 기존 Moonfin 키보드입니다. 글래스는 키가 더 큰 반투명 패널입니다. 도킹은 화면 아래쪽을 채우고 입력한 내용을 키 위에 표시합니다.",
+    "keyboardStyleDescription": "시스템은 TV 자체 키보드를 사용합니다. 클래식은 기존 Roxy 키보드입니다. 글래스는 키가 더 큰 반투명 패널입니다. 도킹은 화면 아래쪽을 채우고 입력한 내용을 키 위에 표시합니다.",
     "@keyboardStyleDescription": {
         "description": "Explanation under the keyboard style setting"
     },
@@ -15251,7 +15251,7 @@
     },
     "setupMediaBarMoonfinHint": "큰 아트워크 위에 제목, 세부 정보, 개요를 겹쳐 표시합니다.",
     "@setupMediaBarMoonfinHint": {
-        "description": "What the Moonfin media bar style looks like"
+        "description": "What the Roxy media bar style looks like"
     },
     "setupMediaBarMakdHint": "큰 제목 로고를 중심으로 한 큰 아트워크입니다.",
     "@setupMediaBarMakdHint": {
@@ -15730,7 +15730,7 @@
     },
     "settingsApplePlayerUiStandard": "표준",
     "@settingsApplePlayerUiStandard": {
-        "description": "Option for the regular Moonfin video player on iPhone and iPad"
+        "description": "Option for the regular Roxy video player on iPhone and iPad"
     },
     "settingsApplePlayerUiNative": "Apple 기본 스타일",
     "@settingsApplePlayerUiNative": {
@@ -15830,7 +15830,7 @@
     },
     "recordPromptSearchLater": "전체 녹화본을 얻기 위해 이후 방송을 찾으면 자동으로 녹화할까요?",
     "@recordPromptSearchLater": {
-        "description": "Record prompt question when no future showing is known yet and Moonfin will look for one"
+        "description": "Record prompt question when no future showing is known yet and Roxy will look for one"
     },
     "recordPromptNow": "지금 방송",
     "@recordPromptNow": {
@@ -15892,7 +15892,7 @@
     },
     "recordNowAndLater": "지금 및 이후 방송 녹화",
     "@recordNowAndLater": {
-        "description": "Record prompt choice when no future showing is known yet: record now and let Moonfin find a future showing"
+        "description": "Record prompt choice when no future showing is known yet: record now and let Roxy find a future showing"
     },
     "recordOnlyLater": "{when}만 녹화",
     "@recordOnlyLater": {
@@ -15905,7 +15905,7 @@
     },
     "recordLaterShowingOnly": "이후 방송만 녹화",
     "@recordLaterShowingOnly": {
-        "description": "Record prompt choice when no future showing is known yet: skip the airing now and let Moonfin record a future showing"
+        "description": "Record prompt choice when no future showing is known yet: skip the airing now and let Roxy record a future showing"
     },
     "laterShowingOnlyRequested": "이후 방송이 녹화됩니다.",
     "@laterShowingOnlyRequested": {
@@ -16007,11 +16007,11 @@
     },
     "siloAppUpdateRequired": "이 Silo 서버를 사용하려면 최신 버전의 Moonfin이 필요합니다. Moonfin을 업데이트하세요.",
     "@siloAppUpdateRequired": {
-        "description": "Shown when a Silo server no longer speaks the API this version of Moonfin uses (its API is newer)"
+        "description": "Shown when a Silo server no longer speaks the API this version of Roxy uses (its API is newer)"
     },
     "siloServerUpdateRequired": "이 Silo 서버는 이 버전의 Moonfin에서 사용하기에 너무 오래되었습니다. Silo를 업데이트하세요.",
     "@siloServerUpdateRequired": {
-        "description": "Shown when a Silo server's API is older than the one this version of Moonfin uses"
+        "description": "Shown when a Silo server's API is older than the one this version of Roxy uses"
     },
     "siloTooManyAttempts": "시도 횟수가 너무 많습니다. 나중에 다시 시도하세요.",
     "@siloTooManyAttempts": {
@@ -16063,7 +16063,7 @@
     },
     "siloPlaybackUpdateRequired": "이 Silo 서버에서 재생하려면 최신 버전의 Moonfin이 필요합니다.",
     "@siloPlaybackUpdateRequired": {
-        "description": "Player message: the Silo server no longer speaks the playback protocol this version of Moonfin uses"
+        "description": "Player message: the Silo server no longer speaks the playback protocol this version of Roxy uses"
     },
     "siloPlaybackEndedOnServer": "Silo 서버에서 재생이 종료되었습니다.",
     "@siloPlaybackEndedOnServer": {
@@ -16504,7 +16504,7 @@
     "@calendarReleaseDigital": {
         "description": "Release format before the date in the Radarr calendar row, e.g. 'Digital · Tomorrow (Nov 4)'"
     },
-    "sinceYouWatchedSourceLocal": "Moonfin 추천",
+    "sinceYouWatchedSourceLocal": "Roxy 추천",
     "sinceYouWatchedSourceServer": "서버 추천",
     "sinceYouWatchedSourceOnline": "TMDb 유사도",
     "calendarSettingsView": "보기",
@@ -16809,11 +16809,11 @@
     },
     "recommendationSystemHybrid": "하이브리드",
     "@recommendationSystemHybrid": {
-        "description": "Recommendation system option that puts the server's picks first and fills the rest from Moonfin Recommends"
+        "description": "Recommendation system option that puts the server's picks first and fills the rest from Roxy Recommends"
     },
     "appIcon": "앱 아이콘",
     "@appIcon": {
-        "description": "Setting on iPhone, iPad, Apple TV and Android that picks which icon Moonfin shows on the home screen"
+        "description": "Setting on iPhone, iPad, Apple TV and Android that picks which icon Roxy shows on the home screen"
     },
     "appIconDeepSea": "Deep Sea",
     "@appIconDeepSea": {
@@ -18308,7 +18308,7 @@
     "displaySinceYouWatchedRows": "시청 기록 기반 추천 행 표시",
     "displaySinceYouWatchedRowsSubtitle": "홈 섹션에서 시청 기록 기반 추천 행을 표시하고 사용자 지정합니다.",
     "sinceYouWatchedSource": "추천 소스",
-    "sinceYouWatchedSourceDescription": "추천 소스를 선택합니다 (Moonfin 추천 로컬 알고리즘, 미디어 서버 추천 또는 TMDB 유사도 지표. 참고: 온라인 추천에는 Seerr 연동이 필요합니다).",
+    "sinceYouWatchedSourceDescription": "추천 소스를 선택합니다 (Roxy 추천 로컬 알고리즘, 미디어 서버 추천 또는 TMDB 유사도 지표. 참고: 온라인 추천에는 Seerr 연동이 필요합니다).",
     "sinceYouWatchedSourceType": "소스 유형",
     "sinceYouWatchedSourceTypeDescription": "추천할 항목 유형을 선택합니다",
     "sinceYouWatchedSourceItem": "기준 항목",
@@ -18346,7 +18346,7 @@
     },
     "hdrToneMapping": "HDR 톤 매핑",
     "@hdrToneMapping": {
-        "description": "Apple TV and Mac player setting that picks the screen's peak brightness so Moonfin tone maps brighter HDR10 video to it"
+        "description": "Apple TV and Mac player setting that picks the screen's peak brightness so Roxy tone maps brighter HDR10 video to it"
     },
     "hdrToneMappingDescription": "화면의 최대 밝기로 설정하면 이보다 밝게 마스터링된 HDR10 영상은 화면 대신 Moonfin에서 톤 매핑을 처리합니다. tvOS 또는 macOS 26이 필요합니다. Dolby Vision과 HDR10+는 기존과 동일하게 재생되며, Apple TV에서는 Dolby Digital Plus 기반 Dolby Atmos가 일반 서라운드로 재생됩니다.",
     "@hdrToneMappingDescription": {
@@ -18552,7 +18552,7 @@
     "@watchPartyRoomsEmpty": {
         "description": "Empty room list on the Watch Parties screen"
     },
-    "watchPartyPasteHint": "초대 링크를 붙여넣어도 됩니다. 휴대폰에서는 링크를 열면 바로 Moonfin 파티로 이동합니다.",
+    "watchPartyPasteHint": "초대 링크를 붙여넣어도 됩니다. 휴대폰에서는 링크를 열면 바로 Roxy 파티로 이동합니다.",
     "@watchPartyPasteHint": {
         "description": "Hint under the room code field on the Watch Parties screen"
     },
@@ -20406,11 +20406,11 @@
     },
     "remoteActivityWatching": "Moonfin에서 시청 중",
     "@remoteActivityWatching": {
-        "description": "Line in the Android media notification that mirrors a video another device on the same account is playing. Moonfin is the app name"
+        "description": "Line in the Android media notification that mirrors a video another device on the same account is playing. Roxy is the app name"
     },
     "remoteActivityListening": "Moonfin에서 감상 중",
     "@remoteActivityListening": {
-        "description": "Line in the Android media notification that mirrors music or an audiobook another device on the same account is playing. Moonfin is the app name"
+        "description": "Line in the Android media notification that mirrors music or an audiobook another device on the same account is playing. Roxy is the app name"
     },
     "clickpadSeeking": "클릭패드 탐색 허용",
     "@clickpadSeeking": {
@@ -21503,6 +21503,6 @@
     },
     "subtitleSyncStillRunning": "서버에서 계속 싱크를 맞추고 있습니다. 다음에 자막을 불러올 때 새 타이밍이 적용됩니다.",
     "@subtitleSyncStillRunning": {
-        "description": "Silo subtitle sync: Moonfin stopped following a job that was still running"
+        "description": "Silo subtitle sync: Roxy stopped following a job that was still running"
     }
 }

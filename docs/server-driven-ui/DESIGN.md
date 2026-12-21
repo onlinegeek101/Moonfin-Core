@@ -105,7 +105,9 @@ Caching (`server_ui_cache.dart`, `server_ui_controller.dart`):
   "providers":[{"id":"netflix","name":"Netflix","packages":["…"],"uri":"…"}], // slice 2
   "providerLinksUrl": "/Curator/ProviderLinks",                              // slice 2
   "search": {"answerUrl":"/Curator/SearchAnswer","placement":"above",
-             "suggestions":[{"label":"…","q":"…"}]},  // search slice; searchAnswerUrl = legacy alias
+             "suggestions":[{"label":"…","q":"…"}],
+             "tabs":false, "hideSources":["seerr"],   // Apple TV: rows only, no chips
+             "groups":[{"types":["Video"],"title":"Home Videos"}]},  // search slice; searchAnswerUrl = legacy alias
   "theme": {"tokens":{"colors":{},"radius":{},"spacing":{},"typography":{},"focus":{}},
             "motion":{"durationMs":220,"curve":"easeOutCubic","focusScale":1.06,
                       "mediaBarTransition":"crossfade"},

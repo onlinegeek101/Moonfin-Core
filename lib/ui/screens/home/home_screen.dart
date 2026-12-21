@@ -4042,7 +4042,9 @@ class HomeRowListState extends State<HomeRowList>
     final generation = ++_verticalNavGeneration;
     _verticalNavInFlight = true;
     try {
-      targetState.requestFocusAt(0);
+      // roxy: rows keep their place (Apple TV); moving up/down lands on the
+      // card last focused in that row instead of snapping back to the start.
+      targetState.requestFocusFromMemory();
 
       final navComplete = Completer<void>();
       WidgetsBinding.instance.addPostFrameCallback((_) {

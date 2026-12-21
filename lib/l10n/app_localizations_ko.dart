@@ -10,7 +10,7 @@ class AppLocalizationsKo extends AppLocalizations {
   AppLocalizationsKo([String locale = 'ko']) : super(locale);
 
   @override
-  String get appTitle => 'Moonfin';
+  String get appTitle => 'Roxy';
 
   @override
   String get animeMarkerFiller => '필러';
@@ -240,7 +240,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String appVersionFooter(String version) {
-    return 'Moonfin 버전 $version';
+    return 'Roxy 버전 $version';
   }
 
   @override
@@ -582,10 +582,10 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get recommendationSystemSubtitle =>
-      '로컬 라이브러리 기반 Moonfin 추천 알고리즘, 미디어 서버의 추천 기능 또는 온라인 TMDB 유사도 지표를 사용합니다. 참고: 온라인 추천에는 Seerr 연동이 필요합니다.';
+      '로컬 라이브러리 기반 Roxy 추천 알고리즘, 미디어 서버의 추천 기능 또는 온라인 TMDB 유사도 지표를 사용합니다. 참고: 온라인 추천에는 Seerr 연동이 필요합니다.';
 
   @override
-  String get recommendationSystemMoonfin => 'Moonfin 추천';
+  String get recommendationSystemMoonfin => 'Roxy 추천';
 
   @override
   String get recommendationSystemJellyfin => '서버 추천';
@@ -601,7 +601,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get recommendationsApplyParentalRatingCapSubtitle =>
-      '대상 미디어의 시청 등급에 따라 Moonfin 추천 항목을 제한합니다';
+      '대상 미디어의 시청 등급에 따라 Roxy 추천 항목을 제한합니다';
 
   @override
   String get interfaceStyle => '인터페이스 스타일';
@@ -751,14 +751,14 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get customThemeSubtitle =>
-      '사용자 지정 테마는 Moonfin 전반의 시각 요소를 바꿉니다. 취향에 맞는 테마를 선택하세요.';
+      '사용자 지정 테마는 Roxy 전반의 시각 요소를 바꿉니다. 취향에 맞는 테마를 선택하세요.';
 
   @override
   String get keyboardStyle => '키보드 스타일';
 
   @override
   String get keyboardStyleDescription =>
-      '시스템은 TV 자체 키보드를 사용합니다. 클래식은 기존 Moonfin 키보드입니다. 글래스는 키가 더 큰 반투명 패널입니다. 도킹은 화면 아래쪽을 채우고 입력한 내용을 키 위에 표시합니다.';
+      '시스템은 TV 자체 키보드를 사용합니다. 클래식은 기존 Roxy 키보드입니다. 글래스는 키가 더 큰 반투명 패널입니다. 도킹은 화면 아래쪽을 채우고 입력한 내용을 키 위에 표시합니다.';
 
   @override
   String get keyboardStyleNative => '시스템';
@@ -791,10 +791,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get gamepadNavigationDescription => '연결된 게임 컨트롤러로 포커스를 이동하고 항목을 선택합니다';
 
   @override
-  String get themeMoonfin => 'Moonfin';
+  String get themeMoonfin => 'Roxy';
 
   @override
-  String get themeMoonfinSubtitle => '깔끔한 기본 Moonfin 스타일입니다.';
+  String get themeMoonfinSubtitle => '깔끔한 기본 Roxy 스타일입니다.';
 
   @override
   String get themeNeonPulse => '네온 펄스';
@@ -2395,7 +2395,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get shortcutToggleFullscreen => '전체 화면 켜기/끄기';
 
   @override
-  String get shortcutQuit => 'Moonfin 종료';
+  String get shortcutQuit => 'Roxy 종료';
 
   @override
   String get shortcutPlayPause => '재생/일시정지';
@@ -3406,7 +3406,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get loadingAnimationDescription =>
-      'Moonfin 전체에서 사용하는 로딩 애니메이션을 사용자 지정합니다';
+      'Roxy 전체에서 사용하는 로딩 애니메이션을 사용자 지정합니다';
 
   @override
   String get loadingAnimationConfiguration => '로딩 애니메이션 설정';
@@ -3415,7 +3415,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get loadingAnimationImage => '이미지';
 
   @override
-  String get loadingAnimationImageMoonfinLogo => 'Moonfin 로고';
+  String get loadingAnimationImageMoonfinLogo => 'Roxy 로고';
 
   @override
   String get loadingAnimationImageSpinner => '스피너';
@@ -3427,7 +3427,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get loadingAnimationImageMoonPhases => '달의 위상';
 
   @override
-  String get loadingAnimationImageMoonfinPhases => 'Moonfin 위상';
+  String get loadingAnimationImageMoonfinPhases => 'Roxy 위상';
 
   @override
   String get loadingAnimationImageNeonfinPhases => 'Neonfin 위상';
@@ -5245,7 +5245,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get peekHomeRowsDescription => '미디어 바 아래쪽에 첫 번째 행의 위쪽 절반을 표시합니다';
 
   @override
-  String get mediaBarModeMoonfin => 'Moonfin';
+  String get mediaBarModeMoonfin => 'Roxy';
 
   @override
   String get mediaBarModeMakd => 'MakD';
@@ -5702,7 +5702,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get screensaverBackdropBlack => '검은색';
 
   @override
-  String get screensaverBackdropMoonfin => 'Moonfin';
+  String get screensaverBackdropMoonfin => 'Roxy';
 
   @override
   String get screensaverBackdropCalm => '차분함';
@@ -5717,7 +5717,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get screensaverAdditionalComponent => '추가 요소';
 
   @override
-  String get screensaverComponentMoonfinLogo => 'Moonfin 로고';
+  String get screensaverComponentMoonfinLogo => 'Roxy 로고';
 
   @override
   String get screensaverComponentRunner => '러너';
@@ -6500,7 +6500,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get removeFailedRequestError => '요청을 제거하지 못했습니다. 다시 시도해 주세요.';
 
   @override
-  String get itemNotFoundInLibrary => 'Moonfin 라이브러리에서 항목을 찾을 수 없습니다.';
+  String get itemNotFoundInLibrary => 'Roxy 라이브러리에서 항목을 찾을 수 없습니다.';
 
   @override
   String get errorSearchingLibrary => '라이브러리 검색 중 오류 발생';
@@ -12402,7 +12402,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settingsJoinTheDiscord => 'Discord 참여하기';
 
   @override
-  String get settingsSupportMoonfin => 'Moonfin 후원';
+  String get settingsSupportMoonfin => 'Roxy 후원';
 
   @override
   String get settingsSupportMoonfinSubtitle => '개발자에게 커피 한 잔 후원하기';
@@ -12426,7 +12426,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settingsCheckForUpdates => '업데이트 확인';
 
   @override
-  String get settingsCheckForUpdatesSubtitle => '최신 Moonfin 릴리스를 확인합니다';
+  String get settingsCheckForUpdatesSubtitle => '최신 Roxy 릴리스를 확인합니다';
 
   @override
   String get settingsBoth => '둘 다';
@@ -12939,7 +12939,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get themeEditor => '테마 편집기';
 
   @override
-  String get themeEditorSubtitle => '브라우저에서 Moonfin 테마 편집기를 엽니다';
+  String get themeEditorSubtitle => '브라우저에서 Roxy 테마 편집기를 엽니다';
 
   @override
   String get homeScreen => '홈 화면';
@@ -13151,10 +13151,10 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get sinceYouWatchedSourceDescription =>
-      '추천 소스를 선택합니다 (Moonfin 추천 로컬 알고리즘, 미디어 서버 추천 또는 TMDB 유사도 지표. 참고: 온라인 추천에는 Seerr 연동이 필요합니다).';
+      '추천 소스를 선택합니다 (Roxy 추천 로컬 알고리즘, 미디어 서버 추천 또는 TMDB 유사도 지표. 참고: 온라인 추천에는 Seerr 연동이 필요합니다).';
 
   @override
-  String get sinceYouWatchedSourceLocal => 'Moonfin 추천';
+  String get sinceYouWatchedSourceLocal => 'Roxy 추천';
 
   @override
   String get sinceYouWatchedSourceServer => '서버 추천';
@@ -13577,7 +13577,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get webDiagnostics => '웹 진단';
 
   @override
-  String get webDiagnosticsTitle => 'Moonfin 웹 진단';
+  String get webDiagnosticsTitle => 'Roxy 웹 진단';
 
   @override
   String get webDiagnosticsIntro =>
@@ -13949,7 +13949,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get watchPartyPasteHint =>
-      '초대 링크를 붙여넣어도 됩니다. 휴대폰에서는 링크를 열면 바로 Moonfin 파티로 이동합니다.';
+      '초대 링크를 붙여넣어도 됩니다. 휴대폰에서는 링크를 열면 바로 Roxy 파티로 이동합니다.';
 
   @override
   String watchPartyWatchingCount(int count) {
@@ -16935,13 +16935,13 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get topShelfDescription =>
-      'Moonfin 아이콘을 선택했을 때 Apple TV 홈 화면에서 아이콘 위에 표시되는 내용입니다. 이 설정은 이 기기에만 저장됩니다.';
+      'Roxy 아이콘을 선택했을 때 Apple TV 홈 화면에서 아이콘 위에 표시되는 내용입니다. 이 설정은 이 기기에만 저장됩니다.';
 
   @override
   String get topShelfLatestMedia => '최신 미디어';
 
   @override
-  String get topShelfAppBanner => 'Moonfin 배너';
+  String get topShelfAppBanner => 'Roxy 배너';
 
   @override
   String get keepVideoClearOfDynamicIsland => 'Dynamic Island를 피해 영상 표시';

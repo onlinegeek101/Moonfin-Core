@@ -424,6 +424,9 @@
       "description": "Search answers. Without answerUrl (or searchAnswerUrl) search is stock. Stock results always show at once; the answer arrives beside them. See search-answer.md for the endpoint contract.",
       "type": "object",
       "properties": {
+        "tabs": { "type": "boolean", "default": true, "description": "Show the count chips (All: n, Movies: n...) above results. false = rows only, Apple TV style." },
+        "hideSources": { "type": "array", "items": { "type": "string", "enum": ["seerr", "games"] }, "description": "Result sources left out of search entirely (rows and chips)." },
+        "groups": { "type": "array", "description": "Order and optional titles for library result rows. Matching rows come first in entry order; the rest keep the server order.", "items": { "type": "object", "required": ["types"], "properties": { "types": { "type": "array", "items": { "type": "string" }, "description": "Jellyfin item types, e.g. [\"Video\"] for home videos." }, "title": { "type": "string" } } } },
         "answerUrl": { "description": "Answers questions with {sections:[...]} (#/$defs/searchAnswer). Relative URLs resolve against the media server; the token is only sent to the media server's origin.", "type": "string" },
         "method": { "enum": ["GET", "POST"], "default": "GET" },
         "minChars": { "description": "Shorter queries get no answer request.", "type": "integer", "minimum": 1, "maximum": 64, "default": 3 },

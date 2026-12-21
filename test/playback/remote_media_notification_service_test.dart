@@ -283,7 +283,7 @@ void main() {
     expect(active.jellyfinSessionId, 'sess-tv');
     expect(active.title, 'The Beast in the Jungle');
     expect(active.subtitle, 'The Haunting of Bly Manor • S1:E9');
-    expect(active.activityLabel, 'Watching on Moonfin');
+    expect(active.activityLabel, 'Watching on Roxy');
     expect(active.isPlaying, isTrue);
     expect(active.position, const Duration(seconds: 120));
     expect(active.duration, const Duration(seconds: 3000));
@@ -418,7 +418,7 @@ void main() {
     expect(active!.isCastBacked, isTrue);
     expect(active.title, 'Inception');
     expect(active.subtitle, '2010');
-    expect(active.activityLabel, 'Watching on Moonfin');
+    expect(active.activityLabel, 'Watching on Roxy');
     expect(active.position, const Duration(seconds: 60));
     expect(active.volumePercent, 50);
 
@@ -549,7 +549,7 @@ void main() {
     expect(active, isNotNull);
     expect(active!.title, 'Midnight City');
     expect(active.subtitle, "M83 • Hurry Up, We're Dreaming");
-    expect(active.activityLabel, 'Listening on Moonfin');
+    expect(active.activityLabel, 'Listening on Roxy');
   });
 
   test('ignores late getSessions results after clearSessions or client switch', () async {

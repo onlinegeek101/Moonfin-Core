@@ -180,7 +180,7 @@ RemoteMediaSession _remoteSession({
     itemId: itemId,
     title: 'The Beast in the Jungle',
     subtitle: 'The Haunting of Bly Manor • S1:E9',
-    activityLabel: 'Watching on Moonfin',
+    activityLabel: 'Watching on Roxy',
     serverId: 'server-1',
     artUrl: 'https://server.test/Items/$itemId/Images/Primary?maxHeight=300',
     duration: const Duration(minutes: 48),
@@ -260,7 +260,7 @@ void main() {
       handler.mediaItem.value?.artist,
       'The Haunting of Bly Manor • S1:E9',
     );
-    expect(handler.mediaItem.value?.album, 'Watching on Moonfin');
+    expect(handler.mediaItem.value?.album, 'Watching on Roxy');
     expect(handler.playbackState.value.playing, isTrue);
     expect(
       handler.playbackState.value.processingState,
@@ -478,7 +478,7 @@ void main() {
     remoteService.activeSessionNotifier.value = RemoteMediaSession(
       sessionId: 'sess-tv',
       itemId: 'ep-1',
-      activityLabel: 'Watching on Moonfin',
+      activityLabel: 'Watching on Roxy',
       title: 'The Beast in the Jungle',
       subtitle: 'The Haunting of Bly Manor • S1:E9',
       position: Duration.zero,
@@ -493,7 +493,7 @@ void main() {
     remoteService.activeSessionNotifier.value = RemoteMediaSession(
       sessionId: 'sess-tv',
       itemId: 'ep-1',
-      activityLabel: 'Watching on Moonfin',
+      activityLabel: 'Watching on Roxy',
       title: 'The Beast in the Jungle',
       subtitle: 'The Haunting of Bly Manor • S1:E9',
       position: const Duration(seconds: 5),
