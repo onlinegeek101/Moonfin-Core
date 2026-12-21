@@ -32,6 +32,14 @@ abstract class AutoDownloadDownloader {
     DateTime? playedAfter,
   });
 
+  /// The server's Continue Watching row for this user (videos only),
+  /// most recently played first, with media sources and user data.
+  Future<List<AggregatedItem>> fetchContinueWatching({int limit = 20});
+
+  /// The server's Next Up row for this user, as the home screen shows it,
+  /// with media sources and user data.
+  Future<List<AggregatedItem>> fetchNextUp({int limit = 20});
+
   Future<DownloadBatch> queueDownloads(
     List<AggregatedItem> items, {
     DownloadQuality quality,

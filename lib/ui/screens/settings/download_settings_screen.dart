@@ -28,6 +28,7 @@ import '../../../util/relative_time_label.dart';
 import '../../../util/tv_image_cache_stub.dart'
     if (dart.library.io) '../../../util/tv_image_cache_io.dart';
 import '../../../l10n/app_localizations.dart';
+import 'linked_player_settings.dart';
 import 'settings_app_bar.dart';
 import '../../widgets/adaptive/adaptive_dialog.dart';
 import '../../widgets/adaptive/adaptive_list_section.dart';
@@ -147,6 +148,8 @@ class DownloadSettingsScreen extends ConsumerWidget {
                 ),
               ],
             ],
+            if (LinkedPlayerSettingsSection.isAvailable)
+              LinkedPlayerSettingsSection(prefs: prefs),
             SettingsSectionHeader(l10n.storage),
             adaptiveListSection(
               children: [
@@ -693,6 +696,7 @@ class _SmartDownloadsSettings extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final enabled = prefs.get(UserPreferences.smartDownloadsEnabled);
+    final watching = prefs.get(UserPreferences.watchingDownloadsEnabled);
 
     return adaptiveListSection(
       children: [
@@ -714,6 +718,25 @@ class _SmartDownloadsSettings extends StatelessWidget {
             divisions: 9,
             labelOf: l10n.smartDownloadsKeepReadySubtitle,
             onChangeEnd: () => _onKeepReadyChanged(context),
+          ),
+        DpadSwitchListTile(
+          useSettingsIconShell: true,
+          secondary: const Icon(Icons.directions_car),
+          title: Text(l10n.watchingDownloadsEnable),
+          subtitle: Text(l10n.watchingDownloadsEnableDescription),
+          value: watching,
+          onChanged: service.setWatchingDownloadsEnabled,
+        ),
+        if (watching)
+          SliderPreferenceTile(
+            preference: UserPreferences.watchingDownloadsEpisodesAhead,
+            title: l10n.watchingDownloadsEpisodesAhead,
+            icon: Icons.video_library,
+            min: 1,
+            max: 10,
+            divisions: 9,
+            labelOf: l10n.watchingDownloadsEpisodesAheadSubtitle,
+            onChangeEnd: service.onWatchingSettingsChanged,
           ),
       ],
     );

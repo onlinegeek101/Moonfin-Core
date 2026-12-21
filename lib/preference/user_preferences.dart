@@ -5046,6 +5046,63 @@ class UserPreferences extends ChangeNotifier {
     defaultValue: 3,
   );
 
+  /// Keep watching offline (opt-in): keeps what the server's Continue
+  /// Watching and Next Up rows hold downloaded, and removes those downloads
+  /// once they leave the rows. Made for a phone left in a car.
+  static final watchingDownloadsEnabled = Preference(
+    key: 'watching_downloads_enabled',
+    defaultValue: false,
+  );
+
+  /// Episodes per show Keep watching offline holds, counting the next one.
+  static final watchingDownloadsEpisodesAhead = Preference(
+    key: 'watching_downloads_episodes_ahead',
+    defaultValue: 3,
+  );
+
+  /// Linked player (opt-in, Android phones): this device is a player left
+  /// in a car that takes play commands from a paired phone nearby, over
+  /// Bluetooth or Wi-Fi with no internet.
+  static final linkedPlayerReceiverEnabled = Preference(
+    key: 'linked_player_receiver_enabled',
+    defaultValue: false,
+  );
+
+  /// The name this player shows to controllers, such as "Sienna".
+  static final linkedPlayerReceiverName = Preference(
+    key: 'linked_player_receiver_name',
+    defaultValue: '',
+  );
+
+  /// The code a controller must send before this player acts on anything.
+  /// Generated when the player is first switched on.
+  static final linkedPlayerPairingCode = Preference(
+    key: 'linked_player_pairing_code',
+    defaultValue: '',
+  );
+
+  /// Players this device controls: a JSON list of
+  /// {"deviceId", "name", "code"}. Written by LinkedPlayerStore.
+  static final linkedPlayersPaired = Preference(
+    key: 'linked_players_paired',
+    defaultValue: '',
+  );
+
+  /// The device the last video was sent to from the picker, as
+  /// "<kind>:<id>", or "local" for this device. The picker lists it first
+  /// and the car dashboard plays there. Empty until something is picked.
+  static final lastPlayTarget = Preference(
+    key: 'last_play_target',
+    defaultValue: '',
+  );
+
+  /// The last picked device's name, for the dashboard to show without a
+  /// scan.
+  static final lastPlayTargetName = Preference(
+    key: 'last_play_target_name',
+    defaultValue: '',
+  );
+
   /// Hours after an auto-downloaded episode was watched before it is
   /// deleted: 0 right away, -1 never.
   static final autoDownloadDeleteAfterHours = Preference(

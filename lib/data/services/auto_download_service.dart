@@ -18,6 +18,7 @@ import '../repositories/offline_repository.dart';
 import 'auto_download_downloader.dart';
 import 'auto_download_planner.dart';
 import 'smart_download_planner.dart';
+import 'watching_download_planner.dart';
 
 /// What started a subscription check. Background runs are budgeted and skip
 /// transcoded subscriptions, which need a live server encode the OS may cut
@@ -40,6 +41,7 @@ class AutoDownloadRunSummary {
     required this.trigger,
     this.subscriptions = 0,
     this.smartSeries = 0,
+    this.watchingItems = 0,
     this.queued = 0,
     this.deleted = 0,
     this.storageFull = false,
@@ -54,6 +56,9 @@ class AutoDownloadRunSummary {
 
   /// Series smart downloads swapped episodes in.
   final int smartSeries;
+
+  /// Items Keep watching offline wants on the phone.
+  final int watchingItems;
   final int queued;
   final int deleted;
   final bool storageFull;
@@ -65,13 +70,18 @@ class AutoDownloadRunSummary {
 
   /// Whether the check had anything to act on or report.
   bool get hasNews =>
-      subscriptions > 0 || smartSeries > 0 || waitingForWifi || error != null;
+      subscriptions > 0 ||
+      smartSeries > 0 ||
+      watchingItems > 0 ||
+      waitingForWifi ||
+      error != null;
 
   Map<String, dynamic> toJson() => {
     'at': at.toIso8601String(),
     'trigger': trigger.name,
     'subscriptions': subscriptions,
     'smartSeries': smartSeries,
+    'watchingItems': watchingItems,
     'queued': queued,
     'deleted': deleted,
     'storageFull': storageFull,
@@ -92,6 +102,7 @@ class AutoDownloadRunSummary {
         ),
         subscriptions: map['subscriptions'] as int? ?? 0,
         smartSeries: map['smartSeries'] as int? ?? 0,
+        watchingItems: map['watchingItems'] as int? ?? 0,
         queued: map['queued'] as int? ?? 0,
         deleted: map['deleted'] as int? ?? 0,
         storageFull: map['storageFull'] as bool? ?? false,
@@ -293,7 +304,10 @@ class AutoDownloadService extends ChangeNotifier {
   /// downloaded. Smart downloads checks shortly after, once the stop report
   /// has landed. A stop on another server leaves this one's check alone.
   void onEpisodeStopped(String itemServerId) {
-    if (!_prefs.get(UserPreferences.smartDownloadsEnabled)) return;
+    if (!_prefs.get(UserPreferences.smartDownloadsEnabled) &&
+        !_prefs.get(UserPreferences.watchingDownloadsEnabled)) {
+      return;
+    }
     if (!isStoredServer(
       itemServerId,
       serverId: serverId,
@@ -351,6 +365,19 @@ class AutoDownloadService extends ChangeNotifier {
         );
         await _prefs.set(UserPreferences.smartDownloadsEnabled, enabled);
       });
+
+  /// Turns Keep watching offline on or off; switching it on checks right
+  /// away. Switching it off keeps what it downloaded.
+  Future<void> setWatchingDownloadsEnabled(bool enabled) async {
+    await _prefs.set(UserPreferences.watchingDownloadsEnabled, enabled);
+    if (enabled) onWatchingSettingsChanged();
+  }
+
+  /// Episodes per show changed, or the feature was switched on.
+  void onWatchingSettingsChanged() {
+    if (!_prefs.get(UserPreferences.watchingDownloadsEnabled)) return;
+    _schedule(AutoDownloadTrigger.manual, stopDebounce);
+  }
 
   // ---------------------------------------------------------------------
   // The check
@@ -462,7 +489,10 @@ class AutoDownloadService extends ChangeNotifier {
     final smart =
         onlySeriesId == null &&
         _prefs.get(UserPreferences.smartDownloadsEnabled);
-    if (subscriptions.isEmpty && !smart) {
+    final watching =
+        onlySeriesId == null &&
+        _prefs.get(UserPreferences.watchingDownloadsEnabled);
+    if (subscriptions.isEmpty && !smart && !watching) {
       return AutoDownloadRunSummary(at: startedAt, trigger: trigger);
     }
     // Waiting holds back the smart deletes too, so a swap is never left
@@ -492,6 +522,10 @@ class AutoDownloadService extends ChangeNotifier {
         : Duration(hours: deleteAfterHours);
     final tally = _Tally();
     final run = (trigger: trigger, endBy: endBy, state: state, tally: tally);
+
+    // Keep watching offline runs first, so the rows a phone in a car is
+    // for get the storage before anything else.
+    final watchingItems = watching ? await _runWatching(run, playing) : 0;
 
     // Smart downloads run first: a followed series' delete-after-watched
     // rule would otherwise remove a watched episode before its replacement
@@ -572,6 +606,7 @@ class AutoDownloadService extends ChangeNotifier {
       trigger: trigger,
       subscriptions: subscriptions.length,
       smartSeries: smartPlan?.targets.length ?? 0,
+      watchingItems: watchingItems,
       queued: tally.queued,
       deleted: tally.deleted,
       storageFull: tally.blocked.isNotEmpty,
@@ -731,6 +766,120 @@ class AutoDownloadService extends ChangeNotifier {
       ],
     );
   }
+
+  /// Keep watching offline: reads the Continue Watching and Next Up rows,
+  /// fetches each show in them, and queues or deletes what
+  /// [planWatchingDownloads] decides. Returns how many items it wants on
+  /// the phone. A failed row read changes nothing; a failed show still
+  /// keeps its row episode but holds every delete back.
+  Future<int> _runWatching(_Run run, String? playing) async {
+    if (run.endBy case final endBy? when !_now().isBefore(endBy)) {
+      run.tally.partial = true;
+      return 0;
+    }
+    final quality = DownloadQuality.fromName(
+      _prefs.get(UserPreferences.defaultDownloadQuality),
+    );
+    if (run.trigger == AutoDownloadTrigger.backgroundRefresh &&
+        !await downloader.canTransferInBackground(quality)) {
+      return 0;
+    }
+    final List<AggregatedItem> resume;
+    final List<AggregatedItem> nextUp;
+    try {
+      resume = await downloader.fetchContinueWatching(limit: watchingRowLimit);
+      nextUp = await downloader.fetchNextUp(limit: watchingRowLimit);
+    } catch (e) {
+      run.tally.firstError ??= e.toString();
+      return 0;
+    }
+
+    final seriesIds = <String>{
+      for (final item in [...resume, ...nextUp])
+        if (item.type == 'Episode' && item.seriesId != null) item.seriesId!,
+    };
+    final episodesBySeries = <String, List<AggregatedItem>>{};
+    var complete = true;
+    for (final seriesId in seriesIds) {
+      if (run.endBy case final endBy? when !_now().isBefore(endBy)) {
+        run.tally.partial = true;
+        complete = false;
+        break;
+      }
+      try {
+        episodesBySeries[seriesId] = await downloader.fetchEpisodes(seriesId);
+      } catch (e) {
+        run.tally.firstError ??= e.toString();
+        complete = false;
+      }
+    }
+
+    final owned = <String, String?>{
+      for (final row in await _repository.getWatchingDownloads())
+        // Another server's ids can collide with this one's, and its rows
+        // are not this check's to judge.
+        if (isStoredServer(
+          row.serverId,
+          serverId: serverId,
+          baseUrl: downloader.serverBaseUrl,
+        ))
+          row.itemId: row.seriesId,
+    };
+    int sizeOf(AggregatedItem item) => estimateDownloadSizeBytes(item, quality);
+    final plan = planWatchingDownloads(
+      continueWatching: resume,
+      nextUp: nextUp,
+      episodesBySeries: episodesBySeries,
+      episodesAhead: _prefs.get(UserPreferences.watchingDownloadsEpisodesAhead),
+      downloadedIds: run.state.downloadedIds,
+      inFlightIds: run.state.inFlightIds,
+      owned: owned,
+      storageBudgetBytes: run.state.budget,
+      sizeOf: sizeOf,
+      complete: complete,
+      playingItemId: playing,
+      keptIds: _prefs.downloadKeptIdsFor(serverId),
+    );
+
+    var deleted = 0;
+    for (final id in plan.toDeleteIds) {
+      final item = AggregatedItem(
+        id: id,
+        serverId: downloader.serverBaseUrl,
+        rawData: {'Id': id},
+      );
+      if (await downloader.deleteDownloadedFiles(item)) {
+        deleted++;
+        run.state.downloadedIds.remove(id);
+      }
+    }
+    // Space freed by the deletes isn't known from the row, so the budget
+    // is read again before anything is queued.
+    if (deleted > 0 && run.state.budget != null) {
+      run.state.budget = await downloader.storageHeadroomBytes();
+    }
+    if (plan.toQueue.isNotEmpty) {
+      await downloader.queueDownloads(
+        plan.toQueue,
+        quality: quality,
+        source: DownloadSource.watching,
+      );
+      for (final item in plan.toQueue) {
+        run.state.reserve(item.id, sizeOf(item));
+      }
+    }
+    run.tally.add((
+      queued: plan.toQueue.length,
+      deleted: deleted,
+      blocked: [
+        for (final item in plan.blocked) (episode: item, bytes: sizeOf(item)),
+      ],
+    ));
+    return plan.wanted.length;
+  }
+
+  /// How many items of each row Keep watching offline reads.
+  static const watchingRowLimit = 20;
 
   /// Announces a shortage once: later checks that still hold episodes
   /// back stay quiet, and a check that fits everything resets the memory.

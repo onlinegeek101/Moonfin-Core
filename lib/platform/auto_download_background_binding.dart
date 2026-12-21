@@ -47,7 +47,8 @@ class AutoDownloadBackgroundBinding {
         prefs.get(UserPreferences.autoDownloadBackgroundRefresh) &&
         ((_hasSubscriptions &&
                 prefs.get(UserPreferences.autoDownloadEnabled)) ||
-            prefs.get(UserPreferences.smartDownloadsEnabled));
+            prefs.get(UserPreferences.smartDownloadsEnabled) ||
+            prefs.get(UserPreferences.watchingDownloadsEnabled));
     final wanted = (
       enabled: enabled,
       // Only meaningful while scheduled; keeps a Wi-Fi toggle from

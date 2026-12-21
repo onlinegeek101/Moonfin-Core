@@ -15,6 +15,7 @@ import '../l10n/app_localizations.dart';
 import '../l10n/current_app_localizations.dart';
 import '../util/playback_time_label.dart';
 import 'car_artwork.dart';
+import 'car_watch_browse.dart';
 import 'headless_session_bootstrap.dart';
 import 'last_playback_session_store.dart';
 
@@ -149,6 +150,9 @@ class MediaBrowseService {
   // read one play history fetch.
   ({List<AggregatedItem> items, DateTime fetchedAt})? _recentTracks;
 
+  /// The Watch tab: videos sent to a paired car player.
+  final CarWatchBrowse watch = CarWatchBrowse();
+
   MediaBrowseService(
     this._clientFactory,
     this._bootstrap,
@@ -240,6 +244,22 @@ class MediaBrowseService {
     if (cached != null &&
         DateTime.now().difference(cached.fetchedAt) < _cacheTtl) {
       return _pageOf(cached.items, options);
+    }
+
+    if (CarWatchBrowse.isWatchId(parentMediaId)) {
+      // The player's own list comes over Nearby, so this works with no
+      // server; the server only supplies the fallback rows.
+      MediaServerClient? client;
+      try {
+        client = await _client().timeout(const Duration(seconds: 3));
+      } catch (_) {}
+      try {
+        final items = await watch.children(parentMediaId, client);
+        _cache[parentMediaId] = _CachedChildren(items);
+        return _pageOf(items, options);
+      } catch (_) {
+        return const [];
+      }
     }
 
     if (_isDownloadsNode(parentMediaId)) {
@@ -624,6 +644,7 @@ class MediaBrowseService {
     } catch (_) {}
     final l10n = _l10n;
     return [
+      if (CarWatchBrowse.isAvailable) watch.rootNode(),
       _browsableNode('tab|home', l10n.carListenNow, extras: _listHints),
       _browsableNode('tab|music', l10n.library, extras: _categoryListHints),
       if (hasBookLibrary)

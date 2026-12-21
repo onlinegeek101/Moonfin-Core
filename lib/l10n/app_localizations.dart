@@ -29728,6 +29728,144 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{Keeps the next episode downloaded} other{Keeps the next {count} episodes downloaded}}'**
   String smartDownloadsKeepReadySubtitle(int count);
 
+  /// Name of the cast target kind for a paired phone left in a car that plays what this phone sends it
+  ///
+  /// In en, this message translates to:
+  /// **'Linked Player'**
+  String get linkedPlayerLabel;
+
+  /// Settings section for linked players: a phone left in a car and the phones that send it videos
+  ///
+  /// In en, this message translates to:
+  /// **'Car Player'**
+  String get linkedPlayerSection;
+
+  /// Switch that makes this device a player other phones can send videos to
+  ///
+  /// In en, this message translates to:
+  /// **'Use This Device as a Car Player'**
+  String get linkedPlayerBeAPlayer;
+
+  /// Explains the car player switch
+  ///
+  /// In en, this message translates to:
+  /// **'Paired phones nearby can send videos here and control playback, over Bluetooth or Wi-Fi with no internet needed.'**
+  String get linkedPlayerBeAPlayerDescription;
+
+  /// Setting for the name this car player shows to other phones
+  ///
+  /// In en, this message translates to:
+  /// **'Player Name'**
+  String get linkedPlayerName;
+
+  /// Shown when no custom car player name is set
+  ///
+  /// In en, this message translates to:
+  /// **'This device\'s name'**
+  String get linkedPlayerNameDefault;
+
+  /// The code another phone enters to pair with this car player
+  ///
+  /// In en, this message translates to:
+  /// **'Pairing Code'**
+  String get linkedPlayerPairingCode;
+
+  /// Button that replaces the pairing code; paired phones must pair again
+  ///
+  /// In en, this message translates to:
+  /// **'New Code'**
+  String get linkedPlayerNewCode;
+
+  /// Subtitle under a car player this phone is paired with
+  ///
+  /// In en, this message translates to:
+  /// **'Paired car player'**
+  String get linkedPlayerPaired;
+
+  /// Button to unpair a car player
+  ///
+  /// In en, this message translates to:
+  /// **'Forget'**
+  String get linkedPlayerForget;
+
+  /// Button and dialog title for pairing with a car player nearby
+  ///
+  /// In en, this message translates to:
+  /// **'Pair a Car Player'**
+  String get linkedPlayerPair;
+
+  /// Explains pairing with a car player
+  ///
+  /// In en, this message translates to:
+  /// **'Send videos to a phone left in the car, with or without internet.'**
+  String get linkedPlayerPairDescription;
+
+  /// Shown while searching for car players
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for car players nearby…'**
+  String get linkedPlayerSearching;
+
+  /// Help under the pairing code field
+  ///
+  /// In en, this message translates to:
+  /// **'Shown in the car player\'s settings'**
+  String get linkedPlayerCodeHelp;
+
+  /// Button that pairs with the picked car player
+  ///
+  /// In en, this message translates to:
+  /// **'Pair'**
+  String get linkedPlayerPairButton;
+
+  /// Error when pairing with a car player fails
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t pair: {reason}'**
+  String linkedPlayerPairFailed(String reason);
+
+  /// Car dashboard tab listing videos to play on a paired car player
+  ///
+  /// In en, this message translates to:
+  /// **'Watch'**
+  String get carWatch;
+
+  /// Group title on the car dashboard when the car player's own list couldn't be read and server rows are shown
+  ///
+  /// In en, this message translates to:
+  /// **'From your server'**
+  String get carWatchFromServer;
+
+  /// Car dashboard message when a car player has no videos
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to play on {name} yet'**
+  String carWatchNothing(String name);
+
+  /// Switch that keeps the Continue Watching and Next Up rows downloaded
+  ///
+  /// In en, this message translates to:
+  /// **'Keep Watching Offline'**
+  String get watchingDownloadsEnable;
+
+  /// Explains Keep watching offline, including that downloads are deleted when items leave the rows
+  ///
+  /// In en, this message translates to:
+  /// **'Keeps what\'s in Continue Watching and Next Up downloaded, and deletes those downloads once they leave the rows. Made for a device left in a car.'**
+  String get watchingDownloadsEnableDescription;
+
+  /// Setting for how many episodes of each show Keep watching offline downloads
+  ///
+  /// In en, this message translates to:
+  /// **'Episodes Per Show'**
+  String get watchingDownloadsEpisodesAhead;
+
+  /// Subtitle under the episodes per show setting
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{The next episode of each show} other{The next {count} episodes of each show}}'**
+  String watchingDownloadsEpisodesAheadSubtitle(int count);
+
   /// Shown after lowering the episodes to keep downloaded, explaining nothing is deleted
   ///
   /// In en, this message translates to:

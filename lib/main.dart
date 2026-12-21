@@ -17,6 +17,7 @@ import 'app.dart';
 import 'data/models/aggregated_item.dart';
 import 'background/watch_next_background.dart' as watch_next_bg;
 import 'data/services/carplay_service.dart';
+import 'data/services/linked_player/linked_player_host.dart';
 import 'data/services/cast/airplay_command_bridge.dart';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -1100,6 +1101,10 @@ void main() async {
 
   try {
     GetIt.instance<AirPlayCommandBridge>().start();
+  } catch (_) {}
+
+  try {
+    GetIt.instance<LinkedPlayerHost>().start();
   } catch (_) {}
 
   DeviceHinge.init();

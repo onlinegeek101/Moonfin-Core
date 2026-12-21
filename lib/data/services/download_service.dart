@@ -35,6 +35,7 @@ import '../offline/connectivity_aware_media_server_client.dart';
 import '../offline/offline_media_segments.dart';
 import 'auto_download_downloader.dart';
 import '../repositories/offline_repository.dart';
+import '../utils/next_up_cutoff.dart';
 import '../utils/next_up_enrichment.dart';
 import 'background_download_coordinator.dart';
 import 'book_reader_service.dart';
@@ -3284,6 +3285,27 @@ class DownloadService extends ChangeNotifier implements AutoDownloadDownloader {
     );
     return (read: raw.length, items: _toItems(raw));
   }, playedAfter: playedAfter);
+
+  @override
+  Future<List<AggregatedItem>> fetchContinueWatching({int limit = 20}) async {
+    final data = await _client.itemsApi.getResumeItems(
+      mediaTypes: 'Video',
+      limit: limit,
+      fields: _batchFetchFields,
+    );
+    return _toItems(data['Items'] as List?);
+  }
+
+  @override
+  Future<List<AggregatedItem>> fetchNextUp({int limit = 20}) async {
+    final data = await _client.itemsApi.getNextUp(
+      limit: limit,
+      fields: _batchFetchFields,
+      enableResumable: false,
+      nextUpDateCutoff: nextUpDateCutoff,
+    );
+    return _toItems(data['Items'] as List?);
+  }
 
   List<AggregatedItem> _toItems(List? rawItems) {
     if (rawItems == null) return const [];

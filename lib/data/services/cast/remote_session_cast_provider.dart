@@ -3,6 +3,7 @@ import 'package:server_core/server_core.dart';
 
 import '../../models/aggregated_item.dart';
 import '../media_server_client_factory.dart';
+import '../linked_player/linked_player_store.dart';
 import 'cast_provider.dart';
 import 'cast_target.dart';
 import 'cast_transport_controls.dart';
@@ -47,6 +48,14 @@ class RemoteSessionCastProvider
     final client = _clientFor(item);
     final sessions = await client.sessionApi.getSessions();
     final selfDeviceId = client.deviceInfo.id;
+    // A paired linked player is listed once, by its own provider, which
+    // reaches it through this server or over Nearby.
+    final linked = GetIt.instance.isRegistered<LinkedPlayerStore>()
+        ? {
+            for (final p in GetIt.instance<LinkedPlayerStore>().paired)
+              p.deviceId,
+          }
+        : const <String>{};
 
     final targets = <CastTarget>[];
     for (final session in sessions) {
@@ -59,7 +68,8 @@ class RemoteSessionCastProvider
         continue;
       }
       final deviceId = session['DeviceId']?.toString();
-      if (deviceId != null && deviceId == selfDeviceId) {
+      if (deviceId != null &&
+          (deviceId == selfDeviceId || linked.contains(deviceId))) {
         continue;
       }
 

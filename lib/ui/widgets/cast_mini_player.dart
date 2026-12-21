@@ -35,6 +35,7 @@ String _castKindLabel(AppLocalizations l10n, CastTargetKind kind) =>
       CastTargetKind.airPlay => l10n.castAirPlay,
       CastTargetKind.dlna => l10n.castDlna,
       CastTargetKind.jellyfinSession => l10n.castRemotePlayback,
+      CastTargetKind.linkedPlayer => l10n.linkedPlayerLabel,
     };
 
 Future<void> _runCastAction(
@@ -295,6 +296,7 @@ class _CastMiniPlayerContentState extends State<_CastMiniPlayerContent> {
         CastTargetKind.airPlay => Icons.airplay,
         CastTargetKind.dlna => Icons.router,
         CastTargetKind.jellyfinSession => Icons.devices,
+        CastTargetKind.linkedPlayer => Icons.directions_car,
       };
 
   String _kindLabel(AppLocalizations l10n) => _castKindLabel(l10n, _kind);

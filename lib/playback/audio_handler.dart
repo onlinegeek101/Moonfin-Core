@@ -9,6 +9,7 @@ import 'package:playback_core/playback_core.dart';
 import 'package:rxdart/rxdart.dart';
 import 'package:server_core/server_core.dart';
 
+import '../auth/repositories/session_repository.dart';
 import '../data/models/aggregated_item.dart';
 import '../data/services/audiobook_resume_service.dart';
 import '../data/services/cast/cast_target.dart';
@@ -981,6 +982,18 @@ class MoonfinAudioHandler extends BaseAudioHandler
     _ensureBound();
     if (MediaBrowseService.isMessageId(mediaId)) {
       _pushCarError(_browse.messageItem(mediaId));
+      return;
+    }
+    if (mediaId.startsWith('lp|')) {
+      // A Watch tab video plays on the car player it was listed under; the
+      // dash then shows that player's playback like any cast.
+      final serverId =
+          GetIt.instance.isRegistered<SessionRepository>()
+              ? GetIt.instance<SessionRepository>().activeServerId ?? ''
+              : '';
+      if (!await _browse.watch.play(mediaId, serverId: serverId)) {
+        _pushErrorState(_unavailableMessage);
+      }
       return;
     }
     final request = await _browse.resolvePlayRequest(mediaId);

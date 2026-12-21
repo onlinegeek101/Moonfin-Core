@@ -40,6 +40,11 @@ import '../../data/services/cast/native_dlna_channel.dart';
 import '../../data/services/cast/google_cast_provider.dart';
 import '../../data/services/cast/native_cast_channel.dart';
 import '../../data/services/cast/remote_session_cast_provider.dart';
+import '../../data/services/cast/linked_player_cast_provider.dart';
+import '../../data/services/linked_player/linked_player_controller.dart';
+import '../../data/services/linked_player/linked_player_host.dart';
+import '../../data/services/linked_player/linked_player_store.dart';
+import '../../data/services/linked_player/nearby_link.dart';
 import '../../data/services/achievements_service.dart';
 import '../../data/services/incomplete_recordings_service.dart';
 import '../../data/services/recording_owners_service.dart';
@@ -214,10 +219,33 @@ void registerAppModule() {
     ),
     dispose: (bridge) => bridge.dispose(),
   );
+  // One radio link per app: a device is either a linked player (its
+  // receiver advertises) or a controller (discovers), never both at once.
+  _getIt.registerLazySingleton<NearbyLink>(PlayServicesNearbyLink.new);
+  _getIt.registerLazySingleton(
+    () => LinkedPlayerStore(_getIt<UserPreferences>()),
+  );
+  _getIt.registerLazySingleton(
+    () => LinkedPlayerHost(_getIt<UserPreferences>()),
+    dispose: (host) => host.dispose(),
+  );
+  _getIt.registerLazySingleton(
+    () => LinkedPlayerController(
+      link: _getIt<NearbyLink>(),
+      controllerName: 'Roxy remote',
+    ),
+    dispose: (controller) => controller.dispose(),
+  );
   _getIt.registerLazySingleton(
     () => CastService(
       [
         RemoteSessionCastProvider(_getIt<MediaServerClientFactory>()),
+        if (PlayServicesNearbyLink.isSupported)
+          LinkedPlayerCastProvider(
+            store: _getIt<LinkedPlayerStore>(),
+            controller: _getIt<LinkedPlayerController>(),
+            clientFor: _getIt<MediaServerClientFactory>().getClientIfExists,
+          ),
         GoogleCastProvider(
           _getIt<NativeCastChannel>(),
           _getIt<MediaServerClientFactory>(),

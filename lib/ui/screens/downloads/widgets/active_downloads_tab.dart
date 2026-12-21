@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:moonfin_design/moonfin_design.dart';
 
-import '../../../../data/models/download_source.dart';
 import '../../../../data/services/download_service.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../util/download_utils.dart';
@@ -142,8 +141,7 @@ class ActiveDownloadsTab extends StatelessWidget {
                       // transfer is fragile and a restart isn't a surprise.
                       if (active[index].isTranscoded &&
                           !active[index].isQueued &&
-                          service.sourceOf(active[index].itemId) ==
-                              DownloadSource.auto)
+                          service.sourceOf(active[index].itemId).isAutomatic)
                         Padding(
                           padding: const EdgeInsets.only(bottom: 4),
                           child: Text(

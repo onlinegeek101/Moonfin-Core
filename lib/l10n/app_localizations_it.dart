@@ -13494,7 +13494,7 @@ class AppLocalizationsIt extends AppLocalizations {
       'Mostra poster personalizzabili che si espandono al focus. Disabilita per mostrare sempre la miniatura orizzontale.';
 
   @override
-  String get homeRowsAllRows => 'All rows';
+  String get homeRowsAllRows => 'Tutte le righe';
 
   @override
   String get homeRowsAllRowsTypeDescription =>
@@ -17341,6 +17341,90 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String get linkedPlayerLabel => 'Linked Player';
+
+  @override
+  String get linkedPlayerSection => 'Car Player';
+
+  @override
+  String get linkedPlayerBeAPlayer => 'Use This Device as a Car Player';
+
+  @override
+  String get linkedPlayerBeAPlayerDescription =>
+      'Paired phones nearby can send videos here and control playback, over Bluetooth or Wi-Fi with no internet needed.';
+
+  @override
+  String get linkedPlayerName => 'Player Name';
+
+  @override
+  String get linkedPlayerNameDefault => 'This device\'s name';
+
+  @override
+  String get linkedPlayerPairingCode => 'Pairing Code';
+
+  @override
+  String get linkedPlayerNewCode => 'New Code';
+
+  @override
+  String get linkedPlayerPaired => 'Paired car player';
+
+  @override
+  String get linkedPlayerForget => 'Forget';
+
+  @override
+  String get linkedPlayerPair => 'Pair a Car Player';
+
+  @override
+  String get linkedPlayerPairDescription =>
+      'Send videos to a phone left in the car, with or without internet.';
+
+  @override
+  String get linkedPlayerSearching => 'Looking for car players nearby…';
+
+  @override
+  String get linkedPlayerCodeHelp => 'Shown in the car player\'s settings';
+
+  @override
+  String get linkedPlayerPairButton => 'Pair';
+
+  @override
+  String linkedPlayerPairFailed(String reason) {
+    return 'Couldn\'t pair: $reason';
+  }
+
+  @override
+  String get carWatch => 'Watch';
+
+  @override
+  String get carWatchFromServer => 'From your server';
+
+  @override
+  String carWatchNothing(String name) {
+    return 'Nothing to play on $name yet';
+  }
+
+  @override
+  String get watchingDownloadsEnable => 'Keep Watching Offline';
+
+  @override
+  String get watchingDownloadsEnableDescription =>
+      'Keeps what\'s in Continue Watching and Next Up downloaded, and deletes those downloads once they leave the rows. Made for a device left in a car.';
+
+  @override
+  String get watchingDownloadsEpisodesAhead => 'Episodes Per Show';
+
+  @override
+  String watchingDownloadsEpisodesAheadSubtitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'The next $count episodes of each show',
+      one: 'The next episode of each show',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get smartDownloadsKeepReadyLowered =>
       'Gli episodi già scaricati restano sul tuo dispositivo. Il nuovo numero vale per i download futuri.';
 
@@ -17726,11 +17810,11 @@ class AppLocalizationsIt extends AppLocalizations {
   String get homeRows => 'Righe';
 
   @override
-  String get arrangeRows => 'Arrange Rows';
+  String get arrangeRows => 'Riordina Righe';
 
   @override
   String get arrangeRowsSubtitle =>
-      'Turn rows on and off and move them with Left and Right';
+      'Attiva o disattiva righe e muovile con Sinistra e Destra';
 
   @override
   String get homeRowsSubtitle =>
