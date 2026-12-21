@@ -17,7 +17,7 @@
 const { execFileSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
-const { frames, startupMetrics, keyLatencies, q } = require('./analyze.cjs');
+const { W, H, frames: rawFrames, startupMetrics, keyLatencies, q } = require('./analyze.cjs');
 
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
@@ -26,6 +26,26 @@ const SERIAL = opt('--serial', '');
 const RUNS = +opt('--runs', 3);
 const OUT = opt('--out', path.join(__dirname, 'results', `shield-${LABEL}.json`));
 const TMP = fs.mkdtempSync('/tmp/shield-bench-');
+// --inject input (default): one `input keyevent` per key; each costs ~0.7 s
+//   of process start on a Shield, and the bench can't see where in that
+//   window the key lands, so lag has a ~1.2 s floor.
+// --inject monkey: one long-lived `monkey --port` takes the keys over a local
+//   socket, so a key lands within a few ms of its timestamp.
+const INJECT = opt('--inject', 'input');
+// --mask x0,y0,x1,y1 (fractions of the screen): ignore that area when looking
+//   for change, e.g. an auto-playing banner that would count as a response.
+const MASK = opt('--mask', '')?.split(',').map(Number);
+function frames(file, offsetMs) {
+  const fr = rawFrames(file, offsetMs);
+  if (MASK?.length !== 4) return fr;
+  const [x0, y0, x1, y1] = [MASK[0] * W, MASK[1] * H, MASK[2] * W, MASK[3] * H].map(Math.round);
+  for (const f of fr) {
+    const px = Uint8Array.from(f.px);
+    for (let y = y0; y < y1; y++) px.fill(0, y * W + x0, y * W + x1);
+    f.px = px;
+  }
+  return fr;
+}
 
 const adb = (...a) => execFileSync('adb', [...(SERIAL ? ['-s', SERIAL] : []), ...a], { maxBuffer: 1 << 28 }).toString();
 const sh = (script) => adb('shell', script);
@@ -67,12 +87,14 @@ async function keys() {
   sh('rm -f /sdcard/rb-keys.mp4 /sdcard/rb-keys.txt');
   const script = `screenrecord --time-limit 60 --size 960x540 --bit-rate 12000000 /sdcard/rb-keys.mp4 & R=$!; ` +
     `echo U0=$(cut -d' ' -f1 /proc/uptime); sleep 1.5; ` +
-    `for k in ${KEYS.join(' ')}; do input keyevent $k; echo K=$k@$(cut -d' ' -f1 /proc/uptime); sleep 1; done; ` +
+    (INJECT === 'monkey'
+      ? `for k in ${KEYS.join(' ')}; do T=$(cut -d' ' -f1 /proc/uptime); printf 'key down %s\\nkey up %s\\n' $k $k | nc -w 1 127.0.0.1 1080 >/dev/null; echo K=$k@$T; sleep 1; done; `
+      : `for k in ${KEYS.join(' ')}; do input keyevent $k; echo K=$k@$(cut -d' ' -f1 /proc/uptime); sleep 1; done; `) +
     `sleep 1; kill -INT $R; wait $R`;
   const out = sh(script);
   const u0 = +out.match(/U0=([\d.]+)/)[1] * 1000;
   // `input` returns once the app has taken the key, so its end time is the
-  // key time.
+  // key time; with monkey the time is taken just before the key is sent.
   const ks = [...out.matchAll(/K=(\d+)@([\d.]+)/g)].map((m) => ({ key: NAMES[m[1]], t: +m[2] * 1000 }));
   await sleep(500);
   const fr = frames(pull('/sdcard/rb-keys.mp4'), u0);
@@ -90,6 +112,10 @@ async function keys() {
 }
 
 (async () => {
+  if (INJECT === 'monkey') {
+    sh('pkill -f com.android.commands.monkey; (monkey --port 1080 >/dev/null 2>&1 &)');
+    await sleep(1500);
+  }
   const model = sh('getprop ro.product.model').trim();
   console.error(`${model}: ${PKG} (${ACTIVITY}), label ${LABEL}`);
   const results = [];
