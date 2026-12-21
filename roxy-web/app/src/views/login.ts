@@ -1,5 +1,5 @@
 import { Api } from '../api';
-import { signedIn, type View } from '../main';
+import { app, signedIn, type View } from '../main';
 import { h } from '../ui';
 
 export function loginView(deviceId: string): View {
@@ -7,7 +7,8 @@ export function loginView(deviceId: string): View {
   const form = h('form');
   const server = h('input');
   server.placeholder = 'Server address';
-  server.value = localStorage.getItem('roxy.server') ?? location.origin;
+  // Saved choice, else ?server=, else the server named in layout.json, else this page's own origin.
+  server.value = localStorage.getItem('roxy.server') ?? new URLSearchParams(location.search).get('server') ?? (app.layout as { server?: string }).server ?? location.origin;
   const user = h('input');
   user.placeholder = 'User name';
   user.autocomplete = 'username';
