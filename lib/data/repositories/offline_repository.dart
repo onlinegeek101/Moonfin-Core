@@ -333,8 +333,6 @@ class OfflineRepository {
     ];
   }
 
-  /// Id, status and source of every download row, without the metadata
-  /// blobs: what batch queueing and the auto-download check need.
   /// Completed downloads Keep watching offline made, with the server and
   /// series each belongs to, so a check only ever deletes its own.
   Future<List<({String itemId, String serverId, String? seriesId})>>
@@ -358,6 +356,8 @@ class OfflineRepository {
     ];
   }
 
+  /// Id, status and source of every download row, without the metadata
+  /// blobs: what batch queueing and the auto-download check need.
   Future<List<DownloadRef>> getDownloadRefs() async {
     final t = _db.downloadedItems;
     final rows = await (_db.selectOnly(

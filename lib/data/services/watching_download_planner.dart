@@ -23,6 +23,27 @@ class WatchingDownloadPlan {
   final List<AggregatedItem> blocked;
 }
 
+/// Whether [item] is a real file a download can play offline. Items whose
+/// source is a link (a `.strm` stub, an HTTP or remote source, such as a
+/// "Play on Netflix" entry) download as a tiny file that only holds the
+/// link, so they are left out.
+bool isOfflinePlayable(AggregatedItem item) {
+  final sources = item.rawData['MediaSources'];
+  if (sources is! List || sources.isEmpty) return false;
+  final source = sources.first;
+  if (source is! Map) return false;
+  final protocol = source['Protocol']?.toString().toLowerCase();
+  if (protocol != null && protocol != 'file') return false;
+  if (source['IsRemote'] == true) return false;
+  final path = (source['Path'] ?? item.rawData['Path'])
+      ?.toString()
+      .toLowerCase();
+  if (path != null && (path.endsWith('.strm') || path.startsWith('http'))) {
+    return false;
+  }
+  return true;
+}
+
 /// Decides what Keep watching offline holds on the phone: the server's
 /// Continue Watching row, then for each show in it or in Next Up the
 /// episode to watch next and the ones after it, up to [episodesAhead] per
@@ -67,7 +88,8 @@ WatchingDownloadPlan planWatchingDownloads({
     if (item.type == 'Episode') {
       final seriesId = item.seriesId;
       if (seriesId != null) shows.putIfAbsent(seriesId, () => item);
-    } else if (item.type == 'Movie' || item.type == 'Video') {
+    } else if ((item.type == 'Movie' || item.type == 'Video') &&
+        isOfflinePlayable(item)) {
       want(item);
     }
   }
@@ -75,7 +97,7 @@ WatchingDownloadPlan planWatchingDownloads({
   for (final MapEntry(key: seriesId, value: start) in shows.entries) {
     final episodes = episodesBySeries[seriesId];
     if (episodes == null) {
-      want(start);
+      if (isOfflinePlayable(start)) want(start);
       continue;
     }
     final ordered = [...episodes]..sort(airedOrder);
@@ -83,15 +105,16 @@ WatchingDownloadPlan planWatchingDownloads({
     if (index < 0) {
       // The row's episode isn't in the list (moved or removed): start it
       // on its own and leave the rest to the next check.
-      want(start);
+      if (isOfflinePlayable(start)) want(start);
       continue;
     }
     var taken = 0;
     for (; index < ordered.length && taken < ahead; index++) {
       final episode = ordered[index];
       // The row's own episode counts even when it is a rewatch.
-      if (episode.id != start.id &&
-          (episode.isPlayed || !isDownloadableEpisode(episode))) {
+      if (!isOfflinePlayable(episode) ||
+          (episode.id != start.id &&
+              (episode.isPlayed || !isDownloadableEpisode(episode)))) {
         continue;
       }
       want(episode);

@@ -125,6 +125,29 @@ void main() {
       expect(p.toDeleteIds, ['c']);
     });
 
+    test('leaves out link-only items like .strm stubs', () {
+      AggregatedItem stub(String id, Map<String, dynamic> source) =>
+          AggregatedItem(
+            id: id,
+            serverId: server,
+            rawData: {
+              'Id': id,
+              'Type': 'Movie',
+              'Name': id,
+              'MediaSources': [source],
+            },
+          );
+      final p = plan(
+        resume: [
+          stub('strm', {'Path': '/media/Bird Box.strm', 'Protocol': 'File'}),
+          stub('http', {'Protocol': 'Http'}),
+          stub('remote', {'IsRemote': true}),
+          movie('real'),
+        ],
+      );
+      expect(p.wanted.map((i) => i.id), ['real']);
+    });
+
     test('an incomplete picture deletes nothing', () {
       final p = plan(
         nextUp: [episode('s2', number: 2)],
