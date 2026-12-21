@@ -1,8 +1,8 @@
 // server-ui: wires Roxy's web build to a hosting Moonfin app (Roxy-lite).
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:playback_core/playback_core.dart';
 
-import '../../ui/navigation/app_router.dart';
 import '../../ui/navigation/home_refresh_bus.dart';
 import 'roxy_host.dart';
 
@@ -36,13 +36,29 @@ void installRoxyHost() {
     });
     return true;
   };
-  // The app asks the page first and the page always takes Back: it runs
-  // the same pop the system Back would (PopScope handlers included), and
-  // when nothing is left to pop it asks the app to close, as native does.
+  // The app asks the page first and the page always takes Back. It runs
+  // exactly what the system Back button runs natively (the engine's
+  // popRoute message, so the app's own back chain decides: close a sheet,
+  // pop, leave a page opened directly for Home, or ask to exit on Home).
+  // When nothing takes it, the hosting app closes, as native does.
   roxyHostOnBack(() {
-    appRouter.routerDelegate.popRoute().then((handled) {
-      if (!handled) roxyHostPost({'type': 'exit'});
-    });
+    ServicesBinding.instance.channelBuffers.push(
+      SystemChannels.navigation.name,
+      SystemChannels.navigation.codec.encodeMethodCall(
+        const MethodCall('popRoute'),
+      ),
+      (reply) {
+        var handled = true;
+        try {
+          if (reply != null) {
+            handled = SystemChannels.navigation.codec
+                    .decodeEnvelope(reply) !=
+                false;
+          }
+        } catch (_) {}
+        if (!handled) roxyHostPost({'type': 'exit'});
+      },
+    );
     return true;
   });
   // Watched progress changed in the app's player: home re-reads it, the
