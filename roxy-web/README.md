@@ -111,6 +111,21 @@ under ~50 ms. Native's 88 ms reading is below that floor: its always-moving
 banner is counted as a response. The page's own trace (`?trace=1`) shows
 0 ms input queueing and 20-38 ms to the painted frame.
 
+Re-run with `--inject monkey` (keys land within ms of their timestamp;
+calibration floor on TV Settings: lag p50 16-17 ms), banner masked:
+
+| | Native | Web |
+|---|---|---|
+| Key lag p50 | 480-502 ms | 10-14 ms (at the floor) |
+| First paint after launch | 69-227 ms | 63-119 ms |
+| `am start` TotalTime | 962-1207 ms | 996-1159 ms |
+| Memory (PSS) | 291-344 MB | ~305 MB |
+
+Native's lag is partly real: Right on the banner starts a slow crossfade.
+Dropped/freeze numbers from this run are not usable: the static-screen
+calibration shows the same ~0.9 s freezes and ~1 s settle, so use the first
+table for smoothness.
+
 First paint, re-checked (screen-boot.json, screen-lean.json): native 175-199 ms,
 web 197-263 ms. A skeleton painted by the HTML parser before any script and
 Chrome's lean kiosk flags (`--lean`) made no difference, so the gap is

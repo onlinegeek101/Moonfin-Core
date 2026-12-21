@@ -88,7 +88,10 @@ async function keys() {
   const script = `screenrecord --time-limit 60 --size 960x540 --bit-rate 12000000 /sdcard/rb-keys.mp4 & R=$!; ` +
     `echo U0=$(cut -d' ' -f1 /proc/uptime); sleep 1.5; ` +
     (INJECT === 'monkey'
-      ? `for k in ${KEYS.join(' ')}; do T=$(cut -d' ' -f1 /proc/uptime); printf 'key down %s\\nkey up %s\\n' $k $k | nc -w 1 127.0.0.1 1080 >/dev/null; echo K=$k@$T; sleep 1; done; `
+      // monkey takes one connection only: the whole loop goes down one nc,
+      // and key times go to a file because stdout is the socket.
+      ? `pkill -f 'com.android.command[s].monkey'; (monkey --port 1080 >/dev/null 2>&1 &); sleep 1.5; rm -f /sdcard/rb-k.txt; ` +
+        `(for k in ${KEYS.join(' ')}; do echo K=$k@$(cut -d' ' -f1 /proc/uptime) >> /sdcard/rb-k.txt; printf 'key down %s\\nkey up %s\\n' $k $k; sleep 1; done) | nc 127.0.0.1 1080 >/dev/null; cat /sdcard/rb-k.txt; `
       : `for k in ${KEYS.join(' ')}; do input keyevent $k; echo K=$k@$(cut -d' ' -f1 /proc/uptime); sleep 1; done; `) +
     `sleep 1; kill -INT $R; wait $R`;
   const out = sh(script);
@@ -112,10 +115,6 @@ async function keys() {
 }
 
 (async () => {
-  if (INJECT === 'monkey') {
-    sh('pkill -f com.android.commands.monkey; (monkey --port 1080 >/dev/null 2>&1 &)');
-    await sleep(1500);
-  }
   const model = sh('getprop ro.product.model').trim();
   console.error(`${model}: ${PKG} (${ACTIVITY}), label ${LABEL}`);
   const results = [];
