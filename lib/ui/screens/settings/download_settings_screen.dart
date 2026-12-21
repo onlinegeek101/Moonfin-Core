@@ -693,6 +693,7 @@ class _SmartDownloadsSettings extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final enabled = prefs.get(UserPreferences.smartDownloadsEnabled);
+    final watching = prefs.get(UserPreferences.watchingDownloadsEnabled);
 
     return adaptiveListSection(
       children: [
@@ -714,6 +715,25 @@ class _SmartDownloadsSettings extends StatelessWidget {
             divisions: 9,
             labelOf: l10n.smartDownloadsKeepReadySubtitle,
             onChangeEnd: () => _onKeepReadyChanged(context),
+          ),
+        DpadSwitchListTile(
+          useSettingsIconShell: true,
+          secondary: const Icon(Icons.directions_car),
+          title: Text(l10n.watchingDownloadsEnable),
+          subtitle: Text(l10n.watchingDownloadsEnableDescription),
+          value: watching,
+          onChanged: service.setWatchingDownloadsEnabled,
+        ),
+        if (watching)
+          SliderPreferenceTile(
+            preference: UserPreferences.watchingDownloadsEpisodesAhead,
+            title: l10n.watchingDownloadsEpisodesAhead,
+            icon: Icons.video_library,
+            min: 1,
+            max: 10,
+            divisions: 9,
+            labelOf: l10n.watchingDownloadsEpisodesAheadSubtitle,
+            onChangeEnd: service.onWatchingSettingsChanged,
           ),
       ],
     );

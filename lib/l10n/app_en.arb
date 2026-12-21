@@ -16794,6 +16794,27 @@
             }
         }
     },
+    "watchingDownloadsEnable": "Keep Watching Offline",
+    "@watchingDownloadsEnable": {
+        "description": "Switch that keeps the Continue Watching and Next Up rows downloaded"
+    },
+    "watchingDownloadsEnableDescription": "Keeps what's in Continue Watching and Next Up downloaded, and deletes those downloads once they leave the rows. Made for a device left in a car.",
+    "@watchingDownloadsEnableDescription": {
+        "description": "Explains Keep watching offline, including that downloads are deleted when items leave the rows"
+    },
+    "watchingDownloadsEpisodesAhead": "Episodes Per Show",
+    "@watchingDownloadsEpisodesAhead": {
+        "description": "Setting for how many episodes of each show Keep watching offline downloads"
+    },
+    "watchingDownloadsEpisodesAheadSubtitle": "{count, plural, =1{The next episode of each show} other{The next {count} episodes of each show}}",
+    "@watchingDownloadsEpisodesAheadSubtitle": {
+        "description": "Subtitle under the episodes per show setting",
+        "placeholders": {
+            "count": {
+                "type": "int"
+            }
+        }
+    },
     "smartDownloadsKeepReadyLowered": "Episodes already downloaded stay on your device. The new number applies to future downloads.",
     "@smartDownloadsKeepReadyLowered": {
         "description": "Shown after lowering the episodes to keep downloaded, explaining nothing is deleted"

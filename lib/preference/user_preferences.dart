@@ -5046,6 +5046,20 @@ class UserPreferences extends ChangeNotifier {
     defaultValue: 3,
   );
 
+  /// Keep watching offline (opt-in): keeps what the server's Continue
+  /// Watching and Next Up rows hold downloaded, and removes those downloads
+  /// once they leave the rows. Made for a phone left in a car.
+  static final watchingDownloadsEnabled = Preference(
+    key: 'watching_downloads_enabled',
+    defaultValue: false,
+  );
+
+  /// Episodes per show Keep watching offline holds, counting the next one.
+  static final watchingDownloadsEpisodesAhead = Preference(
+    key: 'watching_downloads_episodes_ahead',
+    defaultValue: 3,
+  );
+
   /// Hours after an auto-downloaded episode was watched before it is
   /// deleted: 0 right away, -1 never.
   static final autoDownloadDeleteAfterHours = Preference(

@@ -335,6 +335,29 @@ class OfflineRepository {
 
   /// Id, status and source of every download row, without the metadata
   /// blobs: what batch queueing and the auto-download check need.
+  /// Completed downloads Keep watching offline made, with the server and
+  /// series each belongs to, so a check only ever deletes its own.
+  Future<List<({String itemId, String serverId, String? seriesId})>>
+  getWatchingDownloads() async {
+    final t = _db.downloadedItems;
+    final rows =
+        await (_db.selectOnly(t)
+              ..addColumns([t.itemId, t.serverId, t.seriesId])
+              ..where(
+                t.downloadSource.equals('watching') &
+                    t.downloadStatus.equals(2),
+              ))
+            .get();
+    return [
+      for (final row in rows)
+        (
+          itemId: row.read(t.itemId)!,
+          serverId: row.read(t.serverId)!,
+          seriesId: row.read(t.seriesId),
+        ),
+    ];
+  }
+
   Future<List<DownloadRef>> getDownloadRefs() async {
     final t = _db.downloadedItems;
     final rows = await (_db.selectOnly(

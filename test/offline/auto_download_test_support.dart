@@ -143,6 +143,23 @@ class FakeDownloader implements AutoDownloadDownloader {
     );
   }
 
+  /// What the fake server's Continue Watching and Next Up rows hold.
+  final List<AggregatedItem> continueWatching = [];
+  final List<AggregatedItem> nextUp = [];
+  bool failRows = false;
+
+  @override
+  Future<List<AggregatedItem>> fetchContinueWatching({int limit = 20}) async {
+    if (failRows) throw StateError('offline');
+    return continueWatching.take(limit).toList();
+  }
+
+  @override
+  Future<List<AggregatedItem>> fetchNextUp({int limit = 20}) async {
+    if (failRows) throw StateError('offline');
+    return nextUp.take(limit).toList();
+  }
+
   @override
   Future<DownloadBatch> queueDownloads(
     List<AggregatedItem> items, {

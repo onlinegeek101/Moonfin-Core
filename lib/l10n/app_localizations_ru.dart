@@ -17391,6 +17391,27 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get watchingDownloadsEnable => 'Keep Watching Offline';
+
+  @override
+  String get watchingDownloadsEnableDescription =>
+      'Keeps what\'s in Continue Watching and Next Up downloaded, and deletes those downloads once they leave the rows. Made for a device left in a car.';
+
+  @override
+  String get watchingDownloadsEpisodesAhead => 'Episodes Per Show';
+
+  @override
+  String watchingDownloadsEpisodesAheadSubtitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'The next $count episodes of each show',
+      one: 'The next episode of each show',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get smartDownloadsKeepReadyLowered =>
       'Уже скачанные серии останутся на устройстве. Новое ограничение применится к будущим загрузкам.';
 

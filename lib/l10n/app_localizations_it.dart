@@ -13494,7 +13494,7 @@ class AppLocalizationsIt extends AppLocalizations {
       'Mostra poster personalizzabili che si espandono al focus. Disabilita per mostrare sempre la miniatura orizzontale.';
 
   @override
-  String get homeRowsAllRows => 'All rows';
+  String get homeRowsAllRows => 'Tutte le righe';
 
   @override
   String get homeRowsAllRowsTypeDescription =>
@@ -17341,6 +17341,27 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String get watchingDownloadsEnable => 'Keep Watching Offline';
+
+  @override
+  String get watchingDownloadsEnableDescription =>
+      'Keeps what\'s in Continue Watching and Next Up downloaded, and deletes those downloads once they leave the rows. Made for a device left in a car.';
+
+  @override
+  String get watchingDownloadsEpisodesAhead => 'Episodes Per Show';
+
+  @override
+  String watchingDownloadsEpisodesAheadSubtitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'The next $count episodes of each show',
+      one: 'The next episode of each show',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get smartDownloadsKeepReadyLowered =>
       'Gli episodi già scaricati restano sul tuo dispositivo. Il nuovo numero vale per i download futuri.';
 
@@ -17726,11 +17747,11 @@ class AppLocalizationsIt extends AppLocalizations {
   String get homeRows => 'Righe';
 
   @override
-  String get arrangeRows => 'Arrange Rows';
+  String get arrangeRows => 'Riordina Righe';
 
   @override
   String get arrangeRowsSubtitle =>
-      'Turn rows on and off and move them with Left and Right';
+      'Attiva o disattiva righe e muovile con Sinistra e Destra';
 
   @override
   String get homeRowsSubtitle =>

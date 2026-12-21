@@ -29728,6 +29728,30 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{Keeps the next episode downloaded} other{Keeps the next {count} episodes downloaded}}'**
   String smartDownloadsKeepReadySubtitle(int count);
 
+  /// Switch that keeps the Continue Watching and Next Up rows downloaded
+  ///
+  /// In en, this message translates to:
+  /// **'Keep Watching Offline'**
+  String get watchingDownloadsEnable;
+
+  /// Explains Keep watching offline, including that downloads are deleted when items leave the rows
+  ///
+  /// In en, this message translates to:
+  /// **'Keeps what\'s in Continue Watching and Next Up downloaded, and deletes those downloads once they leave the rows. Made for a device left in a car.'**
+  String get watchingDownloadsEnableDescription;
+
+  /// Setting for how many episodes of each show Keep watching offline downloads
+  ///
+  /// In en, this message translates to:
+  /// **'Episodes Per Show'**
+  String get watchingDownloadsEpisodesAhead;
+
+  /// Subtitle under the episodes per show setting
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{The next episode of each show} other{The next {count} episodes of each show}}'**
+  String watchingDownloadsEpisodesAheadSubtitle(int count);
+
   /// Shown after lowering the episodes to keep downloaded, explaining nothing is deleted
   ///
   /// In en, this message translates to:
