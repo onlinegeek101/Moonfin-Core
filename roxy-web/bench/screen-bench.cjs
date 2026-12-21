@@ -61,8 +61,20 @@ async function launch(client, cold) {
     // A dedicated TV shell has no use for Chrome's background services.
     ...(args.includes('--lean') ? ['--disable-background-networking', '--disable-component-update', '--disable-extensions', '--disable-sync', '--disable-default-apps', '--disable-breakpad', '--no-pings'] : []),
     `${BASE}/roxy/?tv=1`];
+  const opts = { env, cwd: client === 'native' ? path.dirname(NATIVE_BIN) : home, stdio: 'ignore', detached: true };
+  // --resident: Chrome is already running with no window (as it is on most
+  // desktops, or as a login item for a TV box), so opening Roxy only opens a
+  // window. The browser process is what gets measured afterwards.
+  if (client !== 'native' && args.includes('--resident')) {
+    const resident = spawn(cmd[0], [...cmd.slice(1, -1), '--no-startup-window'], opts);
+    await sleep(4000);
+    const t0 = Date.now();
+    const opener = spawn(cmd[0], cmd.slice(1), opts);
+    opener.on('exit', () => {});
+    return { p: resident, t0 };
+  }
   const t0 = Date.now();
-  const p = spawn(cmd[0], cmd.slice(1), { env, cwd: client === 'native' ? path.dirname(NATIVE_BIN) : home, stdio: 'ignore', detached: true });
+  const p = spawn(cmd[0], cmd.slice(1), opts);
   return { p, t0 };
 }
 
