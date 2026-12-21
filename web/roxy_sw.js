@@ -3,7 +3,7 @@
 // Roxy still opens and shows its own "can't reach the server" state instead
 // of the browser's error page. Media-server (/jf) and UI-server (/ui) calls
 // are never cached: they fail fast and the app handles that.
-const CACHE = 'roxy-shell-v2';
+const CACHE = 'roxy-shell-v3';
 const API = /\/(jf|ui)(\/|$)/;
 // Only app files are cached: a path ending in "/" or a file extension. Server
 // probes the app makes against this origin (/System/Info/Public and friends)
@@ -33,12 +33,20 @@ self.addEventListener('activate', (e) => {
 
 function timeout(ms) { return new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms)); }
 
-async function freshFirst(req) {
+async function freshFirst(req, event) {
   const cache = await caches.open(CACHE);
-  try {
-    const res = await Promise.race([fetch(req), timeout(3000)]);
-    if (res.ok) cache.put(req, res.clone());
+  // The download keeps going and lands in the cache even when the timeout
+  // answers first from the old copy, so a slow link (a TV box pulling the
+  // multi-megabyte main.dart.js) gets the new build on the next open
+  // instead of staying on the old one forever.
+  let saved = Promise.resolve();
+  const network = fetch(req).then((res) => {
+    if (res.ok) saved = cache.put(req, res.clone()).catch(() => {});
     return res;
+  });
+  if (event) event.waitUntil(network.then(() => saved, () => {}));
+  try {
+    return await Promise.race([network, timeout(3000)]);
   } catch (_) {
     const hit = await cache.match(req, { ignoreSearch: true }) ||
       (req.mode === 'navigate' ? await cache.match('./') : undefined);
@@ -79,5 +87,5 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (!isShell(url)) return;
-  e.respondWith(req.mode === 'navigate' || FRESH_FIRST.test(url.pathname) ? freshFirst(req) : cacheFirst(req));
+  e.respondWith(req.mode === 'navigate' || FRESH_FIRST.test(url.pathname) ? freshFirst(req, e) : cacheFirst(req));
 });
