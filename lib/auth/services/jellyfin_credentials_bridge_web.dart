@@ -4,6 +4,7 @@ import 'package:web/web.dart' as web;
 
 import '../../util/server_url.dart';
 import 'jellyfin_credentials_bridge_model.dart';
+import '../../server_ui/web/roxy_host.dart'; // server-ui
 
 const _bootstrapStorageKey = 'moonfin_bootstrap_credentials';
 const _maxBootstrapAgeMs = 6 * 60 * 60 * 1000;
@@ -17,6 +18,16 @@ Future<JellyfinBootstrapCredentials?> loadJellyfinBootstrapCredentials({
     ).toLowerCase();
 
     final candidates = <JellyfinBootstrapCredentials>[];
+
+    // server-ui: inside Roxy-lite the app's own session comes first.
+    final host = roxyHostSession();
+    if (host != null && host.accessToken.isNotEmpty && host.userId.isNotEmpty) {
+      candidates.add(JellyfinBootstrapCredentials(
+        serverAddress: normalizeServerBaseUrl(host.serverUrl),
+        accessToken: host.accessToken,
+        userId: host.userId,
+      ));
+    }
 
     final bootstrapRaw =
         web.window.sessionStorage.getItem(_bootstrapStorageKey) ??

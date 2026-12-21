@@ -5390,17 +5390,30 @@ class HomeRowListState extends State<HomeRowList>
       final emptyBuilder = widget.emptyBuilder;
       if (emptyBuilder != null) return emptyBuilder(context);
       final l10n = AppLocalizations.of(context);
+      // server-ui: with the server out of reach (offline, Tailscale off) say
+      // so plainly instead of suggesting fewer home sections.
+      final connectivity = GetIt.instance.isRegistered<ConnectivityService>()
+          ? GetIt.instance<ConnectivityService>()
+          : null;
+      final unreachable = connectivity != null &&
+          (!connectivity.isOnline || !connectivity.canReachServer);
       return Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              l10n.noHomeRowsLoaded,
+              unreachable
+                  ? l10n.serverUnreachableBannerTitle
+                  : l10n.noHomeRowsLoaded,
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 8),
             Text(
-              l10n.noHomeRowsHint,
+              unreachable
+                  ? (connectivity.isOnline
+                      ? l10n.offlineServerUnavailable
+                      : l10n.offlineNoInternet)
+                  : l10n.noHomeRowsHint,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: Theme.of(context).colorScheme.onSurface.withAlpha(160),
               ),
@@ -5409,7 +5422,9 @@ class HomeRowListState extends State<HomeRowList>
             ElevatedButton(
               onPressed: () =>
                   widget.viewModel.refresh(preserveExisting: false),
-              child: Text(l10n.retryHomeRows),
+              child: Text(
+                unreachable ? l10n.tryAgain : l10n.retryHomeRows,
+              ),
             ),
           ],
         ),

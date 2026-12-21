@@ -35,6 +35,7 @@ import 'add_server_dialog.dart';
 import '../../../server_ui/signin/signin_look.dart'; // server-ui
 import '../../../server_ui/signin/signin_widgets.dart'; // server-ui
 import '../../../server_ui/web/roxy_web.dart'; // server-ui
+import '../../../server_ui/web/roxy_host.dart'; // server-ui
 import '../../../server_ui/theme/server_ui_style.dart' show ServerUiStyle; // server-ui
 
 part '../../../server_ui/signin/server_select_look.dart'; // server-ui
@@ -97,6 +98,12 @@ class _ServerSelectScreenState extends State<ServerSelectScreen> {
       webRuntimeConfig.forcedServerUrl?.trim() ?? '',
     );
     if (forced.isNotEmpty) return forced;
+
+    // server-ui: inside Roxy-lite, the app's server.
+    if (roxyHostSession() case final host?) {
+      final address = normalizeServerBaseUrl(host.serverUrl);
+      if (address.isNotEmpty) return address;
+    }
 
     if (_isWebPluginMode) {
       final origin = normalizeServerBaseUrl(Uri.base.origin);
@@ -215,7 +222,7 @@ class _ServerSelectScreenState extends State<ServerSelectScreen> {
 
     _attemptedAutoConnect = true;
 
-    if (_isWebPluginMode) {
+    if (_isWebPluginMode || roxyHostActive) { // server-ui: host session
       final autoLoggedIn = await _tryAutoLoginFromJellyfinCredentials(
         preferredAddress: configuredAddress,
       );

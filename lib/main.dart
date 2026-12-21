@@ -1,3 +1,5 @@
+import 'server_ui/web/roxy_host.dart'; // server-ui
+import 'server_ui/web/roxy_host_setup.dart'; // server-ui
 import 'dart:async';
 
 import 'package:audio_session/audio_session.dart';
@@ -320,6 +322,13 @@ Future<void> _readPerformanceModeOverride() async {
 /// Resolves whether this Android device is a TV, which decides the leanback UI
 /// and the default playback engine.
 Future<void> _detectAndSetTvMode() async {
+  // server-ui: Roxy's web build inside Roxy-lite on a TV box, or ?tv=1.
+  if (PlatformDetection.isWeb &&
+      (roxyHostSession()?.platform == 'androidtv' ||
+          Uri.base.queryParameters['tv'] == '1')) {
+    PlatformDetection.setTvMode(true);
+    return;
+  }
   if (const bool.fromEnvironment('MOONFIN_FORCE_TV')) {
     PlatformDetection.setTvMode(true);
     return;
@@ -1119,6 +1128,7 @@ void main() async {
           )
         : const MoonfinApp(),
   );
+  installRoxyHost(); // server-ui
 }
 
 /// Startup work that runs after the first frame. The internal order matters:

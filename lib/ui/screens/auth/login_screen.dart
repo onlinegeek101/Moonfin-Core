@@ -26,6 +26,7 @@ import '../../../data/services/pin_guard.dart';
 import '../../../data/services/server_pin_service.dart';
 import '../../../preference/user_preferences.dart';
 import '../../../util/focus/dpad_keys.dart';
+import '../../../util/network_errors.dart';
 import '../../../util/pin_code_util.dart';
 import '../../../util/platform_detection.dart';
 import '../../../util/server_url.dart';
@@ -493,6 +494,12 @@ class _LoginScreenState extends State<LoginScreen> {
       final siloFailure = SiloFailure.of(e);
       if (siloFailure != null) {
         setState(() => _errorMessage = siloFailure.message(l10n));
+        return;
+      }
+      // server-ui: offline (Tailscale off, no network) gets the plain
+      // connection message, not the HTTP client's diagnostic dump.
+      if (isNetworkException(e)) {
+        setState(() => _errorMessage = l10n.unableToConnectToServer);
         return;
       }
       final isQcDisabled = status == 401 ||

@@ -18,6 +18,27 @@
 
   <title>Roxy</title>
   <link rel="manifest" href="manifest.json">
+  <script>
+    // server-ui: offline shell for the installed PWA (see roxy_sw.js).
+    if ('serviceWorker' in navigator && window.isSecureContext &&
+        !/[?&]themePreview=1(&|$)/.test(location.search)) {
+      navigator.serviceWorker.register('roxy_sw.js').catch(function () {});
+      // Hand the worker everything this visit loaded, so the next visit can
+      // open with no network at all.
+      var sendLoaded = function () {
+        navigator.serviceWorker.ready.then(function (reg) {
+          if (!reg.active) return;
+          var urls = performance.getEntriesByType('resource').map(function (e) { return e.name; });
+          urls.push(location.origin + location.pathname);
+          reg.active.postMessage({ roxyCache: urls });
+        });
+      };
+      window.addEventListener('load', function () {
+        setTimeout(sendLoaded, 8000);
+        setTimeout(sendLoaded, 60000);
+      });
+    }
+  </script>
 
   <script>
     // The theme editor's preview shares this origin's storage and sign-in

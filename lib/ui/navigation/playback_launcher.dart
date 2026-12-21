@@ -43,6 +43,12 @@ Future<bool> launchPlayerWhilePreparing(
 }) async {
   if (!context.mounted) return false;
 
+  // server-ui: inside Roxy-lite the app's own player takes video, so no
+  // in-page player route opens.
+  if (destination == Destinations.videoPlayer && PlaybackManager.handsOffVideo) {
+    return startPlayback(null);
+  }
+
   if (destination != Destinations.videoPlayer) {
     final started = await startPlayback(null);
     if (!started || !context.mounted) return false;
