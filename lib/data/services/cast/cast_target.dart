@@ -3,6 +3,10 @@ enum CastTargetKind {
   googleCast,
   airPlay,
   dlna,
+
+  /// A paired linked player (a phone left in a car), reached through the
+  /// server or over Nearby.
+  linkedPlayer,
 }
 
 class CastTarget {

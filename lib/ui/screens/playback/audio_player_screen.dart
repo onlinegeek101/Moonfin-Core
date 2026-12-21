@@ -1641,6 +1641,7 @@ class _AudioPlayerScreenState extends State<AudioPlayerScreen> {
     CastTargetKind.airPlay => Icons.airplay,
     CastTargetKind.dlna => Icons.router,
     CastTargetKind.jellyfinSession => Icons.devices,
+    CastTargetKind.linkedPlayer => Icons.directions_car,
     null => Icons.cast,
   };
 
@@ -1659,6 +1660,7 @@ class _AudioPlayerScreenState extends State<AudioPlayerScreen> {
         CastTargetKind.airPlay => 'AirPlay',
         CastTargetKind.dlna => 'DLNA',
         CastTargetKind.jellyfinSession => l10n.remotePlayback,
+        CastTargetKind.linkedPlayer => l10n.linkedPlayerLabel,
       };
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(l10n.castActionFailed(label, describeError(e, l10n)))),
@@ -1707,6 +1709,7 @@ class _AudioPlayerScreenState extends State<AudioPlayerScreen> {
       CastTargetKind.airPlay => 'AirPlay',
       CastTargetKind.dlna => 'DLNA',
       CastTargetKind.jellyfinSession => l10n.remotePlayback,
+      CastTargetKind.linkedPlayer => l10n.linkedPlayerLabel,
     };
 
     showFocusRestoringModalBottomSheet<void>(

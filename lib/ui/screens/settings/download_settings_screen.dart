@@ -28,6 +28,7 @@ import '../../../util/relative_time_label.dart';
 import '../../../util/tv_image_cache_stub.dart'
     if (dart.library.io) '../../../util/tv_image_cache_io.dart';
 import '../../../l10n/app_localizations.dart';
+import 'linked_player_settings.dart';
 import 'settings_app_bar.dart';
 import '../../widgets/adaptive/adaptive_dialog.dart';
 import '../../widgets/adaptive/adaptive_list_section.dart';
@@ -147,6 +148,8 @@ class DownloadSettingsScreen extends ConsumerWidget {
                 ),
               ],
             ],
+            if (LinkedPlayerSettingsSection.isAvailable)
+              LinkedPlayerSettingsSection(prefs: prefs),
             SettingsSectionHeader(l10n.storage),
             adaptiveListSection(
               children: [

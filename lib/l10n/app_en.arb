@@ -16794,6 +16794,92 @@
             }
         }
     },
+    "linkedPlayerLabel": "Linked Player",
+    "@linkedPlayerLabel": {
+        "description": "Name of the cast target kind for a paired phone left in a car that plays what this phone sends it"
+    },
+    "linkedPlayerSection": "Car Player",
+    "@linkedPlayerSection": {
+        "description": "Settings section for linked players: a phone left in a car and the phones that send it videos"
+    },
+    "linkedPlayerBeAPlayer": "Use This Device as a Car Player",
+    "@linkedPlayerBeAPlayer": {
+        "description": "Switch that makes this device a player other phones can send videos to"
+    },
+    "linkedPlayerBeAPlayerDescription": "Paired phones nearby can send videos here and control playback, over Bluetooth or Wi-Fi with no internet needed.",
+    "@linkedPlayerBeAPlayerDescription": {
+        "description": "Explains the car player switch"
+    },
+    "linkedPlayerName": "Player Name",
+    "@linkedPlayerName": {
+        "description": "Setting for the name this car player shows to other phones"
+    },
+    "linkedPlayerNameDefault": "This device's name",
+    "@linkedPlayerNameDefault": {
+        "description": "Shown when no custom car player name is set"
+    },
+    "linkedPlayerPairingCode": "Pairing Code",
+    "@linkedPlayerPairingCode": {
+        "description": "The code another phone enters to pair with this car player"
+    },
+    "linkedPlayerNewCode": "New Code",
+    "@linkedPlayerNewCode": {
+        "description": "Button that replaces the pairing code; paired phones must pair again"
+    },
+    "linkedPlayerPaired": "Paired car player",
+    "@linkedPlayerPaired": {
+        "description": "Subtitle under a car player this phone is paired with"
+    },
+    "linkedPlayerForget": "Forget",
+    "@linkedPlayerForget": {
+        "description": "Button to unpair a car player"
+    },
+    "linkedPlayerPair": "Pair a Car Player",
+    "@linkedPlayerPair": {
+        "description": "Button and dialog title for pairing with a car player nearby"
+    },
+    "linkedPlayerPairDescription": "Send videos to a phone left in the car, with or without internet.",
+    "@linkedPlayerPairDescription": {
+        "description": "Explains pairing with a car player"
+    },
+    "linkedPlayerSearching": "Looking for car players nearby…",
+    "@linkedPlayerSearching": {
+        "description": "Shown while searching for car players"
+    },
+    "linkedPlayerCodeHelp": "Shown in the car player's settings",
+    "@linkedPlayerCodeHelp": {
+        "description": "Help under the pairing code field"
+    },
+    "linkedPlayerPairButton": "Pair",
+    "@linkedPlayerPairButton": {
+        "description": "Button that pairs with the picked car player"
+    },
+    "linkedPlayerPairFailed": "Couldn't pair: {reason}",
+    "@linkedPlayerPairFailed": {
+        "description": "Error when pairing with a car player fails",
+        "placeholders": {
+            "reason": {
+                "type": "String"
+            }
+        }
+    },
+    "carWatch": "Watch",
+    "@carWatch": {
+        "description": "Car dashboard tab listing videos to play on a paired car player"
+    },
+    "carWatchFromServer": "From your server",
+    "@carWatchFromServer": {
+        "description": "Group title on the car dashboard when the car player's own list couldn't be read and server rows are shown"
+    },
+    "carWatchNothing": "Nothing to play on {name} yet",
+    "@carWatchNothing": {
+        "description": "Car dashboard message when a car player has no videos",
+        "placeholders": {
+            "name": {
+                "type": "String"
+            }
+        }
+    },
     "watchingDownloadsEnable": "Keep Watching Offline",
     "@watchingDownloadsEnable": {
         "description": "Switch that keeps the Continue Watching and Next Up rows downloaded"

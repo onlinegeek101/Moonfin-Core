@@ -1333,6 +1333,11 @@ class SessionRepository {
     } catch (_) {}
   }
 
+  /// Runs a play or transport command a linked-player controller sent over
+  /// Nearby, exactly as if the server had sent it.
+  Future<void> handleLinkedPlayerCommand(ServerWebSocketMessage event) =>
+      _handleRemoteCommand(event);
+
   Future<void> _handleRemoteCommand(ServerWebSocketMessage event) async {
     switch (event) {
       case PlayMessage():

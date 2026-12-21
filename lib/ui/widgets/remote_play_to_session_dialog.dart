@@ -11,6 +11,7 @@ import '../../data/services/cast/cast_service.dart';
 import '../../data/services/cast/cast_target.dart';
 import '../../data/services/cast/native_dlna_channel.dart';
 import '../../l10n/app_localizations.dart';
+import '../../preference/user_preferences.dart';
 import '../util/error_message.dart';
 import 'overlay_sheet.dart';
 
@@ -55,6 +56,7 @@ Future<void> showRemotePlayToSessionDialog(
   );
 
   if (picked == null || !context.mounted) return;
+  await rememberPlayTarget(picked);
 
   try {
     await castService.playToTarget(
@@ -82,6 +84,18 @@ Future<void> showRemotePlayToSessionDialog(
       SnackBar(content: Text(l10n.castingFailed(describeError(e, l10n)))),
     );
   }
+}
+
+/// The key [UserPreferences.lastPlayTarget] stores for [target].
+String playTargetKey(CastTarget target) => '${target.kind.name}:${target.id}';
+
+/// Remembers [target] as the last place something was sent, so the picker
+/// lists it first next time and the car dashboard plays there.
+Future<void> rememberPlayTarget(CastTarget target) async {
+  if (!GetIt.instance.isRegistered<UserPreferences>()) return;
+  final prefs = GetIt.instance<UserPreferences>();
+  await prefs.set(UserPreferences.lastPlayTarget, playTargetKey(target));
+  await prefs.set(UserPreferences.lastPlayTargetName, target.title);
 }
 
 class _CastTargetSheet extends StatefulWidget {
@@ -133,8 +147,16 @@ class _CastTargetSheetState extends State<_CastTargetSheet> {
     } else if (_done && _targets.isEmpty) {
       body = _emptyState(theme, l10n);
     } else {
+      final last = GetIt.instance.isRegistered<UserPreferences>()
+          ? GetIt.instance<UserPreferences>().get(
+              UserPreferences.lastPlayTarget,
+            )
+          : '';
+      // The last device picked comes first, so picking it again is one tap.
+      int rank(CastTarget t) =>
+          playTargetKey(t) == last ? -2 : _kindOrder(t.kind);
       final sorted = [..._targets]
-        ..sort((a, b) => _kindOrder(a.kind).compareTo(_kindOrder(b.kind)));
+        ..sort((a, b) => rank(a).compareTo(rank(b)));
       body = ListView.builder(
         controller: widget.scrollController,
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
@@ -313,6 +335,7 @@ class _CastTargetSheetState extends State<_CastTargetSheet> {
 int _kindOrder(CastTargetKind kind) {
   return switch (kind) {
     CastTargetKind.jellyfinSession => 0,
+    CastTargetKind.linkedPlayer => -1,
     CastTargetKind.googleCast => 1,
     CastTargetKind.airPlay => 2,
     CastTargetKind.dlna => 3,
@@ -322,6 +345,7 @@ int _kindOrder(CastTargetKind kind) {
 IconData _iconForTargetKind(CastTargetKind kind) {
   return switch (kind) {
     CastTargetKind.jellyfinSession => Icons.cast_rounded,
+    CastTargetKind.linkedPlayer => Icons.directions_car,
     CastTargetKind.googleCast => Icons.cast_connected_rounded,
     CastTargetKind.airPlay => Icons.airplay_rounded,
     CastTargetKind.dlna => Icons.router_rounded,
