@@ -17274,6 +17274,9 @@ class AppLocalizationsMn extends AppLocalizations {
   }
 
   @override
+  String get carWatchUnwatched => 'Not Watched Yet';
+
+  @override
   String carWatchNothing(String name) {
     return 'Nothing to play on $name yet';
   }

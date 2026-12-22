@@ -16906,6 +16906,10 @@
             }
         }
     },
+    "carWatchUnwatched": "Not Watched Yet",
+    "@carWatchUnwatched": {
+        "description": "Car dashboard shelf of movies or shows not watched yet"
+    },
     "carWatchNothing": "Nothing to play on {name} yet",
     "@carWatchNothing": {
         "description": "Car dashboard message when a car player has no videos",

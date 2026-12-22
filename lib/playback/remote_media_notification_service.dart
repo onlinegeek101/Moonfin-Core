@@ -352,8 +352,16 @@ class RemoteMediaNotificationService {
     _recompute();
   }
 
+  /// A video this device sent to a car player is followed whatever the
+  /// setting says: the car dashboard picked it, so its Now Playing must
+  /// show the car player's playback instead of spinning.
+  bool get _followsCarPlayer =>
+      _started &&
+      _castService.activeKindNotifier.value == CastTargetKind.linkedPlayer;
+
   void _recompute() {
-    if (!isEnabled) {
+    final carOnly = !isEnabled && _followsCarPlayer;
+    if (!isEnabled && !carOnly) {
       _preferredSessionId = null;
       _clearPausedGrace();
       _clearDismissedState();
@@ -362,7 +370,9 @@ class RemoteMediaNotificationService {
       return;
     }
 
-    final candidate = _buildCastCandidate() ?? _buildRemoteSessionCandidate();
+    final candidate = carOnly
+        ? _buildCastCandidate()
+        : _buildCastCandidate() ?? _buildRemoteSessionCandidate();
     if (candidate == null) {
       _preferredSessionId = null;
       _clearPausedGrace();

@@ -29866,6 +29866,12 @@ abstract class AppLocalizations {
   /// **'On {name}'**
   String carWatchOnPlayer(String name);
 
+  /// Car dashboard shelf of movies or shows not watched yet
+  ///
+  /// In en, this message translates to:
+  /// **'Not Watched Yet'**
+  String get carWatchUnwatched;
+
   /// Car dashboard message when a car player has no videos
   ///
   /// In en, this message translates to:

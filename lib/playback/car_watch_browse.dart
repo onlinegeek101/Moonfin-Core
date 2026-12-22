@@ -130,7 +130,14 @@ class CarWatchBrowse {
         return _playerPage(player, client);
       case 'lpcat':
         if (client == null || parts.length < 3) return const [];
-        return _category(player, client, parts[2]);
+        final category = parts[2];
+        if (parts.length > 3) {
+          return _category(player, client, category, letter: parts[3]);
+        }
+        // A whole library is too long to scroll in a car, so Movies and
+        // TV Shows open on what's new, then a letter to jump to.
+        if (category == 'favorites') return _category(player, client, category);
+        return _letterPage(player, client, category);
       case 'lpseries':
         if (client == null || parts.length < 3) return const [];
         return _episodes(player, client, parts.sublist(2).join('|'));
@@ -272,11 +279,63 @@ class CarWatchBrowse {
     },
   );
 
-  Future<List<MediaItem>> _category(
+  // dart format off
+  static const _letters = [
+    '#', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M',
+    'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z',
+  ];
+  // dart format on
+
+  Future<List<MediaItem>> _letterPage(
     PairedLinkedPlayer player,
     MediaServerClient client,
     String category,
   ) async {
+    final l10n = currentAppLocalizations();
+    final shelves = await Future.wait([
+      _category(
+        player,
+        client,
+        category,
+        recent: true,
+        group: l10n.recentlyAdded,
+      ),
+      _category(
+        player,
+        client,
+        category,
+        unwatched: true,
+        group: l10n.carWatchUnwatched,
+      ),
+    ]);
+    return [
+      ...shelves[0],
+      ...shelves[1],
+      for (final letter in _letters)
+        MediaItem(
+          id: 'lpcat|${player.deviceId}|$category|$letter',
+          title: letter,
+          playable: false,
+          artUri: CarArtwork.instance.letter(letter),
+          extras: {
+            ..._gridHints,
+            _kGroupTitle: l10n.browseByLetter,
+            _kSingleItemStyle: AndroidContentStyle.categoryGridItemHintValue,
+          },
+        ),
+    ];
+  }
+
+  Future<List<MediaItem>> _category(
+    PairedLinkedPlayer player,
+    MediaServerClient client,
+    String category, {
+    String? letter,
+    bool recent = false,
+    bool unwatched = false,
+    String? group,
+  }) async {
+    final shelf = recent || unwatched;
     try {
       final data = await client.itemsApi
           .getItems(
@@ -287,9 +346,16 @@ class CarWatchBrowse {
               _ => const ['Movie'],
             },
             isFavorite: category == 'favorites' ? true : null,
-            sortBy: 'SortName',
-            sortOrder: 'Ascending',
-            limit: _gridLimit,
+            filters: unwatched ? const ['IsUnplayed'] : null,
+            sortBy: recent
+                ? 'DateCreated'
+                : unwatched
+                ? 'Random'
+                : 'SortName',
+            sortOrder: recent ? 'Descending' : 'Ascending',
+            nameStartsWith: letter == null || letter == '#' ? null : letter,
+            nameLessThan: letter == '#' ? 'A' : null,
+            limit: shelf ? shelfMax : _gridLimit,
             fields: _fields,
             enableImageTypes: 'Primary',
             imageTypeLimit: 1,
@@ -303,10 +369,14 @@ class CarWatchBrowse {
               title: raw['Name']?.toString() ?? '',
               playable: false,
               artUri: CarArtwork.instance.wrap(_artFor(client, _asItem(raw))),
-              extras: _listHints,
+              extras: {
+                ..._gridHints,
+                _kGroupTitle: ?group,
+                _kSingleItemStyle: AndroidContentStyle.gridItemHintValue,
+              },
             )
           else
-            _leaf(player, raw, client: client, cover: true),
+            _leaf(player, raw, client: client, cover: true, group: group),
       ];
     } catch (_) {
       return const [];

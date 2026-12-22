@@ -144,6 +144,57 @@ void main() {
     ]);
   });
 
+  test('Movies opens on new and unwatched shelves, then letters', () async {
+    when(
+      () => items.getItems(
+        recursive: any(named: 'recursive'),
+        includeItemTypes: any(named: 'includeItemTypes'),
+        isFavorite: any(named: 'isFavorite'),
+        filters: any(named: 'filters'),
+        sortBy: any(named: 'sortBy'),
+        sortOrder: any(named: 'sortOrder'),
+        nameStartsWith: any(named: 'nameStartsWith'),
+        nameLessThan: any(named: 'nameLessThan'),
+        limit: any(named: 'limit'),
+        fields: any(named: 'fields'),
+        enableImageTypes: any(named: 'enableImageTypes'),
+        imageTypeLimit: any(named: 'imageTypeLimit'),
+      ),
+    ).thenAnswer(
+      (_) async => {
+        'Items': [
+          {'Id': 'frozen', 'Name': 'Frozen', 'Type': 'Movie'},
+        ],
+      },
+    );
+    final page = await CarWatchBrowse().children('lpcat|car|movies', client);
+    final groups = [for (final i in page) i.extras?[_group]].toSet();
+    expect(groups, {'Recently Added', 'Not Watched Yet', 'Browse by Letter'});
+    expect(page.last.id, 'lpcat|car|movies|Z');
+
+    final letter = await CarWatchBrowse().children(
+      'lpcat|car|movies|F',
+      client,
+    );
+    expect(letter.single.id, 'lp|car|frozen');
+    verify(
+      () => items.getItems(
+        recursive: true,
+        includeItemTypes: const ['Movie'],
+        isFavorite: null,
+        filters: null,
+        sortBy: 'SortName',
+        sortOrder: 'Ascending',
+        nameStartsWith: 'F',
+        nameLessThan: null,
+        limit: any(named: 'limit'),
+        fields: any(named: 'fields'),
+        enableImageTypes: any(named: 'enableImageTypes'),
+        imageTypeLimit: any(named: 'imageTypeLimit'),
+      ),
+    ).called(1);
+  });
+
   test('with no server only the downloads show', () async {
     final page = await CarWatchBrowse().children(CarWatchBrowse.tabId, null);
     expect(page.map((i) => i.id), ['lp|car|moana']);
