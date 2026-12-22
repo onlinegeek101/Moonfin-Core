@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.github.onlinegeek101.roxy",
+      "sha256_cert_fingerprints": [
+        "06:FF:11:C1:C9:A5:03:8D:03:68:8A:0A:23:C0:05:86:76:C4:ED:F2:53:CC:71:CC:46:38:64:7C:D2:54:2E:79"
+      ]
+    }
+  }
+]
