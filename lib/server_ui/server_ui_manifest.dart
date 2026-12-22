@@ -304,8 +304,9 @@ class ServerUiMediaBar {
     this.itemTypes = const [],
   });
 
-  /// About 62% of the screen, so the first row shows below the fold.
-  static const defaultHeightFraction = 0.62;
+  /// About 72% of the screen: room for the logo above the info card, with
+  /// the first row peeking below.
+  static const defaultHeightFraction = 0.72;
 
   /// false hides the bar on this page, true/null follows the user's mode.
   final bool? enabled;

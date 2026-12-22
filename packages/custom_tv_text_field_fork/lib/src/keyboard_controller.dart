@@ -372,11 +372,67 @@ class _KeyboardChip {
   });
 }
 
+/// Where the keys and suggestion chips sit on screen, so Up and Down move to
+/// whatever is directly above or below rather than to the same index.
+class _KeyboardGeometry {
+  final Map<int, GlobalKey> _cells = {};
+  final Map<int, GlobalKey> _chips = {};
+
+  GlobalKey cell(int row, int col) =>
+      _cells.putIfAbsent(row * 1000 + col, () => GlobalKey());
+
+  GlobalKey chip(int index) => _chips.putIfAbsent(index, () => GlobalKey());
+
+  static Rect? _rect(GlobalKey? key) {
+    final box = key?.currentContext?.findRenderObject();
+    if (box is! RenderBox || !box.attached || !box.hasSize) return null;
+    return box.localToGlobal(Offset.zero) & box.size;
+  }
+
+  /// The on-screen box of the key at [row], [col] in [layout]. A key that
+  /// spans cells is drawn once, at the first cell of its span.
+  Rect? keyRect(List<List<String>> layout, int row, int col) {
+    final key = layout[row][col];
+    for (var r = row; r >= 0; r--) {
+      if (col >= layout[r].length || layout[r][col] != key) break;
+      for (var c = col; c >= 0 && layout[r][c] == key; c--) {
+        final rect = _rect(_cells[r * 1000 + c]);
+        if (rect != null) return rect;
+      }
+    }
+    return null;
+  }
+
+  Rect? chipRect(int index) => _rect(_chips[index]);
+
+  /// The index whose box is nearest [x] across: one that spans [x] wins,
+  /// then the closest centre.
+  static int? nearest(double x, Iterable<(int, Rect)> boxes) {
+    int? best;
+    var bestDistance = double.infinity;
+    for (final (index, rect) in boxes) {
+      final distance = x >= rect.left && x <= rect.right
+          ? -1 / (1 + rect.width)
+          : (rect.center.dx - x).abs();
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        best = index;
+      }
+    }
+    return best;
+  }
+}
+
 class CustomKeyboard extends StatefulWidget {
   static KeyboardStrings strings = const KeyboardStrings();
 
   /// The app saves a style picked from the keyboard's own picker.
   static ValueChanged<KeyboardStyle>? onStylePicked;
+
+  /// How tall the keyboard overlay ([holdsKeys]) stands from the bottom of
+  /// the screen while it's up, and 0 once it's down or gone, so a dialog can
+  /// keep clear of it.
+  static final ValueNotifier<double> shownHeight = ValueNotifier<double>(0);
 
   final KeyboardController keyboardController;
   final KeyboardType keyboardType;
@@ -385,6 +441,13 @@ class CustomKeyboard extends StatefulWidget {
   final KeyboardSuggestionBuilder? suggestionsBuilder;
   final List<String> recentSuggestions;
   final bool obscureText;
+
+  /// Whether this keyboard takes the remote's keys whenever its route is on
+  /// top, even when focus has slipped off [focusNode] (a route's focus
+  /// restore, a stray request). Without it the framework's directional
+  /// traversal moves focus around the route instead of the selection around
+  /// the keys. For the keyboard overlay, not for a preview of it.
+  final bool holdsKeys;
 
   const CustomKeyboard({
     super.key,
@@ -395,6 +458,7 @@ class CustomKeyboard extends StatefulWidget {
     this.suggestionsBuilder,
     this.recentSuggestions = const [],
     this.obscureText = false,
+    this.holdsKeys = false,
   });
 
   @override
@@ -411,6 +475,8 @@ class CustomKeyboardState extends State<CustomKeyboard> {
       ValueNotifier<List<String>?>(null);
   final ValueNotifier<int> _alternateIndex = ValueNotifier<int>(0);
   final ValueNotifier<int?> _styleChoice = ValueNotifier<int?>(null);
+  final _KeyboardGeometry _geometry = _KeyboardGeometry();
+  final GlobalKey _frameKey = GlobalKey();
 
   bool _pendingAlternateSelect = false;
   bool _alternateAwaitingSelectRelease = false;
@@ -559,6 +625,48 @@ class CustomKeyboardState extends State<CustomKeyboard> {
     _lastControllerText = widget.keyboardController.text;
     widget.keyboardController.addListener(_onControllerTextChanged);
     _refreshSearchSuggestions(immediate: true);
+    if (widget.holdsKeys) {
+      FocusManager.instance.addEarlyKeyEventHandler(_holdKeys);
+    }
+  }
+
+  /// Publishes [CustomKeyboard.shownHeight]: [height], or with null the
+  /// frame's height from the bottom of the screen once it's laid out.
+  void _reportHeight(double? height) {
+    if (!widget.holdsKeys) return;
+    if (height != null) {
+      if (CustomKeyboard.shownHeight.value != height) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) CustomKeyboard.shownHeight.value = height;
+        });
+      }
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !widget.keyboardController.isVisible) return;
+      final box = _frameKey.currentContext?.findRenderObject();
+      if (box is! RenderBox || !box.attached || !box.hasSize) return;
+      // In this route's own units, which a dialog under it shares: the
+      // frame sits on the bottom, above the safe area.
+      final shown = box.size.height + MediaQuery.paddingOf(context).bottom;
+      if ((CustomKeyboard.shownHeight.value - shown).abs() > 0.5) {
+        CustomKeyboard.shownHeight.value = shown;
+      }
+    });
+  }
+
+  /// Takes a key that would otherwise miss the keyboard: focus is somewhere
+  /// else while the keyboard is up and its route is on top. The keyboard
+  /// gets focus back and handles the key itself.
+  KeyEventResult _holdKeys(KeyEvent event) {
+    if (!mounted || !widget.keyboardController.isVisible) {
+      return KeyEventResult.ignored;
+    }
+    if (widget.focusNode.hasFocus) return KeyEventResult.ignored;
+    final route = ModalRoute.of(context);
+    if (route != null && !route.isCurrent) return KeyEventResult.ignored;
+    widget.focusNode.requestFocus();
+    return _handleKey(event);
   }
 
   @override
@@ -693,11 +801,12 @@ class CustomKeyboardState extends State<CustomKeyboard> {
 
     if (_selectedRow.value < 0) {
       if (dRow > 0) {
+        // Down from a chip lands on the key right under it.
+        final chip = _geometry.chipRect(_selectedChip.value);
         _selectedRow.value = 0;
-        _selectedCol.value = _selectedCol.value.clamp(
-          0,
-          _currentLayout[0].length - 1,
-        );
+        _selectedCol.value =
+            (chip == null ? null : _nearestCol(0, chip.center.dx)) ??
+            _selectedCol.value.clamp(0, _currentLayout[0].length - 1);
         return;
       }
 
@@ -726,14 +835,30 @@ class CustomKeyboardState extends State<CustomKeyboard> {
           nextRow < layout.length &&
           layout[nextRow][col.clamp(0, layout[nextRow].length - 1)] == key);
 
+      final from = _geometry.keyRect(layout, row, col);
       if (nextRow < 0 && chips.isNotEmpty) {
+        // Up from the top row goes to the chip right above the key.
         _selectedRow.value = -1;
-        _selectedChip.value = _selectedChip.value.clamp(0, chips.length - 1);
+        // Never the remembered chip (that was always chip 0): without boxes
+        // to measure, the chip at the same share of the width.
+        _selectedChip.value =
+            (from == null ? null : _nearestChip(chips.length, from.center.dx)) ??
+            (layout[row].length <= 1
+                    ? 0
+                    : (col * (chips.length - 1) / (layout[row].length - 1))
+                          .round())
+                .clamp(0, chips.length - 1);
         _dismissAlternates();
         return;
       }
       nextRow = nextRow.clamp(0, layout.length - 1);
-      nextCol = col.clamp(0, layout[nextRow].length - 1);
+      // Rows of one length line up cell for cell, so the column carries
+      // over (and a spanning key returns to the column it was entered from).
+      // Rows of other lengths go by what sits above or below on screen.
+      nextCol = nextRow == row || layout[nextRow].length == layout[row].length
+          ? col.clamp(0, layout[nextRow].length - 1)
+          : (from == null ? null : _nearestCol(nextRow, from.center.dx)) ??
+                col.clamp(0, layout[nextRow].length - 1);
     } else {
       final int rowLength = layout[row].length;
       do {
@@ -749,6 +874,21 @@ class CustomKeyboardState extends State<CustomKeyboard> {
       _dismissAlternates();
     }
   }
+
+  /// The column of [row] whose key sits nearest [x] on screen.
+  int? _nearestCol(int row, double x) {
+    final layout = _currentLayout;
+    return _KeyboardGeometry.nearest(x, [
+      for (var c = 0; c < layout[row].length; c++)
+        if (_geometry.keyRect(layout, row, c) case final rect?) (c, rect),
+    ]);
+  }
+
+  /// The chip nearest [x] on screen, of those laid out.
+  int? _nearestChip(int count, double x) => _KeyboardGeometry.nearest(x, [
+    for (var i = 0; i < count; i++)
+      if (_geometry.chipRect(i) case final rect?) (i, rect),
+  ]);
 
   void _onAction() {
     if (_selectedRow.value < 0) {
@@ -1234,6 +1374,7 @@ class CustomKeyboardState extends State<CustomKeyboard> {
 
   Widget _buildGrid(_KeyboardPalette palette) {
     return _KeyboardGrid(
+      geometry: _geometry,
       layout: _currentLayout,
       uniformKeySpans: _usesNumberPad,
       selectedRow: _selectedRow,
@@ -1262,6 +1403,7 @@ class CustomKeyboardState extends State<CustomKeyboard> {
             _selectedChip,
           ]),
           builder: (context, _) => _DockedKeyboard(
+            geometry: _geometry,
             layout: _currentLayout,
             numberPad: _usesNumberPad,
             selectedRow: _selectedRow.value,
@@ -1303,6 +1445,7 @@ class CustomKeyboardState extends State<CustomKeyboard> {
                     children: [
                       Expanded(
                         child: _ContextChipBar(
+                          geometry: _geometry,
                           chips: chips,
                           selectedRow: _selectedRow,
                           selectedChip: _selectedChip,
@@ -1337,6 +1480,7 @@ class CustomKeyboardState extends State<CustomKeyboard> {
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: _ContextChipBar(
+                  geometry: _geometry,
                   chips: chips,
                   selectedRow: _selectedRow,
                   selectedChip: _selectedChip,
@@ -1449,8 +1593,10 @@ class CustomKeyboardState extends State<CustomKeyboard> {
       listenable: widget.keyboardController,
       builder: (context, _) {
         if (!widget.keyboardController.isVisible) {
+          _reportHeight(0);
           return const SizedBox.shrink();
         }
+        _reportHeight(null);
 
         final palette = _paletteFor(Theme.of(context));
 
@@ -1488,7 +1634,10 @@ class CustomKeyboardState extends State<CustomKeyboard> {
                 top: false,
                 child: Align(
                   alignment: Alignment.bottomCenter,
-                  child: _buildFrame(keys, palette),
+                  child: KeyedSubtree(
+                    key: _frameKey,
+                    child: _buildFrame(keys, palette),
+                  ),
                 ),
               ),
             ),
@@ -1500,6 +1649,8 @@ class CustomKeyboardState extends State<CustomKeyboard> {
 
   @override
   void dispose() {
+    FocusManager.instance.removeEarlyKeyEventHandler(_holdKeys);
+    if (widget.holdsKeys) CustomKeyboard.shownHeight.value = 0;
     _cancelSelectHold();
     _dismissAlternates();
     _suggestionsDebounce?.cancel();
@@ -1520,6 +1671,7 @@ class CustomKeyboardState extends State<CustomKeyboard> {
 }
 
 class _ContextChipBar extends StatelessWidget {
+  final _KeyboardGeometry geometry;
   final List<_KeyboardChip> chips;
   final ValueListenable<int> selectedRow;
   final ValueListenable<int> selectedChip;
@@ -1528,6 +1680,7 @@ class _ContextChipBar extends StatelessWidget {
   final ValueChanged<int> onChipTapped;
 
   const _ContextChipBar({
+    required this.geometry,
     required this.chips,
     required this.selectedRow,
     required this.selectedChip,
@@ -1546,7 +1699,9 @@ class _ContextChipBar extends StatelessWidget {
         separatorBuilder: (_, _) => const SizedBox(width: 6),
         itemBuilder: (context, index) {
           final chip = chips[index];
-          return ValueListenableBuilder<int>(
+          return KeyedSubtree(
+            key: geometry.chip(index),
+            child: ValueListenableBuilder<int>(
             valueListenable: selectedRow,
             builder: (context, row, _) {
               return ValueListenableBuilder<int>(
@@ -1607,6 +1762,7 @@ class _ContextChipBar extends StatelessWidget {
                 },
               );
             },
+          ),
           );
         },
       ),
@@ -1615,6 +1771,7 @@ class _ContextChipBar extends StatelessWidget {
 }
 
 class _KeyboardGrid extends StatelessWidget {
+  final _KeyboardGeometry geometry;
   final List<List<String>> layout;
   final bool uniformKeySpans;
   final ValueListenable<int> selectedRow;
@@ -1632,6 +1789,7 @@ class _KeyboardGrid extends StatelessWidget {
   final ValueChanged<KeyboardStyle> onStylePicked;
 
   const _KeyboardGrid({
+    required this.geometry,
     required this.layout,
     required this.uniformKeySpans,
     required this.selectedRow,
@@ -1691,7 +1849,9 @@ class _KeyboardGrid extends StatelessWidget {
                 spacing: spacing,
                 children: List.generate(layout[r].length, (c) {
                   final key = layout[r][c];
-                  return ValueListenableBuilder<int>(
+                  return KeyedSubtree(
+                    key: geometry.cell(r, c),
+                    child: ValueListenableBuilder<int>(
                     valueListenable: selectedRow,
                     builder: (context, sR, _) => ValueListenableBuilder<int>(
                       valueListenable: selectedCol,
@@ -1714,6 +1874,7 @@ class _KeyboardGrid extends StatelessWidget {
                         onStylePicked: onStylePicked,
                       ),
                     ),
+                  ),
                   );
                 }),
               ),
@@ -2211,6 +2372,7 @@ class _KeyHint extends StatelessWidget {
 /// The docked keyboard: an echo of the text, the suggestions, and the keys
 /// split into a mode rail, a capless character grid and two tall actions.
 class _DockedKeyboard extends StatelessWidget {
+  final _KeyboardGeometry geometry;
   static const double _cell = 52;
   static const double _row = 48;
   static const double _gap = 4;
@@ -2244,6 +2406,7 @@ class _DockedKeyboard extends StatelessWidget {
   final ValueChanged<KeyboardStyle> onStylePicked;
 
   const _DockedKeyboard({
+    required this.geometry,
     required this.layout,
     required this.numberPad,
     required this.selectedRow,
@@ -2384,6 +2547,7 @@ class _DockedKeyboard extends StatelessWidget {
             ? typed.length
             : 0;
         return GestureDetector(
+          key: geometry.chip(index),
           onTap: () => onChipTapped(index),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 90),
@@ -2527,6 +2691,7 @@ class _DockedKeyboard extends StatelessWidget {
     }
 
     return GestureDetector(
+      key: geometry.cell(row, col),
       onTap: () => onKeyTapped(row, col),
       onLongPress: hasAlternates || key == 'BACKSPACE'
           ? () => onKeyLongPressed(row, col)

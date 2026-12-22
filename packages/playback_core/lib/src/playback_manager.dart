@@ -137,7 +137,38 @@ List<Map<String, dynamic>> deinterlaceCodecProfiles() => [
     },
 ];
 
+/// A request to play elsewhere: the ids of the queue and where to start.
+class PlaybackHandoffRequest {
+  final List<String> itemIds;
+  final List<dynamic> items;
+  final int startIndex;
+  final Duration startPosition;
+  final String? mediaSourceId;
+  final int? audioStreamIndex;
+  final int? subtitleStreamIndex;
+  const PlaybackHandoffRequest({
+    required this.itemIds,
+    required this.items,
+    required this.startIndex,
+    required this.startPosition,
+    this.mediaSourceId,
+    this.audioStreamIndex,
+    this.subtitleStreamIndex,
+  });
+}
+
+/// Returns true when it took the request, so this player stays idle.
+typedef PlaybackHandoff = bool Function(PlaybackHandoffRequest request);
+
 class PlaybackManager implements AudioOwnable {
+  /// server-ui: set by a web page hosted inside a Moonfin app (Roxy-lite) so
+  /// video plays in the app's native player instead of the browser's.
+  static PlaybackHandoff? handoff;
+
+  /// True when [handoff] would take a video start; the launcher then skips
+  /// opening the in-page player route.
+  static bool get handsOffVideo => handoff != null;
+
   static const _mediaReadyPollInterval = Duration(milliseconds: 100);
   static const _defaultMediaReadyTimeout = Duration(seconds: 60);
   static const _onlineStartupReadyTimeout = Duration(seconds: 15);
@@ -3101,6 +3132,27 @@ class PlaybackManager implements AudioOwnable {
     // without keeping a resume point.
     bool stopCurrentAsFinished = false,
   }) async {
+    // server-ui: hand a fresh start to the hosting app's player.
+    final handoff = PlaybackManager.handoff;
+    if (handoff != null && autoPlay && !carryTrackSelections) {
+      final ids = <String>[
+        for (final item in items)
+          if (_handoffId(item) case final id?) id,
+      ];
+      if (ids.length == items.length &&
+          ids.isNotEmpty &&
+          handoff(PlaybackHandoffRequest(
+            itemIds: ids,
+            items: items,
+            startIndex: startIndex,
+            startPosition: startPosition,
+            mediaSourceId: mediaSourceId,
+            audioStreamIndex: audioStreamIndex,
+            subtitleStreamIndex: subtitleStreamIndex,
+          ))) {
+        return;
+      }
+    }
     _beginNewPlaybackSource('the viewer tuned somewhere else');
     _viewerPaused = !autoPlay;
     _clearPendingItemOverrides();
@@ -6739,3 +6791,12 @@ const Map<String, String> _kIso6391To6392 = {
   'zh': 'zho',
   'zu': 'zul',
 };
+
+String? _handoffId(dynamic item) {
+  try {
+    final id = (item as dynamic).id;
+    return id is String && id.isNotEmpty ? id : null;
+  } catch (_) {
+    return null;
+  }
+}

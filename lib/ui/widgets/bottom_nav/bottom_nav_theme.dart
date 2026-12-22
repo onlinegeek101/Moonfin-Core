@@ -6,6 +6,7 @@ import '../../../util/idiom/glass_capability.dart';
 import '../../../util/overlay_color_palette.dart';
 import '../../theme/focus_foreground.dart';
 import '../settings/settings_preview_scope.dart';
+import '../../../server_ui/layout/nav_placement.dart'; // server-ui
 
 /// Colours and surface treatment for the bottom navbar, taken from the active
 /// theme so custom and store themes work without knowing about the bar.
@@ -71,6 +72,7 @@ class BottomNavTheme {
       );
       surface = AppColorScheme.navFill(surface);
     }
+    surface = serverUiBottomBarSurface(surface, AppColorScheme.background); // server-ui: topBar.bar.background
 
     final onBar = _readableOn(surface, AppColorScheme.onSurface);
     final base = Theme.of(context).textTheme.labelSmall ?? const TextStyle();

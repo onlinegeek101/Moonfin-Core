@@ -1,6 +1,6 @@
 {
     "@@locale": "hu",
-    "appTitle": "Moonfin",
+    "appTitle": "Roxy",
     "@appTitle": {
         "description": "The application title"
     },
@@ -82,7 +82,7 @@
     "@selectServer": {
         "description": "Button to navigate back to server selection"
     },
-    "appVersionFooter": "Moonfin verzió {version}",
+    "appVersionFooter": "Roxy verzió {version}",
     "@appVersionFooter": {
         "description": "App version shown in footer",
         "placeholders": {
@@ -156,7 +156,7 @@
     "@secureStorageUnavailable": {
         "description": "Dialog title when system keyring is inaccessible"
     },
-    "secureStorageUnavailableMessage": "A Moonfin nem tudott hozzáférni a rendszer kulcstartójához. A bejelentkezés folytatódhat, de előfordulhat, hogy a biztonságos tokentároló nem érhető el, amíg a kulcstartót fel nem oldják.",
+    "secureStorageUnavailableMessage": "A Roxy nem tudott hozzáférni a rendszer kulcstartójához. A bejelentkezés folytatódhat, de előfordulhat, hogy a biztonságos tokentároló nem érhető el, amíg a kulcstartót fel nem oldják.",
     "@secureStorageUnavailableMessage": {
         "description": "Explanation when secure storage is not available"
     },
@@ -172,13 +172,13 @@
     "@settingsAppearanceThemeSubtitle": {
         "description": "Subtitle for the theme selection screen and theme settings entry"
     },
-    "themeMoonfin": "Moonfin",
+    "themeMoonfin": "Roxy",
     "@themeMoonfin": {
-        "description": "Display name for the Moonfin theme"
+        "description": "Display name for the Roxy theme"
     },
-    "themeMoonfinSubtitle": "Az eredeti, letisztult Moonfin alapértelmezés.",
+    "themeMoonfinSubtitle": "Az eredeti, letisztult Roxy alapértelmezés.",
     "@themeMoonfinSubtitle": {
-        "description": "Preview description for the Moonfin theme"
+        "description": "Preview description for the Roxy theme"
     },
     "themeNeonPulse": "Neon Pulse",
     "@themeNeonPulse": {
@@ -3080,7 +3080,7 @@
     "@customMpvConfPath": {
         "description": "Setting for custom mpv.conf path"
     },
-    "notSetMpvConf": "Nincs beállítva. A Moonfin megpróbálja az alapértelmezett mpv.conf fájlt az alkalmazás/adat mappákban.",
+    "notSetMpvConf": "Nincs beállítva. A Roxy megpróbálja az alapértelmezett mpv.conf fájlt az alkalmazás/adat mappákban.",
     "@notSetMpvConf": {
         "description": "Description when no custom mpv.conf is set"
     },
@@ -3475,7 +3475,7 @@
     "@libraryVisibility": {
         "description": "Section title for library visibility"
     },
-    "libraryVisibilityDescription": "A kezdőlap láthatóságának váltása könyvtáronként. A módosítások életbe lépéséhez indítsd újra a Moonfin alkalmazást.",
+    "libraryVisibilityDescription": "A kezdőlap láthatóságának váltása könyvtáronként. A módosítások életbe lépéséhez indítsd újra a Roxy alkalmazást.",
     "@libraryVisibilityDescription": {
         "description": "Explanation shown on the library visibility settings screen"
     },
@@ -3524,9 +3524,9 @@
     "@mediaBarModeDescription": {
         "description": "Description for media bar style setting"
     },
-    "mediaBarModeMoonfin": "Moonfin",
+    "mediaBarModeMoonfin": "Roxy",
     "@mediaBarModeMoonfin": {
-        "description": "Media bar style option: Moonfin"
+        "description": "Media bar style option: Roxy"
     },
     "mediaBarModeMakd": "MakD",
     "@mediaBarModeMakd": {
@@ -4254,7 +4254,7 @@
     },
     "playInMoonfin": "Lejátszás a Moonfinben",
     "@playInMoonfin": {
-        "description": "Button to play available media in Moonfin"
+        "description": "Button to play available media in Roxy"
     },
     "requestedByName": "Igényelte: {name}",
     "@requestedByName": {
@@ -6498,7 +6498,7 @@
     "settingsShowGenresButtonInNavigation": "Műfajok gomb megjelenítése a navigációs sávban",
     "settingsShowFavoritesButtonInNavigation": "Kedvencek gomb megjelenítése a navigációs sávban",
     "settingsShowLibrariesButtonInNavigation": "Könyvtárak gomb megjelenítése a navigációs sávban",
-    "settingsLibraryVisibilitySubtitle": "A kezdőlap láthatóságának váltása könyvtáronként. Indítsd újra a Moonfin alkalmazást, hogy a változtatások életbe lépjenek.",
+    "settingsLibraryVisibilitySubtitle": "A kezdőlap láthatóságának váltása könyvtáronként. Indítsd újra a Roxy alkalmazást, hogy a változtatások életbe lépjenek.",
     "settingsMediaBarAndLocalPreviews": "Médiasáv és helyi előnézetek",
     "settingsVisualOverlays": "Vizuális fedvények",
     "settingsSeasonalSurprise": "Szezonális meglepetés",
@@ -6517,14 +6517,14 @@
     "settingsJoinDiscord": "Csatlakozz a Discordhoz",
     "settingsJoinDiscordSubtitle": "Csevegés a közösséggel",
     "settingsJoinTheDiscord": "Csatlakozz a Discordhoz",
-    "settingsSupportMoonfin": "Moonfin támogatása",
+    "settingsSupportMoonfin": "Roxy támogatása",
     "settingsLegal": "JOGI",
     "settingsLicenses": "Licencek",
     "settingsOpenSourceLicenseNotices": "Nyílt forráskódú licencnyilatkozatok",
     "settingsPrivacyPolicy": "Adatvédelmi szabályzat",
-    "settingsPrivacyPolicySubtitle": "Hogyan kezeli a Moonfin az adataidat",
+    "settingsPrivacyPolicySubtitle": "Hogyan kezeli a Roxy az adataidat",
     "settingsCheckForUpdates": "Frissítések ellenőrzése",
-    "settingsCheckForUpdatesSubtitle": "A legújabb Moonfin kiadás ellenőrzése",
+    "settingsCheckForUpdatesSubtitle": "A legújabb Roxy kiadás ellenőrzése",
     "settingsPoweredByFlutter": "Flutterrel készült",
     "settingsLicenseNoticesCount": "{count, plural, one {# licencnyilatkozat} other {# licencnyilatkozat}}",
     "@settingsLicenseNoticesCount": {
@@ -6994,7 +6994,7 @@
         }
     },
     "savedThemesTitle": "Mentett témák",
-    "savedThemesDescription": "Ezek a jelenlegi szerverhez a Moonfin beépülő modulból letöltött témák. A törlés csak ezt a helyi másolatot távolítja el.",
+    "savedThemesDescription": "Ezek a jelenlegi szerverhez a Roxy beépülő modulból letöltött témák. A törlés csak ezt a helyi másolatot távolítja el.",
     "savedThemesEmpty": "Nem találhatók mentett témák ehhez a szerverhez.",
     "savedThemesCurrentThemeId": "{themeId} • Jelenleg aktív",
     "@savedThemesCurrentThemeId": {
@@ -7008,7 +7008,7 @@
     "savedThemesDeleteTooltip": "Mentett téma törlése",
     "savedThemesManageSubtitle": "A letöltött beépülőmodul-témák kezelése ezen az eszközön",
     "themeEditor": "Témaszerkesztő",
-    "themeEditorSubtitle": "Nyisd meg a Moonfin témaszerkesztőt a böngésződben",
+    "themeEditorSubtitle": "Nyisd meg a Roxy témaszerkesztőt a böngésződben",
     "homeScreen": "Kezdőképernyő",
     "bottomBar": "Alsó sáv",
     "homeRowsStyleClassic": "Klasszikus",
@@ -7057,12 +7057,12 @@
     "preferSdhSubtitles": "SDH feliratok előnyben részesítése",
     "preferSdhSubtitlesSubtitle": "Sorold előre az SDH/CC feliratsávokat az automatikus kiválasztás során.",
     "webDiagnostics": "Webes diagnosztika",
-    "webDiagnosticsTitle": "Moonfin webes diagnosztika",
+    "webDiagnosticsTitle": "Roxy webes diagnosztika",
     "webDiagnosticsIntro": "Használd ezt az oldalt a böngésző csatlakozási problémáinak diagnosztizálására (CORS, vegyes tartalom és felderítési beállítások).",
     "webDiagnosticsDetectedMixedContentFailure": "Vegyes tartalom miatti hiba észlelve",
     "webDiagnosticsDetectedCorsPreflightFailure": "CORS/Preflight hiba észlelve",
-    "webDiagnosticsMixedContentFailureBody": "A Moonfin észlelte, hogy egy HTTPS-oldal próbál hívni egy HTTP-szerver URL-t. A böngészők blokkolják ezt a kérést, mielőtt az elérné a szerveredet.",
-    "webDiagnosticsCorsFailureBody": "A Moonfin böngészőszintű kéréshibát észlelt, amelyet általában a CORS- vagy preflight-fejlécek hiánya okoz a médiaszerveren.",
+    "webDiagnosticsMixedContentFailureBody": "A Roxy észlelte, hogy egy HTTPS-oldal próbál hívni egy HTTP-szerver URL-t. A böngészők blokkolják ezt a kérést, mielőtt az elérné a szerveredet.",
+    "webDiagnosticsCorsFailureBody": "A Roxy böngészőszintű kéréshibát észlelt, amelyet általában a CORS- vagy preflight-fejlécek hiánya okoz a médiaszerveren.",
     "webDiagnosticsTargetUrl": "Cél-URL: {url}",
     "@webDiagnosticsTargetUrl": {
         "description": "Target URL shown in diagnostics summary",
@@ -7841,7 +7841,7 @@
         }
     },
     "adminMetadataIdentify": "Azonosítás",
-    "detailScreenStyleSubtitle": "A Klasszikus az eredeti, középre igazított Moonfin elrendezés. A Modern egy reszponzív, moziszerű elrendezés. A Kiemelt egy tartalomközpontú elrendezés felugró tartalomkártyákkal. Az Újszerű egy teljesképernyős elrendezés, egymás alá rendezett szekciókkal. A Minimalista csak a borítóképet, lejátszási gombot és epizódlistát tartalmaz.",
+    "detailScreenStyleSubtitle": "A Klasszikus az eredeti, középre igazított Roxy elrendezés. A Modern egy reszponzív, moziszerű elrendezés. A Kiemelt egy tartalomközpontú elrendezés felugró tartalomkártyákkal. Az Újszerű egy teljesképernyős elrendezés, egymás alá rendezett szekciókkal. A Minimalista csak a borítóképet, lejátszási gombot és epizódlistát tartalmaz.",
     "@detailScreenStyleSubtitle": {
         "description": "Explanation under the detail screen style setting"
     },
@@ -7878,7 +7878,7 @@
     "adminBlockedTagsHint": "Az ilyen címkékkel rendelkező tartalmak el lesznek rejtve a felhasználó elől.",
     "adminLoginAttemptsHint": "Állítsd 0-ra az alapértelmezetthez, vagy -1-re a kizárás letiltásához.",
     "adminSyncPlayAccess": "SyncPlay-hozzáférés",
-    "recommendationsApplyParentalRatingCapSubtitle": "Korlátozd a „Moonfin ajánlásai” javaslatait a célmédia szülői korhatár-besorolása alapján",
+    "recommendationsApplyParentalRatingCapSubtitle": "Korlátozd a „Roxy ajánlásai” javaslatait a célmédia szülői korhatár-besorolása alapján",
     "@recommendationsApplyParentalRatingCapSubtitle": {
         "description": "Explanation under the parental rating cap setting toggle"
     },
@@ -8242,9 +8242,9 @@
     "@adminLibChapterImageResolutionMatchSource": {
         "description": "Chapter image resolution option that matches the source resolution"
     },
-    "recommendationSystemMoonfin": "Moonfin ajánlásai",
+    "recommendationSystemMoonfin": "Roxy ajánlásai",
     "@recommendationSystemMoonfin": {
-        "description": "Recommendation system option: Moonfin Recommends"
+        "description": "Recommendation system option: Roxy Recommends"
     },
     "glassQualityReduced": "Csökkentett",
     "@glassQualityReduced": {
@@ -8276,7 +8276,7 @@
     "@impellerCloseNow": {
         "description": "Button that closes the app so the new rendering engine takes effect on next launch."
     },
-    "recommendationSystemSubtitle": "Használd a Moonfin helyi könyvtárhoz készült ajánlóalgoritmusát, a Jellyfin ajánlóalgoritmusát vagy a TMDb online hasonlósági mutatóit. Megjegyzés: Az online ajánlásokhoz Seerr-integráció szükséges.",
+    "recommendationSystemSubtitle": "Használd a Roxy helyi könyvtárhoz készült ajánlóalgoritmusát, a Jellyfin ajánlóalgoritmusát vagy a TMDb online hasonlósági mutatóit. Megjegyzés: Az online ajánlásokhoz Seerr-integráció szükséges.",
     "@recommendationSystemSubtitle": {
         "description": "Explanation under the recommendation system setting"
     },
@@ -8298,7 +8298,7 @@
     "@glassQualityFull": {
         "description": "Glass quality option: force real blur"
     },
-    "customThemeSubtitle": "Az egyedi témák módosítják a Moonfin vizuális elemeit. Válassz egyet a stílusodhoz illő lehetőségek közül.",
+    "customThemeSubtitle": "Az egyedi témák módosítják a Roxy vizuális elemeit. Válassz egyet a stílusodhoz illő lehetőségek közül.",
     "@customThemeSubtitle": {
         "description": "Description under custom themes section"
     },
@@ -9988,7 +9988,7 @@
     "@loadingAnimation": {
         "description": "Setting title for custom loading animation"
     },
-    "loadingAnimationDescription": "A Moonfin alkalmazásban használt betöltési animációk testreszabása",
+    "loadingAnimationDescription": "A Roxy alkalmazásban használt betöltési animációk testreszabása",
     "@loadingAnimationDescription": {
         "description": "Description for loading animation customization settings"
     },
@@ -10000,9 +10000,9 @@
     "@loadingAnimationImage": {
         "description": "Title for loading animation image selection"
     },
-    "loadingAnimationImageMoonfinLogo": "Moonfin logo",
+    "loadingAnimationImageMoonfinLogo": "Roxy logo",
     "@loadingAnimationImageMoonfinLogo": {
-        "description": "Loading animation image option: Moonfin Logo"
+        "description": "Loading animation image option: Roxy Logo"
     },
     "loadingAnimationImageSpinner": "Forgó betöltésjelző",
     "@loadingAnimationImageSpinner": {
@@ -10016,9 +10016,9 @@
     "@loadingAnimationImageMoonPhases": {
         "description": "Loading animation image option: Moon Phases"
     },
-    "loadingAnimationImageMoonfinPhases": "Moonfin fázisok",
+    "loadingAnimationImageMoonfinPhases": "Roxy fázisok",
     "@loadingAnimationImageMoonfinPhases": {
-        "description": "Loading animation image option: Moonfin Phases in brand gradient"
+        "description": "Loading animation image option: Roxy Phases in brand gradient"
     },
     "loadingAnimationImageNeonfinPhases": "Neonfin fázisok",
     "@loadingAnimationImageNeonfinPhases": {
@@ -10918,9 +10918,9 @@
     "@screensaverBackdropBlack": {
         "description": "Screensaver backdrop: Black"
     },
-    "screensaverBackdropMoonfin": "Moonfin",
+    "screensaverBackdropMoonfin": "Roxy",
     "@screensaverBackdropMoonfin": {
-        "description": "Screensaver backdrop: Moonfin"
+        "description": "Screensaver backdrop: Roxy"
     },
     "autoDownloadKeepAll": "Összes",
     "@autoDownloadKeepAll": {
@@ -11150,9 +11150,9 @@
     "@screensaverBackdropNeonPulse": {
         "description": "Screensaver backdrop: Neon Pulse"
     },
-    "screensaverComponentMoonfinLogo": "Moonfin logo",
+    "screensaverComponentMoonfinLogo": "Roxy logo",
     "@screensaverComponentMoonfinLogo": {
-        "description": "Screensaver component: Moonfin Logo"
+        "description": "Screensaver component: Roxy Logo"
     },
     "screensaverComponentRunner": "Futó",
     "@screensaverComponentRunner": {
@@ -11255,7 +11255,7 @@
     "@detailsBackdropFullScreen": {
         "description": "Backdrop Size option that zooms the backdrop to fill the whole details screen"
     },
-    "sinceYouWatchedSourceLocal": "Moonfin ajánlásai",
+    "sinceYouWatchedSourceLocal": "Roxy ajánlásai",
     "sinceYouWatchedSourceServer": "Szerver ajánlások",
     "sinceYouWatchedSourceOnline": "TMDb hasonlóság",
     "calendarSettingsView": "Megtekintés",

@@ -10,7 +10,7 @@ class AppLocalizationsId extends AppLocalizations {
   AppLocalizationsId([String locale = 'id']) : super(locale);
 
   @override
-  String get appTitle => 'Moonfin';
+  String get appTitle => 'Roxy';
 
   @override
   String get animeMarkerFiller => 'Filler';
@@ -244,7 +244,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String appVersionFooter(String version) {
-    return 'Moonfin versi $version';
+    return 'Roxy versi $version';
   }
 
   @override
@@ -296,7 +296,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get secureStorageUnavailableMessage =>
-      'Moonfin tidak dapat mengakses keyring sistem Anda. Login tetap dapat dilanjutkan, tetapi penyimpanan token aman mungkin tidak tersedia sampai keyring dibuka.';
+      'Roxy tidak dapat mengakses keyring sistem Anda. Login tetap dapat dilanjutkan, tetapi penyimpanan token aman mungkin tidak tersedia sampai keyring dibuka.';
 
   @override
   String get ok => 'OK';
@@ -309,7 +309,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get detailScreenStyleSubtitle =>
-      'Klasik adalah tata letak Moonfin asli yang terpusat. Modern adalah tata letak sinematik yang responsif.';
+      'Klasik adalah tata letak Roxy asli yang terpusat. Modern adalah tata letak sinematik yang responsif.';
 
   @override
   String detailScreenStyleTreeDescription(String themeName) {
@@ -587,10 +587,10 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get recommendationSystemSubtitle =>
-      'Gunakan algoritme pustaka lokal Moonfin Recommends atau metrik kemiripan TMDb online. Catatan: rekomendasi online memerlukan integrasi Seerr.';
+      'Gunakan algoritme pustaka lokal Roxy Recommends atau metrik kemiripan TMDb online. Catatan: rekomendasi online memerlukan integrasi Seerr.';
 
   @override
-  String get recommendationSystemMoonfin => 'Moonfin Recommends';
+  String get recommendationSystemMoonfin => 'Roxy Recommends';
 
   @override
   String get recommendationSystemJellyfin => 'Server Recommends';
@@ -607,7 +607,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get recommendationsApplyParentalRatingCapSubtitle =>
-      'Batasi saran Moonfin Recommends berdasarkan rating orang tua dari media yang dituju';
+      'Batasi saran Roxy Recommends berdasarkan rating orang tua dari media yang dituju';
 
   @override
   String get interfaceStyle => 'Gaya Antarmuka';
@@ -657,7 +657,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get appIconAndroidCloses =>
-      'Moonfin will close to change its icon. Open it again from the new icon.';
+      'Roxy will close to change its icon. Open it again from the new icon.';
 
   @override
   String get interfaceStyleAutomatic => 'Otomatis';
@@ -673,7 +673,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get interfaceLayoutSubtitle =>
-      'Override the detected layout when this device is read wrong. Restart Moonfin for changes to take effect.';
+      'Override the detected layout when this device is read wrong. Restart Roxy for changes to take effect.';
 
   @override
   String get interfaceLayoutAutomatic => 'Otomatis';
@@ -751,21 +751,21 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get settingsAppearanceThemeSubtitle =>
-      'Beralih antara Moonfin dan Neon Pulse tanpa memulai ulang aplikasi';
+      'Beralih antara Roxy dan Neon Pulse tanpa memulai ulang aplikasi';
 
   @override
   String get customThemeTitle => 'Tema Kustom';
 
   @override
   String get customThemeSubtitle =>
-      'Tema kustom mengubah elemen visual di seluruh Moonfin. Pilih salah satu opsi berikut yang sesuai dengan gaya Anda.';
+      'Tema kustom mengubah elemen visual di seluruh Roxy. Pilih salah satu opsi berikut yang sesuai dengan gaya Anda.';
 
   @override
   String get keyboardStyle => 'Keyboard Style';
 
   @override
   String get keyboardStyleDescription =>
-      'Native uses your TV\'s own keyboard. Classic is the original Moonfin keyboard. Glass is a frosted panel with larger keys. Docked fills the bottom of the screen and shows what you type above the keys.';
+      'Native uses your TV\'s own keyboard. Classic is the original Roxy keyboard. Glass is a frosted panel with larger keys. Docked fills the bottom of the screen and shows what you type above the keys.';
 
   @override
   String get keyboardStyleNative => 'Native';
@@ -799,11 +799,11 @@ class AppLocalizationsId extends AppLocalizations {
       'Let a connected game controller move focus and select items';
 
   @override
-  String get themeMoonfin => 'Moonfin';
+  String get themeMoonfin => 'Roxy';
 
   @override
   String get themeMoonfinSubtitle =>
-      'Tampilan Moonfin saat ini yang sudah Anda sukai';
+      'Tampilan Roxy saat ini yang sudah Anda sukai';
 
   @override
   String get themeNeonPulse => 'Neon Pulse';
@@ -899,7 +899,7 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String get exitApp => 'Keluar dari Moonfin?';
+  String get exitApp => 'Keluar dari Roxy?';
 
   @override
   String get exitAppConfirmation => 'Apakah Anda yakin ingin keluar?';
@@ -2111,7 +2111,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get shuffleAllMusic => 'Acak semua musik';
 
   @override
-  String get carSignInPrompt => 'Masuk ke Moonfin di ponsel Anda';
+  String get carSignInPrompt => 'Masuk ke Roxy di ponsel Anda';
 
   @override
   String get carServerUnreachable => 'Tidak dapat menjangkau server Anda';
@@ -2438,7 +2438,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get shortcutToggleFullscreen => 'Fullscreen on or off';
 
   @override
-  String get shortcutQuit => 'Quit Moonfin';
+  String get shortcutQuit => 'Quit Roxy';
 
   @override
   String get shortcutPlayPause => 'Play or pause';
@@ -2609,7 +2609,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get bookReadingUnavailableMessage =>
-      'Open it in Moonfin on a phone, tablet or computer to read it. Audiobooks still play here.';
+      'Open it in Roxy on a phone, tablet or computer to read it. Audiobooks still play here.';
 
   @override
   String formatCannotRenderInApp(String extension) {
@@ -3470,7 +3470,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get loadingAnimationDescription =>
-      'Customize the loading animations used throughout Moonfin';
+      'Customize the loading animations used throughout Roxy';
 
   @override
   String get loadingAnimationConfiguration => 'Loading Animation Configuration';
@@ -3479,7 +3479,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get loadingAnimationImage => 'Image';
 
   @override
-  String get loadingAnimationImageMoonfinLogo => 'Moonfin Logo';
+  String get loadingAnimationImageMoonfinLogo => 'Roxy Logo';
 
   @override
   String get loadingAnimationImageSpinner => 'Spinner';
@@ -3491,7 +3491,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get loadingAnimationImageMoonPhases => 'Moon Phases';
 
   @override
-  String get loadingAnimationImageMoonfinPhases => 'Moonfin Phases';
+  String get loadingAnimationImageMoonfinPhases => 'Roxy Phases';
 
   @override
   String get loadingAnimationImageNeonfinPhases => 'Neonfin Phases';
@@ -4658,7 +4658,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get notSetMpvConf =>
-      'Belum diatur. Moonfin akan mencoba mpv.conf default di folder app/data.';
+      'Belum diatur. Roxy akan mencoba mpv.conf default di folder app/data.';
 
   @override
   String get selectMpvConf => 'Pilih mpv.conf';
@@ -4956,7 +4956,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get downloadLocationLimitedByAndroid =>
-      'Android only lets Moonfin write to the folders it owns, and this device has no removable storage. Turn on Save to Downloads folder above to keep downloads somewhere other apps can reach.';
+      'Android only lets Roxy write to the folders it owns, and this device has no removable storage. Turn on Save to Downloads folder above to keep downloads somewhere other apps can reach.';
 
   @override
   String get saveToDownloadsFolder => 'Simpan ke folder Unduhan';
@@ -5285,7 +5285,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get libraryVisibilityDescription =>
-      'Atur visibilitas halaman beranda untuk tiap pustaka. Mulai ulang Moonfin agar perubahan berlaku.';
+      'Atur visibilitas halaman beranda untuk tiap pustaka. Mulai ulang Roxy agar perubahan berlaku.';
 
   @override
   String get showInNavigation => 'Tampilkan di navigasi';
@@ -5354,7 +5354,7 @@ class AppLocalizationsId extends AppLocalizations {
       'Show the top half of the first row along the bottom of the media bar';
 
   @override
-  String get mediaBarModeMoonfin => 'Moonfin';
+  String get mediaBarModeMoonfin => 'Roxy';
 
   @override
   String get mediaBarModeMakd => 'MakD';
@@ -5779,11 +5779,11 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get sleepAfterIdleDescriptionAndroid =>
-      'Close Moonfin after this long without a button press so your TV\'s own screensaver and sleep timer can take over. Anything paused is stopped first, so it keeps its resume point.';
+      'Close Roxy after this long without a button press so your TV\'s own screensaver and sleep timer can take over. Anything paused is stopped first, so it keeps its resume point.';
 
   @override
   String get sleepAfterIdleDescriptionAppleTv =>
-      'After this long without a button press, hand the screen back to your Apple TV\'s own screensaver and sleep setting. Moonfin stays open, so you pick up right where you left off.';
+      'After this long without a button press, hand the screen back to your Apple TV\'s own screensaver and sleep setting. Roxy stays open, so you pick up right where you left off.';
 
   @override
   String get maxAgeRating => 'Rating Usia Maksimum';
@@ -5829,7 +5829,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get screensaverBackdropBlack => 'Hitam';
 
   @override
-  String get screensaverBackdropMoonfin => 'Moonfin';
+  String get screensaverBackdropMoonfin => 'Roxy';
 
   @override
   String get screensaverBackdropCalm => 'Calm';
@@ -5844,7 +5844,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get screensaverAdditionalComponent => 'Additional Component';
 
   @override
-  String get screensaverComponentMoonfinLogo => 'Moonfin Logo';
+  String get screensaverComponentMoonfinLogo => 'Roxy Logo';
 
   @override
   String get screensaverComponentRunner => 'Runner';
@@ -6585,7 +6585,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get cancelRequest4k => 'Cancel 4K Request';
 
   @override
-  String get playInMoonfin => 'Putar di Moonfin';
+  String get playInMoonfin => 'Putar di Roxy';
 
   @override
   String get requestedByLabel => 'Requested by';
@@ -6652,7 +6652,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get itemNotFoundInLibrary =>
-      'Item tidak ditemukan di pustaka Moonfin Anda';
+      'Item tidak ditemukan di pustaka Roxy Anda';
 
   @override
   String get errorSearchingLibrary => 'Kesalahan saat mencari pustaka';
@@ -8729,7 +8729,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get adminServerRebootMessage =>
-      'Restart server sedang berlangsung, silakan mulai ulang Moonfin';
+      'Restart server sedang berlangsung, silakan mulai ulang Roxy';
 
   @override
   String get adminActiveSessions => 'Sesi Aktif';
@@ -12654,7 +12654,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get settingsLibraryVisibilitySubtitle =>
-      'Atur visibilitas halaman beranda per pustaka. Mulai ulang Moonfin agar perubahan berlaku.';
+      'Atur visibilitas halaman beranda per pustaka. Mulai ulang Roxy agar perubahan berlaku.';
 
   @override
   String get settingsMediaBarAndLocalPreviews => 'Media Bar & Pratinjau Lokal';
@@ -12773,7 +12773,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get settingsJoinTheDiscord => 'Gabung ke Discord';
 
   @override
-  String get settingsSupportMoonfin => 'Dukung Moonfin';
+  String get settingsSupportMoonfin => 'Dukung Roxy';
 
   @override
   String get settingsSupportMoonfinSubtitle => 'Belikan kopi untuk pengembang';
@@ -12793,13 +12793,13 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get settingsPrivacyPolicySubtitle =>
-      'Cara Moonfin menangani data Anda';
+      'Cara Roxy menangani data Anda';
 
   @override
   String get settingsCheckForUpdates => 'Periksa Pembaruan';
 
   @override
-  String get settingsCheckForUpdatesSubtitle => 'Periksa rilis Moonfin terbaru';
+  String get settingsCheckForUpdatesSubtitle => 'Periksa rilis Roxy terbaru';
 
   @override
   String get settingsBoth => 'Keduanya';
@@ -13330,7 +13330,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get themeEditor => 'Editor Tema';
 
   @override
-  String get themeEditorSubtitle => 'Buka Editor Tema Moonfin di browser Anda';
+  String get themeEditorSubtitle => 'Buka Editor Tema Roxy di browser Anda';
 
   @override
   String get homeScreen => 'Layar Beranda';
@@ -13552,10 +13552,10 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get sinceYouWatchedSourceDescription =>
-      'Choose recommendation source (Moonfin Recommends custom local algorithm, Server Recommends from your media server, or TMDb\'s similarity metrics. Note: Online recommendations require Seerr integration).';
+      'Choose recommendation source (Roxy Recommends custom local algorithm, Server Recommends from your media server, or TMDb\'s similarity metrics. Note: Online recommendations require Seerr integration).';
 
   @override
-  String get sinceYouWatchedSourceLocal => 'Moonfin Recommends';
+  String get sinceYouWatchedSourceLocal => 'Roxy Recommends';
 
   @override
   String get sinceYouWatchedSourceServer => 'Server Recommends';
@@ -13866,7 +13866,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get hdrToneMappingDescription =>
-      'Set this to your screen\'s peak brightness, and HDR10 titles mastered brighter get tone mapped to it in Moonfin instead of by the screen. Needs tvOS or macOS 26. Dolby Vision and HDR10+ play as usual. On Apple TV, Dolby Atmos in Dolby Digital Plus plays as plain surround.';
+      'Set this to your screen\'s peak brightness, and HDR10 titles mastered brighter get tone mapped to it in Roxy instead of by the screen. Needs tvOS or macOS 26. Dolby Vision and HDR10+ play as usual. On Apple TV, Dolby Atmos in Dolby Digital Plus plays as plain surround.';
 
   @override
   String get binauralHeadphones => 'Binaural audio for headphones';
@@ -13914,7 +13914,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get cadenceTipSlowdownHint =>
-      'Or turn on Smooth 24 fps on a 60 Hz TV in Moonfin under Playback > Quality & Decoding.';
+      'Or turn on Smooth 24 fps on a 60 Hz TV in Roxy under Playback > Quality & Decoding.';
 
   @override
   String get useExternalPlayer => 'Selalu gunakan pemutar eksternal';
@@ -13998,7 +13998,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get webDiagnostics => 'Diagnostik web';
 
   @override
-  String get webDiagnosticsTitle => 'Diagnostik Web Moonfin';
+  String get webDiagnosticsTitle => 'Diagnostik Web Roxy';
 
   @override
   String get webDiagnosticsIntro =>
@@ -14014,11 +14014,11 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get webDiagnosticsMixedContentFailureBody =>
-      'Moonfin mendeteksi halaman HTTPS yang mencoba memanggil URL server HTTP. Browser memblokir permintaan ini sebelum mencapai server Anda.';
+      'Roxy mendeteksi halaman HTTPS yang mencoba memanggil URL server HTTP. Browser memblokir permintaan ini sebelum mencapai server Anda.';
 
   @override
   String get webDiagnosticsCorsFailureBody =>
-      'Moonfin mendeteksi kegagalan permintaan pada tingkat browser yang umumnya disebabkan oleh header CORS atau preflight yang tidak ada pada server media.';
+      'Roxy mendeteksi kegagalan permintaan pada tingkat browser yang umumnya disebabkan oleh header CORS atau preflight yang tidak ada pada server media.';
 
   @override
   String webDiagnosticsTargetUrl(String url) {
@@ -14066,7 +14066,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get webDiagnosticsMixedContentFix =>
-      'Perbaikan: sajikan server media atau endpoint proxy Anda melalui HTTPS, atau muat Moonfin melalui HTTP hanya pada jaringan lokal tepercaya.';
+      'Perbaikan: sajikan server media atau endpoint proxy Anda melalui HTTPS, atau muat Roxy melalui HTTP hanya pada jaringan lokal tepercaya.';
 
   @override
   String get webDiagnosticsNoMixedContentDetected =>
@@ -14384,7 +14384,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get watchPartyPasteHint =>
-      'Pasting an invite link here works too. On a phone, the link opens Moonfin straight into the party.';
+      'Pasting an invite link here works too. On a phone, the link opens Roxy straight into the party.';
 
   @override
   String watchPartyWatchingCount(int count) {
@@ -14440,7 +14440,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get watchPartyInviteHint =>
-      'Paste it in any chat. It opens a page on this server with an Open in Moonfin button.';
+      'Paste it in any chat. It opens a page on this server with an Open in Roxy button.';
 
   @override
   String get watchPartySendInvite => 'Send the invite';
@@ -16243,7 +16243,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get impellerRenderingSubtitle =>
-      'Impeller adalah perender GPU modern dari Flutter untuk animasi yang lebih mulus dan minim patah-patah. Pada sebagian TV box dan GPU lama, Impeller dapat menyebabkan gangguan tampilan atau video hitam; matikan jika Anda mengalaminya. Otomatis memilih nilai bawaan terbaik untuk perangkat Anda. Mulai ulang Moonfin untuk menerapkannya.';
+      'Impeller adalah perender GPU modern dari Flutter untuk animasi yang lebih mulus dan minim patah-patah. Pada sebagian TV box dan GPU lama, Impeller dapat menyebabkan gangguan tampilan atau video hitam; matikan jika Anda mengalaminya. Otomatis memilih nilai bawaan terbaik untuk perangkat Anda. Mulai ulang Roxy untuk menerapkannya.';
 
   @override
   String get impellerAuto => 'Otomatis';
@@ -16259,7 +16259,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get impellerRestartMessage =>
-      'Moonfin perlu dimulai ulang untuk mengubah mesin rendering. Tutup aplikasi sekarang, lalu buka kembali untuk menerapkannya.';
+      'Roxy perlu dimulai ulang untuk mengubah mesin rendering. Tutup aplikasi sekarang, lalu buka kembali untuk menerapkannya.';
 
   @override
   String get impellerCloseNow => 'Tutup aplikasi sekarang';
@@ -16975,11 +16975,11 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get setupMoonbaseHint =>
-      'A free server plugin that unlocks more of Moonfin';
+      'A free server plugin that unlocks more of Roxy';
 
   @override
   String get setupMoonbaseIntro =>
-      'Moonbase is free and runs on your server. With it, Moonfin gets:';
+      'Moonbase is free and runs on your server. With it, Roxy gets:';
 
   @override
   String get setupMoonbaseAskAdmin =>
@@ -17125,7 +17125,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get autoDownloadTranscodedForegroundNote =>
-      'Transcoded qualities only download while Moonfin is open. Original quality also downloads in the background.';
+      'Transcoded qualities only download while Roxy is open. Original quality also downloads in the background.';
 
   @override
   String get autoDownloadTranscodedRunningNote =>
@@ -17133,7 +17133,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get autoDownloadForegroundOnly =>
-      'Downloads only while Moonfin is open';
+      'Downloads only while Roxy is open';
 
   @override
   String get autoDownloadQualityTitle => 'Auto-download quality';
@@ -17156,7 +17156,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get smartDownloadsEnableDescription =>
-      'When you finish an episode on any device, Moonfin downloads the next ones. Episodes it downloads are deleted once watched.';
+      'When you finish an episode on any device, Roxy downloads the next ones. Episodes it downloads are deleted once watched.';
 
   @override
   String get smartDownloadsKeepReady => 'Episodes to Keep Downloaded';
@@ -17244,15 +17244,15 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get autoDownloadBackgroundRefreshSubtitle =>
-      'Allow the system to check for new episodes periodically while Moonfin is closed';
+      'Allow the system to check for new episodes periodically while Roxy is closed';
 
   @override
   String get autoDownloadBackgroundRefreshDenied =>
-      'Background App Refresh is disabled for Moonfin. Enable it in iOS Settings.';
+      'Background App Refresh is disabled for Roxy. Enable it in iOS Settings.';
 
   @override
   String get autoDownloadBackgroundRestrictedAndroid =>
-      'Background usage is restricted for Moonfin in Android Settings.';
+      'Background usage is restricted for Roxy in Android Settings.';
 
   @override
   String get autoDownloadCheckNow => 'Check Now';
@@ -17462,13 +17462,13 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get topShelfDescription =>
-      'What the Apple TV home screen shows above the Moonfin icon when it is selected. This setting stays on this device.';
+      'What the Apple TV home screen shows above the Roxy icon when it is selected. This setting stays on this device.';
 
   @override
   String get topShelfLatestMedia => 'Latest media';
 
   @override
-  String get topShelfAppBanner => 'Moonfin banner';
+  String get topShelfAppBanner => 'Roxy banner';
 
   @override
   String get keepVideoClearOfDynamicIsland =>
@@ -18366,7 +18366,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String siloNativeOfferMessage(String serverName, String address) {
-    return 'This address is the Jellyfin-compatible service of $serverName. Moonfin can connect to Silo directly at $address, with Silo\'s own features.';
+    return 'This address is the Jellyfin-compatible service of $serverName. Roxy can connect to Silo directly at $address, with Silo\'s own features.';
   }
 
   @override
@@ -18377,11 +18377,11 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get siloAppUpdateRequired =>
-      'This Silo server needs a newer version of Moonfin. Update Moonfin to use it.';
+      'This Silo server needs a newer version of Roxy. Update Roxy to use it.';
 
   @override
   String get siloServerUpdateRequired =>
-      'This Silo server is too old for this version of Moonfin. Update Silo to use it.';
+      'This Silo server is too old for this version of Roxy. Update Silo to use it.';
 
   @override
   String get siloTooManyAttempts => 'Too many attempts. Try again later.';
@@ -18428,7 +18428,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get siloPlaybackUpdateRequired =>
-      'This Silo server needs a newer version of Moonfin to play.';
+      'This Silo server needs a newer version of Roxy to play.';
 
   @override
   String get siloPlaybackEndedOnServer =>
@@ -18521,7 +18521,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get rommUnlinkNote =>
-      'Unlinking stops Moonfin from using your RomM key. The key stays in RomM until you remove it from your API tokens there.';
+      'Unlinking stops Roxy from using your RomM key. The key stays in RomM until you remove it from your API tokens there.';
 
   @override
   String get rommUnlink => 'Unlink';
@@ -18535,7 +18535,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get rommUnreachable =>
-      'Moonfin couldn\'t reach RomM. Try again in a moment.';
+      'Roxy couldn\'t reach RomM. Try again in a moment.';
 
   @override
   String get rommNotAvailable => 'This server has no RomM library.';
@@ -18934,7 +18934,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get calendarProblemNeedsSeerr =>
-      'An admin needs to sign in to Seerr in Moonfin before the calendar can load.';
+      'An admin needs to sign in to Seerr in Roxy before the calendar can load.';
 
   @override
   String get calendarProblemNotConfigured =>
@@ -19465,10 +19465,10 @@ class AppLocalizationsId extends AppLocalizations {
       'Show system media controls when watching on another device';
 
   @override
-  String get remoteActivityWatching => 'Watching on Moonfin';
+  String get remoteActivityWatching => 'Watching on Roxy';
 
   @override
-  String get remoteActivityListening => 'Listening on Moonfin';
+  String get remoteActivityListening => 'Listening on Roxy';
 
   @override
   String get clickpadSeeking => 'Allow Clickpad Seeking';

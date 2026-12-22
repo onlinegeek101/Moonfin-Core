@@ -9,6 +9,7 @@ import '../../../data/services/plugin_sync_service.dart';
 import '../../../preference/preference_constants.dart';
 import '../../../preference/user_preferences.dart';
 import '../../widgets/navigation_layout.dart';
+import '../../../server_ui/layout/pref_defaults.dart' show serverUiSkipsSetupWizard; // server-ui
 
 /// Which questions the first-run wizard still has to ask, in the order shown.
 ///
@@ -106,6 +107,8 @@ class SetupWizardGate {
   bool shouldRun(MediaServerClient client) {
     if (_rerunning) return true;
     if (_deferredThisLaunch) return false;
+    // server-ui: Roxy presets its defaults rather than asking.
+    if (serverUiSkipsSetupWizard()) return false;
 
     // A server we can't reach can neither serve the previews nor resolve the
     // settings the wizard would otherwise overwrite. Leave the flag unwritten

@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 
 import '../ui/widgets/adaptive/sf_symbol.dart';
 import '../ui/widgets/bottom_nav/bottom_nav_tab.dart';
+import 'layout/nav_placement.dart';
 import 'server_ui_top_bar.dart';
 
 /// What the bottom bar draws and how a tap is routed.
@@ -46,7 +47,7 @@ ServerUiBottomBar serverUiBottomBar(
             !b.isSettings &&
             !(withoutSearch && b.item.action.target == 'search'),
       )
-      .take(_maxEntries)
+      .take(serverUiBottomBarTabs(_maxEntries))
       .toList();
   if (buttons == null || buttons.isEmpty || youIndex < 0) {
     return ServerUiBottomBar(views: views, active: active, stockIndexFor: (i) => i);

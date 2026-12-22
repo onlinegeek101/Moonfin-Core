@@ -125,6 +125,10 @@ import '../../widgets/skeleton/skeleton_home_row.dart';
 import '../../widgets/skeleton/skeleton_shimmer.dart';
 import '../../../preference/seerr_preferences.dart';
 import '../../../server_ui/server_ui_controller.dart'; // server-ui
+import '../../../server_ui/layout/card_rules.dart' show serverUiCardSubtitle, serverUiCardTitle, serverUiPendingRowAspect; // server-ui
+import '../../../server_ui/layout/row_look.dart' show serverUiLiftAbove; // server-ui
+import '../../../server_ui/layout/stable_layout.dart'; // server-ui
+import '../../../server_ui/motion/motion_tokens.dart'; // server-ui
 import '../../../server_ui/server_ui_hooks.dart'; // server-ui
 import '../../../server_ui/theme/server_ui_style.dart'; // server-ui
 
@@ -1047,8 +1051,9 @@ class HomeRowListState extends State<HomeRowList>
   double _rowPeekCover = 0;
   // The first row's title band as laid out, keyed by the row it was measured
   // on, since fonts and the desktop scroll buttons change it.
-  String? _rowPeekHeaderRowId;
-  double? _rowPeekHeader;
+  // server-ui: one per row, so a page switched back to starts where it was
+  // measured (no one-frame dip of the first row).
+  static final Map<String, double> _rowPeekHeaders = {}; // server-ui
   List<double> _cachedRowTargetOffsets = [];
   double _cachedRowTargetMaxScrollExtent = -1.0;
   bool _cachedRowTargetFullScreenRows = false;
@@ -1067,7 +1072,7 @@ class HomeRowListState extends State<HomeRowList>
   static const _previewOpenTimeout = Duration(seconds: 10);
   static const _pinTransitionDistance = 96.0;
   static const _previewStartDelay = Duration(milliseconds: 1200);
-  static Duration get _focusHandoffDuration => navigationAnimationDuration;
+  static Duration get _focusHandoffDuration => MotionTokens.current.scroll ?? navigationAnimationDuration; // server-ui: motion.scrollMs
   // Ease out so the scroll starts moving as soon as the key is pressed.
   static const _focusHandoffCurve = Curves.easeOutSine;
   static const _mediaBarFadeDuration = Duration(milliseconds: 220);
@@ -2866,16 +2871,14 @@ class HomeRowListState extends State<HomeRowList>
     final extraTopPadding = isHomeRowModern(row, prefs)
         ? slack * 0.1
         : slack / 2;
-    final header = _rowPeekHeaderRowId == row.id && _rowPeekHeader != null
-        ? _rowPeekHeader!
-        : _rowHeaderHeight(row);
+    final headerKey = '${row.id}@${identityHashCode(ServerUiStyle.active.value)}'; // server-ui: per theme
+    final header = _rowPeekHeaders[headerKey] ?? _rowHeaderHeight(row); // server-ui
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final measured = _measureFirstRowHeader();
       if (measured == null || (measured - header).abs() < 0.5) return;
       setState(() {
-        _rowPeekHeaderRowId = row.id;
-        _rowPeekHeader = measured;
+        _rowPeekHeaders[headerKey] = measured; // server-ui
       });
     });
     _rowPeekCover = header + (5.0 * metadataScale) + imageHeight / 2;
@@ -2914,8 +2917,8 @@ class HomeRowListState extends State<HomeRowList>
     }
 
     final subtitle = _rowSubtitle(row, AppLocalizations.of(context));
-    return (_modernSpacing(row) ? 7.0 : 24.0) +
-        lineHeight(textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)) +
+    return (_modernSpacing(row) ? 7.0 : homeRowHeaderTop(false) + 8.0) + // server-ui: _buildTitledRow's own padding (6 + 8 off phones, not 24)
+        lineHeight(ServerUiStyle.of(context).rowTitle().textStyle(textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600))) + // server-ui: the title's own style
         (subtitle != null && subtitle.isNotEmpty
             ? (row.id == 'mdblist_watching_now' ? 14.0 : 2.0) + lineHeight(textTheme.bodySmall)
             : 0.0);
@@ -2944,6 +2947,9 @@ class HomeRowListState extends State<HomeRowList>
           platformScale;
       if (imageHeight > maxImageHeight) maxImageHeight = imageHeight;
     }
+    if (serverUiPendingRowAspect(row) case final ar?) { // server-ui: a loading row in the shape of what its endpoint returns
+      maxImageHeight = (ar > 1 ? posterSize.landscapeHeight.toDouble() : posterSize.portraitHeight.toDouble()) * platformScale;
+    } // server-ui
     return maxImageHeight == 0.0
         ? posterSize.portraitHeight.toDouble() * platformScale
         : maxImageHeight;
@@ -3387,7 +3393,7 @@ class HomeRowListState extends State<HomeRowList>
     final platformScale = homeRowPlatformScale(desktopScale);
 
     double childHeight = 0.0;
-    if (row.isLoading) {
+    if (row.isLoading && !serverUiLoadsAsMediaRow(row)) { // server-ui: a loading media row is measured as loaded
       if (row.rowType == HomeRowType.liveTv ||
           row.rowType == HomeRowType.watchParties ||
           row.rowType == HomeRowType.libraryTilesSmall) {
@@ -3448,6 +3454,10 @@ class HomeRowListState extends State<HomeRowList>
             maxCardHeight = cardHeight;
           }
         }
+        if (serverUiPendingRowAspect(row) case final ar?) { // server-ui: a loading row in the shape of what its endpoint returns
+          maxImageHeight = (ar > 1 ? posterSize.landscapeHeight.toDouble() : posterSize.portraitHeight.toDouble()) * platformScale;
+          maxCardHeight = maxImageHeight + (_classicCardMetadataFor(row) * metadataScale);
+        } // server-ui
         if (maxCardHeight == 0.0) {
           maxImageHeight = posterSize.portraitHeight.toDouble() * platformScale;
           maxCardHeight = maxImageHeight + (classicCardCaptionHeight * metadataScale);
@@ -4032,7 +4042,9 @@ class HomeRowListState extends State<HomeRowList>
     final generation = ++_verticalNavGeneration;
     _verticalNavInFlight = true;
     try {
-      targetState.requestFocusAt(0);
+      // roxy: rows keep their place (Apple TV); moving up/down lands on the
+      // card last focused in that row instead of snapping back to the start.
+      targetState.requestFocusFromMemory();
 
       final navComplete = Completer<void>();
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -4605,7 +4617,7 @@ class HomeRowListState extends State<HomeRowList>
   ) {
     final desktopScale = _desktopUiScaleFactor();
     final metadataScale = desktopScale;
-    if (row.isLoading) {
+    if (row.isLoading && !serverUiLoadsAsMediaRow(row)) { // server-ui: a loading media row is measured as loaded
       return _libraryRowExtent(
         220 * metadataScale,
         metadataScale: metadataScale,
@@ -5378,17 +5390,30 @@ class HomeRowListState extends State<HomeRowList>
       final emptyBuilder = widget.emptyBuilder;
       if (emptyBuilder != null) return emptyBuilder(context);
       final l10n = AppLocalizations.of(context);
+      // server-ui: with the server out of reach (offline, Tailscale off) say
+      // so plainly instead of suggesting fewer home sections.
+      final connectivity = GetIt.instance.isRegistered<ConnectivityService>()
+          ? GetIt.instance<ConnectivityService>()
+          : null;
+      final unreachable = connectivity != null &&
+          (!connectivity.isOnline || !connectivity.canReachServer);
       return Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              l10n.noHomeRowsLoaded,
+              unreachable
+                  ? l10n.serverUnreachableBannerTitle
+                  : l10n.noHomeRowsLoaded,
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 8),
             Text(
-              l10n.noHomeRowsHint,
+              unreachable
+                  ? (connectivity.isOnline
+                      ? l10n.offlineServerUnavailable
+                      : l10n.offlineNoInternet)
+                  : l10n.noHomeRowsHint,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: Theme.of(context).colorScheme.onSurface.withAlpha(160),
               ),
@@ -5397,7 +5422,9 @@ class HomeRowListState extends State<HomeRowList>
             ElevatedButton(
               onPressed: () =>
                   widget.viewModel.refresh(preserveExisting: false),
-              child: Text(l10n.retryHomeRows),
+              child: Text(
+                unreachable ? l10n.tryAgain : l10n.retryHomeRows,
+              ),
             ),
           ],
         ),
@@ -5576,7 +5603,8 @@ class HomeRowListState extends State<HomeRowList>
                     }
                     final l10n = AppLocalizations.of(context);
                     late final Widget rowChild;
-                    if (row.isLoading) {
+                    // server-ui: a loading media row draws _buildMediaRow's own skeleton, at the loaded row's title and card geometry, so nothing moves when it fills in.
+                    if (row.isLoading && !serverUiLoadsAsMediaRow(row)) { // server-ui
                       rowChild = LibraryRow(
                         title: _localizedRowTitle(row, l10n),
                         isLoading: true,
@@ -6328,6 +6356,11 @@ class HomeRowListState extends State<HomeRowList>
         if (cardHeight > maxCardHeight) maxCardHeight = cardHeight;
         if (firstCardWidth == 0) firstCardWidth = height * ar;
       }
+      if (serverUiPendingRowAspect(row) case final ar?) { // server-ui: a loading row in the shape of what its endpoint returns
+        maxImageHeight = (ar > 1 ? posterSize.landscapeHeight.toDouble() : posterSize.portraitHeight.toDouble()) * platformScale;
+        maxCardHeight = maxImageHeight + (_classicCardMetadataFor(row) * metadataScale);
+        firstCardWidth = maxImageHeight * ar;
+      } // server-ui
       maxCardHeight += _classicRowPadding(row, prefs);
     }
 
@@ -6363,15 +6396,15 @@ class HomeRowListState extends State<HomeRowList>
         rowIndex: rowIndex,
         hasItems: false,
         height: rowTotalHeight,
-        child: SkeletonHomeRow(
+        child: Padding(padding: EdgeInsets.only(top: rowPadding + serverUiLiftAbove(headroom)), child: SkeletonHomeRow( // server-ui: the loaded row's top padding
           cardWidth: firstCardWidth,
           imageHeight: isRowsV2
               ? v2ImageHeight
-              : (posterSize.portraitHeight.toDouble() * platformScale),
+              : maxImageHeight, // server-ui: the loaded row's artwork height (stock: portrait)
           itemSpacing: _rowItemSpacing(firstCardWidth, cardExpansion),
-          leadingPadding: isRowsV2 ? _kHomeRowLabelInset : 0,
+          leadingPadding: _kHomeRowLabelInset, // server-ui: where the loaded row's first card sits
           isModern: isRowsV2,
-        ),
+        )), // server-ui
       );
     }
 
@@ -6416,9 +6449,9 @@ class HomeRowListState extends State<HomeRowList>
           clipBehavior: (isRowsV2 || cardExpansion) ? Clip.none : Clip.hardEdge,
           padding: EdgeInsets.fromLTRB(
             _kHomeRowLabelInset,
-            rowPadding,
+            rowPadding + serverUiLiftAbove(headroom), // server-ui: a centred lift overflows above too
             _kHomeRowTrailingInset,
-            rowPadding + headroom,
+            rowPadding + headroom - serverUiLiftAbove(headroom), // server-ui
           ),
           onFocusChange: (has) => _onRowFocusTracked(rowIndex, has),
           onVerticalNavigation: (isUp) => _onRowVerticalNavigation(
@@ -6709,7 +6742,7 @@ class HomeRowListState extends State<HomeRowList>
             cardSubtitle = item.name;
             cardSubtitleWidget = null;
           } else {
-            cardTitle = item.name;
+            cardTitle = serverUiCardTitle(item, item.name); // server-ui: card.rules titleAfter
             final showUserRatings = item.rawData['ShowUserRatings'] == true;
             final userRating = item.rawData['UserRating'] as String? ?? '';
             if (showUserRatings && userRating.isNotEmpty) {
@@ -6721,7 +6754,7 @@ class HomeRowListState extends State<HomeRowList>
                       row.id != 'sonarr_calendar' &&
                       row.id != 'merged_calendar')
                   ? homeRowModernMetadataLine(item)
-                  : item.subtitle;
+                  : serverUiCardSubtitle(item, item.subtitle, locale: Localizations.localeOf(context).toString()); // server-ui: card.rules subtitle
             }
             cardSubtitleWidget = null;
           }
@@ -7355,8 +7388,10 @@ class HomeRowListState extends State<HomeRowList>
     final target = homeRowSeeAllTarget(row);
     if (target == null) return null;
     final serverId = row.items.first.serverId;
+    // Roxy: See All on a collection row opens the collection's titles as a
+    // grid, not the collection's detail page in between.
     if (target.isCollection) {
-      return Destinations.item(target.id, serverId: serverId);
+      return Destinations.library(target.id, serverId: serverId);
     }
     // Games, music and books each open their own screen, so the library's
     // type decides the route.

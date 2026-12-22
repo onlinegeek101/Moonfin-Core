@@ -1,3 +1,5 @@
+import '../server_ui/web/roxy_web.dart';
+
 enum WebDiagnosticsFailureReason { cors, mixedContent }
 
 String webDiagnosticsFailureReasonToQuery(WebDiagnosticsFailureReason reason) {
@@ -31,6 +33,15 @@ WebDiagnosticsFailureReason? inferWebDiagnosticsFailureReason({
 }) {
   final targetUri = _parseTargetUri(targetUrl);
   if (targetUri == null) return null;
+
+  // server-ui: the Roxy PWA's own server is proxied by the host serving the
+  // page, so CORS is never the cause there: a failure means the server is
+  // out of reach (offline, Tailscale off), which the screen says plainly.
+  final own = roxyWebDefaultServer(page: pageUri);
+  if (own != null &&
+      Uri.tryParse(own)?.host.toLowerCase() == targetUri.host.toLowerCase()) {
+    return null;
+  }
 
   final pageScheme = pageUri.scheme.toLowerCase();
   final targetScheme = targetUri.scheme.toLowerCase();

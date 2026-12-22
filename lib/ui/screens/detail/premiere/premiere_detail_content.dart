@@ -26,6 +26,7 @@ import '../detail_page.dart';
 import '../item_detail_screen.dart';
 import '../../../../util/original_title.dart';
 import '../../../../util/overview_text.dart';
+import '../../../../server_ui/detail/detail_page_content.dart'; // server-ui
 
 /// The title centered over its backdrop, filling the first screen, with the
 /// buttons and ratings under it. Every other part of the page is a section
@@ -315,7 +316,8 @@ class _PremiereDetailContentState extends State<PremiereDetailContent>
             fit: StackFit.expand,
             children: [
               ColoredBox(color: base),
-              DetailBackdropImage(url: url, prefs: widget.prefs, fit: false),
+              (url == null ? serverUiDetailItemArt(context, item, _vm.imageApi, widget.prefs) : null) ?? // server-ui: no backdrop, the item's own image
+                  DetailBackdropImage(url: url, prefs: widget.prefs, fit: false),
               BakedGradient(
                 gradient: RadialGradient(
                   center: const Alignment(0, -0.3),
@@ -669,7 +671,7 @@ class _PremiereDetailContentState extends State<PremiereDetailContent>
       out.add(framed(node, row.child, whole: row.node == null));
     }
 
-    return out;
+    return serverUiPageSections(out, frame: (s) => framed(s.node!, s.child)); // server-ui: detailContent
   }
 }
 

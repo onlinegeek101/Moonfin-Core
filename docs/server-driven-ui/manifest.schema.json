@@ -114,7 +114,7 @@
       "type": "object",
       "properties": {
         "mode": { "description": "'off' hides it on this page; any other value follows the user's media bar style (per-page style lands later).", "type": "string" },
-        "heightFraction": { "type": "number", "minimum": 0.2, "maximum": 1, "default": 0.62 },
+        "heightFraction": { "type": "number", "minimum": 0.2, "maximum": 1, "default": 0.72 },
         "peek": { "description": "First row overlaps the bottom of the banner so content shows below the fold.", "type": "boolean", "default": true },
         "overlay": { "description": "Info card position (alias of infoCard.position).", "enum": ["bottomStart", "bottomCenter", "bottomEnd"] },
         "infoCard": {
@@ -177,7 +177,8 @@
         "url": { "type": "string" },
         "title": { "type": "string" },
         "ttlSeconds": { "description": "Fresh this long (default 900); after it the last answer shows while a fresh one loads.", "type": "integer", "minimum": 1 },
-        "row": { "description": "Which of the answer's rows this section shows (default 0).", "type": "integer", "minimum": 0 }
+        "row": { "description": "Which of the answer's rows this section shows (default 0).", "type": "integer", "minimum": 0 },
+        "itemTypes": { "description": "What the endpoint returns (e.g. [\"Video\"]): while it loads, the row takes the shape a theme card rule gives those items, so nothing moves when it fills in.", "type": "array", "items": { "type": "string" } }
       }
     },
     "detailRule": {
@@ -423,6 +424,9 @@
       "description": "Search answers. Without answerUrl (or searchAnswerUrl) search is stock. Stock results always show at once; the answer arrives beside them. See search-answer.md for the endpoint contract.",
       "type": "object",
       "properties": {
+        "tabs": { "type": "boolean", "default": true, "description": "Show the count chips (All: n, Movies: n...) above results. false = rows only, Apple TV style." },
+        "hideSources": { "type": "array", "items": { "type": "string", "enum": ["seerr", "games"] }, "description": "Result sources left out of search entirely (rows and chips)." },
+        "groups": { "type": "array", "description": "Order and optional titles for library result rows. Matching rows come first in entry order; the rest keep the server order.", "items": { "type": "object", "required": ["types"], "properties": { "types": { "type": "array", "items": { "type": "string" }, "description": "Jellyfin item types, e.g. [\"Video\"] for home videos." }, "title": { "type": "string" } } } },
         "answerUrl": { "description": "Answers questions with {sections:[...]} (#/$defs/searchAnswer). Relative URLs resolve against the media server; the token is only sent to the media server's origin.", "type": "string" },
         "method": { "enum": ["GET", "POST"], "default": "GET" },
         "minChars": { "description": "Shorter queries get no answer request.", "type": "integer", "minimum": 1, "maximum": 64, "default": 3 },
@@ -558,14 +562,92 @@
         "maxWidth": { "$ref": "#/$defs/tokenOrNumber" },
         "opacity": { "type": "number", "minimum": 0, "maximum": 1 },
         "iconOnly": { "type": "boolean" },
+        "scale": { "description": "Growth in this state (button focused: about 1.05). 0.8-1.3.", "type": "number", "minimum": 0.8, "maximum": 1.3 },
+        "shadow": { "description": "A soft shadow under the component in this state (button focused), in place of the stock focus ring.", "type": "object", "properties": { "blur": { "type": "number", "minimum": 0, "maximum": 120 }, "y": { "type": "number", "minimum": -60, "maximum": 60 }, "color": { "$ref": "#/$defs/tokenOrColor" }, "opacity": { "type": "number", "minimum": 0, "maximum": 1 } } },
+        "monochrome": { "description": "button: icons draw in the foreground colour, active ones too (no red heart).", "type": "boolean" },
+        "arrows": { "description": "mediaBar: false hides the previous / next arrows (the remote pages the banner).", "type": "boolean" },
+        "dots": { "description": "mediaBar: 'plain' draws small dots straight on the art, no pill.", "enum": ["plain"] },
+        "textAfterArt": { "description": "mediaBar: true holds a slide's text until its art has decoded (at most 1.5 s), then fades it in.", "type": "boolean" },
+        "placement": { "description": "topBar: where the navigation sits, 'top', 'bottom' or 'left', as one value or per form factor ({\"mobile\": \"bottom\"}; keys tv, mobile, desktop). A bottom bar shows on phones only; a device the value doesn't name keeps the user's navbar setting.", "oneOf": [{ "enum": ["top", "bottom", "left"] }, { "type": "object", "additionalProperties": { "enum": ["top", "bottom", "left"] } }] },
+        "maxTabs": { "description": "topBar: manifest entries the phone's bottom bar holds before the You cell, 1-6. Absent: 4.", "type": "integer", "minimum": 1, "maximum": 6 },
+        "fadeEdges": { "description": "topBar.bar: true fades the bar's ends while it scrolls further that way.", "type": "boolean" },
+        "ratings": { "description": "mediaBar: {inline: true} puts each rating on one line, its source's name after the score.", "type": "object", "properties": { "inline": { "type": "boolean" } } },
+        "fadeInMs": { "description": "card: how long artwork fades in when it arrives, 0-600. Absent: at once.", "type": "number", "minimum": 0, "maximum": 600 },
         "labelVisibility": { "enum": ["auto", "always", "focused", "never"] },
         "typography": { "description": "A typography token path ('typography.rowTitle') or an inline text token.", "oneOf": [{ "type": "string" }, { "$ref": "#/$defs/textToken" }] },
         "fontSize": { "$ref": "#/$defs/tokenOrNumber" },
         "fontWeight": { "type": ["integer", "string"] },
+        "focusWiden": { "description": "row: false keeps a focused card its own width (no widening that pushes neighbours); the card lifts in place.", "type": "boolean" },
+        "focusDetails": { "description": "row: false drops the details panel or band under a focused row.", "type": "boolean" },
+        "cardAspect": { "description": "row.<rowType> (resume, nextUp, latestMedia, ...): card width / height. Above 1.2 draws landscape thumbs, otherwise posters.", "type": "number", "minimum": 0.5, "maximum": 2.5 },
+        "scrim": { "description": "mediaBar: gradients in colors.background over the backdrop, so the next row and the info read on any artwork.", "type": "object", "properties": {
+          "bottom": { "description": "Opacity at the bottom edge.", "type": "number", "minimum": 0, "maximum": 1 },
+          "start": { "description": "Opacity at the leading edge.", "type": "number", "minimum": 0, "maximum": 1 },
+          "vignette": { "description": "Darkens the corners up to this opacity; steadies a small or soft frame (a home video) at full bleed.", "type": "number", "minimum": 0, "maximum": 1 } }, "additionalProperties": false },
+        "badges": { "$ref": "#/$defs/cardBadges" },
+        "rules": { "description": "card: looks chosen by what the card shows. The first rule whose match fits the item wins.", "type": "array", "items": { "$ref": "#/$defs/cardRule" } },
+        "backdrop": { "description": "detail: the page's backdrop.", "type": "object", "properties": {
+          "fullBleed": { "description": "true: the artwork fills the screen behind everything (a home video's own frame when it has no backdrop).", "type": "boolean" },
+          "scrim": { "type": "object", "properties": {
+            "bottom": { "type": "number", "minimum": 0, "maximum": 1 },
+            "start": { "type": "number", "minimum": 0, "maximum": 1 },
+            "vignette": { "type": "number", "minimum": 0, "maximum": 1 } }, "additionalProperties": false } } },
+        "frame": { "description": "detail: the panel behind the overview. 'transparent' background and radius 0 drop it.", "type": "object", "properties": {
+          "background": { "$ref": "#/$defs/tokenOrColor" },
+          "radius": { "type": "number", "minimum": 0, "maximum": 120 } } },
+        "title": { "description": "detail: the title block.", "type": "object", "properties": {
+          "logo": { "description": "true: the title logo, large, in place of the text title when there is one.", "type": "boolean" },
+          "logoHeight": { "type": "number", "minimum": 40, "maximum": 300 },
+          "logoWidth": { "type": "number", "minimum": 120, "maximum": 900 },
+          "size": { "description": "Text title size.", "type": "number", "minimum": 24, "maximum": 120 },
+          "dateFor": { "description": "Item types that show their full premiere date under the title (home videos: [\"Video\"]).", "type": "array", "items": { "type": "string" } } } },
+        "topBar": { "description": "detail: false hides the top bar over a details page on TV (tvOS); Back returns.", "type": "boolean" },
+        "style": { "description": "detail: pins the TV details layout to one of the app's detail styles by name (frost, premiere, stage, classic, modern, spotlight, nouveau, minimalist, marquee, quickLook), whatever the user picked; phones keep the user's. Absent, or a name the client doesn't know: the user's style. detailContent rules apply on Classic, Frost, Premiere and Stage.", "type": "string" },
+        "ratings": { "description": "detail.", "type": "object", "properties": { "inline": { "description": "true: ratings sit in the metadata line, unboxed.", "type": "boolean" } } },
+        "buttons": { "$ref": "#/$defs/detailBar" },
+        "tabs": { "$ref": "#/$defs/detailBar" },
         "position": { "description": "Placed components (mediaBar.infoCard).", "enum": ["bottomStart", "bottomCenter", "bottomEnd"] },
         "focused": { "description": "Laid on top while focused.", "$ref": "#/$defs/componentStyle" },
         "selected": { "description": "Laid on top while selected (the current top bar entry).", "$ref": "#/$defs/componentStyle" }
       }
+    },
+    "cardBadges": {
+      "description": "card.badges (and card.poster / card.landscape .badges on top): what a card draws over its artwork. Each left out keeps the stock badge.",
+      "type": "object",
+      "properties": {
+        "favorite": { "description": "false: no heart.", "type": "boolean" },
+        "watched": { "description": "'corner' (stock), 'focused' (a check only on the focused card) or false.", "enum": ["corner", "focused", false] },
+        "progress": { "description": "false: no resume bar.", "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "cardRule": {
+      "description": "One card.rules entry. Every value is optional.",
+      "type": "object",
+      "required": ["match"],
+      "properties": {
+        "match": { "description": "A key this client doesn't know never matches.", "type": "object", "properties": {
+          "itemTypes": { "type": "array", "items": { "type": "string" } },
+          "tags": { "description": "Any of these (case-insensitive).", "type": "array", "items": { "type": "string" } } }, "additionalProperties": false },
+        "aspect": { "description": "Card width / height (home videos: 1.78).", "type": "number", "minimum": 0.4, "maximum": 3 },
+        "fit": { "description": "'cover' crops to the card (stock); 'contain' shows the whole frame.", "enum": ["cover", "contain"] },
+        "fill": { "description": "With fit contain: 'blur' fills the sides with a blurred copy of the frame; else the card colour.", "enum": ["blur", "none"] },
+        "labelVisibility": { "enum": ["always", "focused", "never"] },
+        "subtitle": { "description": "'date': the premiere date (else the year); 'year'.", "enum": ["date", "year"] },
+        "titleAfter": { "description": "The card title is the name's text after this (' - ' turns 'May 9, 1997 - TJ's 7th birthday' into 'TJ's 7th birthday' while the date shows as the subtitle; also the detail title when it prints the date).", "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "detailBar": {
+      "description": "detail.buttons / detail.tabs.",
+      "type": "object",
+      "properties": {
+        "align": { "description": "'start': left-aligned under the metadata (tvOS); else centred (stock).", "enum": ["start", "center"] },
+        "background": { "description": "The platter behind the bar; 'transparent' drops it.", "$ref": "#/$defs/tokenOrColor" },
+        "max": { "description": "detail.buttons: buttons beside the primary one; the rest go behind '...'. Absent: the user's setting.", "type": "integer", "minimum": 0, "maximum": 8 },
+        "more": { "description": "detail.buttons: 'sheet' opens '...' as a centred action sheet over the blurred page instead of the More Actions card.", "enum": ["sheet"] }
+      },
+      "additionalProperties": false
     },
     "topBarStyle": {
       "description": "theme.components.topBar: plain style properties for the top bar, drawn as given. Absent: the stock bar (labels open on focus; the current page has a subtle tint and a full-strength icon). Any prop left out keeps the stock value.",
@@ -645,13 +727,42 @@
             },
             "radius": { "description": "card, button, pill, and custom names. 0-999.", "type": "object", "additionalProperties": { "type": "number", "minimum": 0, "maximum": 999 } },
             "spacing": { "description": "Scale steps; defaults xs 4, sm 8, md 16, lg 24, xl 40.", "type": "object", "additionalProperties": { "type": "number", "minimum": 0, "maximum": 400 } },
-            "typography": { "description": "title, rowTitle (capped at 24), body, caption.", "type": "object", "additionalProperties": { "$ref": "#/$defs/textToken" } },
+            "typography": { "description": "title, rowTitle (capped at 24), body, caption; scale multiplies every text in the app (0.8-1.6, on top of the user's text size), one number or per form factor ({\"tv\": 1.15}).", "type": "object", "properties": { "scale": { "oneOf": [{ "type": "number", "minimum": 0.8, "maximum": 1.6 }, { "type": "object", "additionalProperties": { "type": "number", "minimum": 0.8, "maximum": 1.6 } }] } }, "additionalProperties": { "$ref": "#/$defs/textToken" } },
             "focus": {
               "type": "object",
               "properties": {
                 "ringWidth": { "type": "number", "minimum": 0, "maximum": 8 },
                 "ringColor": { "description": "Beats the user's Focus Border Color while set.", "$ref": "#/$defs/tokenOrColor" },
-                "scale": { "description": "Focused card growth.", "type": "number", "minimum": 1, "maximum": 1.15 }
+                "scale": { "description": "Focused card growth. Defaults to lift.scale.", "type": "number", "minimum": 1, "maximum": 1.15 },
+                "ring": { "description": "'none' drops the focus ring on cards (same as ringWidth 0); pair it with a lift.", "enum": ["none"] },
+                "lift": {
+                  "description": "tvOS-style focus: the focused card grows, casts a soft shadow and catches a little light. Painted inside the card; layout never moves. Absent: the stock focus.",
+                  "type": "object",
+                  "properties": {
+                    "scale": { "type": "number", "minimum": 1, "maximum": 1.15 },
+                    "shadow": {
+                      "type": "object",
+                      "properties": {
+                        "blur": { "type": "number", "minimum": 0, "maximum": 120 },
+                        "y": { "description": "Vertical offset.", "type": "number", "minimum": -60, "maximum": 60 },
+                        "color": { "$ref": "#/$defs/tokenOrColor" },
+                        "opacity": { "description": "Shorthand for a black shadow at this opacity.", "type": "number", "minimum": 0, "maximum": 1 }
+                      },
+                      "additionalProperties": false
+                    },
+                    "sheen": { "description": "Opacity of a soft light across the top of the artwork.", "type": "number", "minimum": 0, "maximum": 0.5 },
+                "ring": { "description": "A thin edge on the focused artwork, lifted with it, so focus reads on dark artwork (Apple TV example: 2 px at 70% white).", "type": "object", "properties": {
+                  "width": { "type": "number", "minimum": 0, "maximum": 6 },
+                  "color": { "$ref": "#/$defs/tokenOrColor" } }, "additionalProperties": false },
+                "glow": { "description": "A soft light around the focused card.", "type": "object", "properties": {
+                  "blur": { "type": "number", "minimum": 0, "maximum": 80 },
+                  "color": { "$ref": "#/$defs/tokenOrColor" } }, "additionalProperties": false },
+                "press": { "description": "OK pressed on a focused card: it dips to scale and brightens by brighten (white over the art), then springs back.", "type": "object", "properties": {
+                  "scale": { "type": "number", "minimum": 0.85, "maximum": 1 },
+                  "brighten": { "type": "number", "minimum": 0, "maximum": 0.4 } }, "additionalProperties": false }
+                  },
+                  "additionalProperties": false
+                }
               }
             }
           }
@@ -668,13 +779,43 @@
             "durationMs": { "type": "integer", "minimum": 0, "maximum": 1000 },
             "curve": { "enum": ["easeOutCubic", "easeInOutCubic", "easeOutQuart", "linear"] },
             "focusScale": { "type": "number", "minimum": 1, "maximum": 1.2 },
-            "mediaBarTransition": { "enum": ["crossfade", "slide"] }
+            "mediaBarTransition": { "enum": ["crossfade", "slide"] },
+            "scrollMs": { "description": "How long Home takes to scroll focus between rows and to the top bar. Absent: the user's navigation speed.", "type": "integer", "minimum": 0, "maximum": 2000 }
           }
         },
         "components": {
-          "description": "Style variants by '<component>' (defaults for every variant) or '<component>.<variant>': button.primary, button.secondary, button.ghost, card.poster, card.landscape, row.title, mediaBar.infoCard. 'topBar' is the top bar's style (bar and item blocks). 'topBar.<name>' entries are unused named examples to copy into 'topBar'. Detail actions' style variants are button.<variant> (e.g. button.provider); 'primary' / 'emphasis':'primary' draws the stock primary button.",
+          "description": "Style variants by '<component>' (defaults for every variant) or '<component>.<variant>': button.primary, button.secondary, button.ghost, card.poster, card.landscape, row, row.<rowType>, row.title, mediaBar, mediaBar.infoCard. 'topBar' is the top bar's style (bar and item blocks). 'topBar.<name>' entries are unused named examples to copy into 'topBar'. Detail actions' style variants are button.<variant> (e.g. button.provider); 'primary' / 'emphasis':'primary' draws the stock primary button.",
           "type": "object",
-          "properties": { "topBar": { "$ref": "#/$defs/topBarStyle" } },
+          "properties": {
+            "topBar": { "$ref": "#/$defs/topBarStyle" },
+            "defaults": {
+              "description": "Defaults for settings Moonfin's setup wizard would ask (Roxy never runs it). Each is one value or a map by form factor (tv, mobile, desktop); they apply only while the user hasn't chosen. Unknown names keep the app's default. Navigation placement is topBar.placement.",
+              "type": "object",
+              "properties": {
+                "homeRows": { "description": "v1, v2, carousel", "oneOf": [{ "type": "string" }, { "type": "object" }] },
+                "detailStyle": { "description": "classic, modern, spotlight, frost, ...", "oneOf": [{ "type": "string" }, { "type": "object" }] },
+                "mediaBar": { "description": "moonfin, makd, bookshelf, gallery, banner, aya, off", "oneOf": [{ "type": "string" }, { "type": "object" }] },
+                "topBarStyle": { "description": "classic, tabline, atlas, ...", "oneOf": [{ "type": "string" }, { "type": "object" }] },
+                "bottomBarStyle": { "description": "dock, split, strip, ...", "oneOf": [{ "type": "string" }, { "type": "object" }] },
+                "sidebarStyle": { "description": "classic, reel, mosaic, ...", "oneOf": [{ "type": "string" }, { "type": "object" }] }
+              }
+            },
+            "signIn": {
+              "description": "The screens before Home (server list, adding a server, Who's watching, Sign In). They wear the last manifest theme the device saw (for that server, else any), else the app's bundled one (assets/server_ui/signin-theme.json, a theme block in this schema). Every value is optional; a theme without the block still restyles them from its tokens.",
+              "type": "object",
+              "properties": {
+                "background": { "type": "object", "properties": { "gradient": { "type": "array", "items": { "type": "string" }, "minItems": 2, "description": "Top to bottom. Absent: surface to background." } } },
+                "art": { "type": "boolean", "description": "The last banner art, blurred, behind the page. Default true." },
+                "blur": { "type": "number", "minimum": 0, "maximum": 80 },
+                "dim": { "type": "number", "minimum": 0, "maximum": 1, "description": "How dark the art is under the theme's colour." },
+                "title": { "type": "object", "properties": { "size": { "type": "number", "minimum": 22, "maximum": 56 } } },
+                "marquee": { "type": "object", "properties": { "height": { "type": "number", "minimum": 0, "maximum": 96, "description": "The wordmark above the title; 0 hides it." } } },
+                "code": { "type": "object", "properties": { "color": { "type": "string" }, "size": { "type": "number", "minimum": 32, "maximum": 96 }, "spacing": { "type": "number", "minimum": 0, "maximum": 32 } } },
+                "primary": { "type": "object", "properties": { "background": { "type": "string" }, "foreground": { "type": "string" } }, "description": "The page's one filled capsule. Absent: accent / onAccent." },
+                "error": { "type": "string", "description": "Friendly error text and icon colour." }
+              }
+            }
+          },
           "patternProperties": { "^topBar\\.": { "$ref": "#/$defs/topBarStyle" } },
           "additionalProperties": { "$ref": "#/$defs/componentStyle" }
         }

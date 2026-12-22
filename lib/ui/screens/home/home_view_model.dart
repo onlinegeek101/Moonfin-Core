@@ -1364,7 +1364,7 @@ class HomeViewModel extends ChangeNotifier implements HomeRowSource {
 
   Future<List<HomeRow>> _loadConfig(HomeSectionConfig cfg, {bool forceRefresh = false}) async {
     if (isSeerrSliderSection(cfg)) return _seerrRows.loadSliderRow(cfg);
-    if (serverUiIsEndpointRow(cfg)) return serverUiLoadEndpointRow(cfg, serverId: _serverId, forceRefresh: forceRefresh); // server-ui
+    if (serverUiIsEndpointRow(cfg)) return serverUiLoadEndpointRow(cfg, serverId: _serverId, forceRefresh: forceRefresh, shown: _rows.where((r) => r.id == cfg.stableId).firstOrNull?.items); // server-ui: keeps the order on screen
     if (cfg.isPluginDynamic) {
       final section = cfg.pluginSection;
       if (section == null || section.isEmpty) return const [];

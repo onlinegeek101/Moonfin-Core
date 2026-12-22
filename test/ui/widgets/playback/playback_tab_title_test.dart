@@ -61,7 +61,7 @@ void main() {
   testWidgets('the tab shows the app name while nothing plays', (tester) async {
     await pumpApp(tester);
 
-    expect(tabTitles.last, 'Moonfin');
+    expect(tabTitles.last, 'Roxy');
   });
 
   testWidgets('a theme with a translucent surface still names the tab', (
@@ -74,7 +74,7 @@ void main() {
       ),
     );
 
-    expect(tabTitles.last, 'Moonfin');
+    expect(tabTitles.last, 'Roxy');
   });
 
   testWidgets('the tab is named after the film that is playing', (
@@ -83,7 +83,7 @@ void main() {
     await pumpApp(tester);
     await play(tester, {'Id': 'film', 'Name': 'Hamilton', 'Type': 'Movie'});
 
-    expect(tabTitles.last, 'Hamilton - Moonfin');
+    expect(tabTitles.last, 'Hamilton - Roxy');
   });
 
   testWidgets('an episode carries its series name', (tester) async {
@@ -95,7 +95,7 @@ void main() {
       'SeriesName': 'Severance',
     });
 
-    expect(tabTitles.last, 'Severance - Good News About Hell - Moonfin');
+    expect(tabTitles.last, 'Severance - Good News About Hell - Roxy');
   });
 
   testWidgets('the app name comes back once playback stops', (tester) async {
@@ -105,6 +105,6 @@ void main() {
     manager.state.setPlaying(false);
     await tester.pumpAndSettle();
 
-    expect(tabTitles.last, 'Moonfin');
+    expect(tabTitles.last, 'Roxy');
   });
 }

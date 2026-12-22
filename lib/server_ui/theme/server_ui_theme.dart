@@ -46,6 +46,12 @@ const _specColorNames = {
   'accentSecondary',
 };
 
+double _contrast(Color a, Color b) {
+  final la = a.withAlpha(255).computeLuminance();
+  final lb = b.withAlpha(255).computeLuminance();
+  return ((la > lb ? la : lb) + 0.05) / ((la > lb ? lb : la) + 0.05);
+}
+
 String _hex(Color c) =>
     '#${c.toARGB32().toRadixString(16).padLeft(8, '0').toUpperCase()}';
 
@@ -90,6 +96,28 @@ ThemeSpec serverUiDeriveSpec(ThemeSpec base, ServerUiTokens tokens) {
     set('inputBorderFocused', t.focusRingColor);
     for (final name in _specColorNames) {
       set(name, t.color(name));
+    }
+    // Each fill's own ink, per state: a new accent can turn a fill and the
+    // text on it the same colour (a white focused chip with white text). An
+    // ink the server didn't set that no longer reads on its fill becomes
+    // onAccent, or black or white.
+    for (final (fill, ink) in const [
+      ('buttonFocused', 'onButtonFocused'),
+      ('accent', 'onAccent'),
+      ('buttonNormal', 'onButtonNormal'),
+    ]) {
+      if (t.color(ink) != null) continue;
+      final f = tryParseThemeColor(json[fill]);
+      final i = tryParseThemeColor(json[ink]);
+      if (f == null || i == null || _contrast(f, i) >= 3) continue;
+      final onAccent = tryParseThemeColor(json['onAccent']);
+      json[ink] = _hex(
+        onAccent != null && _contrast(f, onAccent) >= 3
+            ? onAccent
+            : (f.computeLuminance() > 0.4
+                  ? const Color(0xFF111111)
+                  : const Color(0xFFFFFFFF)),
+      );
     }
     try {
       colors = ThemeColorTokens.fromJson(json);
@@ -169,23 +197,50 @@ ThemeData serverUiThemeData(ThemeData base, [ServerUiStyleResolver? resolver]) {
   final pill = t.radius['pill'];
   final muted = t.color('textMuted');
 
+  // One focus look for every Material button (dialogs, the Watch Party
+  // lobby, ...): `button.secondary`'s focused fill and ink, no outline, so
+  // they focus like the detail buttons. Absent: stock.
+  final focus = r.resolve('button', variant: 'secondary').focused;
+  final focusFill = focus?.background;
+  final focusInk = focus?.foreground;
+  ButtonStyle? styled(ButtonStyle? style) {
+    if (buttonShape == null && focusFill == null) return null;
+    var s = style ?? const ButtonStyle();
+    if (buttonShape != null) {
+      s = s.copyWith(shape: WidgetStatePropertyAll(buttonShape));
+    }
+    if (focusFill == null) return s;
+    WidgetStateProperty<T?> onFocus<T>(T? focused, WidgetStateProperty<T?>? old) =>
+        WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.focused)
+              ? focused
+              : old?.resolve(states),
+        );
+    return s.copyWith(
+      backgroundColor: onFocus(focusFill, s.backgroundColor),
+      foregroundColor: onFocus(focusInk, s.foregroundColor),
+      iconColor: onFocus(focusInk, s.iconColor),
+      overlayColor: onFocus<Color>(Colors.transparent, s.overlayColor),
+      side: onFocus<BorderSide>(BorderSide.none, s.side),
+      shadowColor: onFocus<Color>(focus?.shadow?.color, s.shadowColor),
+      elevation: onFocus<double>(focus?.shadow == null ? null : 6, s.elevation),
+    );
+  }
+
+  ButtonStyle? filled = styled(base.filledButtonTheme.style);
+  ButtonStyle? outlined = styled(base.outlinedButtonTheme.style);
+  ButtonStyle? text = focusFill == null ? null : styled(base.textButtonTheme.style);
+  ButtonStyle? elevated = focusFill == null ? null : styled(base.elevatedButtonTheme.style);
+
   return base.copyWith(
     textTheme: textTheme,
     colorScheme: muted == null
         ? null
         : base.colorScheme.copyWith(onSurfaceVariant: muted),
-    filledButtonTheme: buttonShape == null
-        ? null
-        : FilledButtonThemeData(
-            style: (base.filledButtonTheme.style ?? const ButtonStyle())
-                .copyWith(shape: WidgetStatePropertyAll(buttonShape)),
-          ),
-    outlinedButtonTheme: buttonShape == null
-        ? null
-        : OutlinedButtonThemeData(
-            style: (base.outlinedButtonTheme.style ?? const ButtonStyle())
-                .copyWith(shape: WidgetStatePropertyAll(buttonShape)),
-          ),
+    filledButtonTheme: filled == null ? null : FilledButtonThemeData(style: filled),
+    outlinedButtonTheme: outlined == null ? null : OutlinedButtonThemeData(style: outlined),
+    textButtonTheme: text == null ? null : TextButtonThemeData(style: text),
+    elevatedButtonTheme: elevated == null ? null : ElevatedButtonThemeData(style: elevated),
     chipTheme: pill == null
         ? null
         : base.chipTheme.copyWith(
@@ -216,3 +271,6 @@ void serverUiApplyTheme(Object? theme) {
 /// user's Focus Border Color.
 Color serverUiFocusColor(Color user) =>
     ServerUiStyle.active.value.tokens.focusRingColor ?? user;
+
+/// The theme's `typography.scale` (1 without one), for the app's text scaler.
+double serverUiTypeScale() => ServerUiStyle.active.value.tokens.typeScale;

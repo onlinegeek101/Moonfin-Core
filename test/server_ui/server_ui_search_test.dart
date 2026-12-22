@@ -85,6 +85,43 @@ void main() {
       expect(c.suggestions[2].action!.type, 'openPage');
     });
 
+    test('tabs, hidden sources and group order/titles', () {
+      final c = ServerUiSearchConfig.parse({
+        'search': {
+          'tabs': false,
+          'hideSources': ['seerr', 7],
+          'groups': [
+            {'types': ['Video'], 'title': 'Home Videos'},
+            {'types': ['Movie']},
+            'junk',
+          ],
+        },
+      });
+      expect(c.tabs, isFalse);
+      expect(c.hideSources, {'seerr'});
+      final ordered = orderSearchGroups<List<String>>(c, [
+        ['Person'],
+        ['Movie'],
+        ['Series'],
+        ['Video'],
+      ], (g) => g);
+      expect(ordered, [
+        ['Video'],
+        ['Movie'],
+        ['Person'],
+        ['Series'],
+      ]);
+      expect(searchGroupTitle(c, ['Video']), 'Home Videos');
+      expect(searchGroupTitle(c, ['Movie']), isNull);
+      expect(searchGroupTitle(c, ['Series']), isNull);
+
+      final stock = ServerUiSearchConfig.parse({});
+      expect(stock.tabs, isTrue);
+      expect(stock.hideSources, isEmpty);
+      final same = [['Series'], ['Movie']];
+      expect(orderSearchGroups<List<String>>(stock, same, (g) => g), same);
+    });
+
     test('searchAnswerUrl is a legacy alias; search.answerUrl wins', () {
       expect(
         ServerUiSearchConfig.parse({'searchAnswerUrl': '/Old'}).answerUrl,

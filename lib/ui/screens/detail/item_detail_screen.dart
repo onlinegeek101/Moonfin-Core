@@ -183,6 +183,9 @@ import '../../../util/wheel_scroll_controller.dart';
 import 'detail_hold.dart';
 import 'detail_layout_metrics.dart';
 import 'play_item_on_screen.dart';
+import '../../../server_ui/layout/detail_look.dart' show serverUiDetailLook, serverUiDetailShowsTopBar, serverUiPinnedDetailStyle; // server-ui
+import '../../../server_ui/layout/action_sheet.dart' show serverUiShowActionSheet; // server-ui
+import '../../../server_ui/layout/unreachable.dart' show serverUiUnreachable; // server-ui
 
 part 'item_detail/classic_detail_content.dart';
 part 'item_detail/classic_header.dart';
@@ -664,7 +667,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen>
 
   DetailScreen get _screen => pickDetailScreen(
     type: _knownType,
-    style: _prefs.get(UserPreferences.detailScreenStyle),
+    style: serverUiPinnedDetailStyle() ?? _prefs.get(UserPreferences.detailScreenStyle), // server-ui: detail.style
     kidsMode: _prefs.get(UserPreferences.kidsModeEnabled),
     quickLook: widget.quickLook,
     detailsTree: activeDetailsLayout(_prefs) != null,
@@ -818,7 +821,8 @@ class _ItemDetailScreenState extends State<ItemDetailScreen>
     final showNavigationChrome =
         _viewModel.state == ItemDetailState.ready &&
         _showNavbar &&
-        (!isAlbumOrPlaylist || _isCompact(context));
+        (!isAlbumOrPlaylist || _isCompact(context)) &&
+        (!PlatformDetection.isTV || serverUiDetailShowsTopBar()); // server-ui: detail.topBar
     // A Kids Mode page has its own Home pill in place of the back arrow.
     final kidsPage =
         _viewModel.state == ItemDetailState.ready &&
@@ -916,7 +920,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen>
           ],
         ),
       ),
-      ItemDetailState.error => Center(
+      ItemDetailState.error => serverUiUnreachable(context, _viewModel.error, onRetry: _viewModel.load) ?? Center( // server-ui: offline
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [

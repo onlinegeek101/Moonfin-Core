@@ -6,18 +6,39 @@
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="description" content="Moonfin web client for self-hosted media servers">
-  <meta name="theme-color" content="#101010">
+  <meta name="description" content="Roxy, a media client for your own server">
+  <meta name="theme-color" content="#3A0714">
 
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="Moonfin">
+  <meta name="apple-mobile-web-app-title" content="Roxy">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
   <link rel="icon" type="image/png" href="favicon.png">
 
-  <title>Moonfin</title>
+  <title>Roxy</title>
   <link rel="manifest" href="manifest.json">
+  <script>
+    // server-ui: offline shell for the installed PWA (see roxy_sw.js).
+    if ('serviceWorker' in navigator && window.isSecureContext &&
+        !/[?&]themePreview=1(&|$)/.test(location.search)) {
+      navigator.serviceWorker.register('roxy_sw.js').catch(function () {});
+      // Hand the worker everything this visit loaded, so the next visit can
+      // open with no network at all.
+      var sendLoaded = function () {
+        navigator.serviceWorker.ready.then(function (reg) {
+          if (!reg.active) return;
+          var urls = performance.getEntriesByType('resource').map(function (e) { return e.name; });
+          urls.push(location.origin + location.pathname);
+          reg.active.postMessage({ roxyCache: urls });
+        });
+      };
+      window.addEventListener('load', function () {
+        setTimeout(sendLoaded, 8000);
+        setTimeout(sendLoaded, 60000);
+      });
+    }
+  </script>
 
   <script>
     // The theme editor's preview shares this origin's storage and sign-in
@@ -73,8 +94,8 @@
       padding: 0;
       width: 100%;
       height: 100%;
-      background: #101010;
-      color: #ffffff;
+      background: #3A0714;
+      color: #F3E6C8;
       font-family: "Segoe UI", "Helvetica Neue", sans-serif;
     }
 
@@ -84,7 +105,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      background: rgba(0, 0, 0, 0.45);
+      background: linear-gradient(180deg, #74162B, #3A0714);
       transition: opacity 180ms ease-out;
       z-index: 9999;
       pointer-events: none;
@@ -98,8 +119,8 @@
     }
 
     .moonfin-loader__logo-wrap {
-      width: 160px;
-      height: 160px;
+      width: 240px;
+      height: 120px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -109,9 +130,7 @@
     .moonfin-loader__logo {
       width: 100%;
       height: 100%;
-      transform-style: preserve-3d;
-      backface-visibility: visible;
-      animation: moonfin-logo-spin 8s linear infinite;
+      object-fit: contain;
     }
 
     .moonfin-loader__label {
@@ -121,7 +140,7 @@
       letter-spacing: 6px;
       text-transform: uppercase;
       text-align: center;
-      background: linear-gradient(90deg, #aa5cc3, #00a4dc);
+      background: linear-gradient(90deg, #F3E6C8, #D4A64A);
       -webkit-background-clip: text;
       background-clip: text;
       color: transparent;
@@ -267,12 +286,12 @@
       <div class="moonfin-loader__logo-wrap">
         <img
           class="moonfin-loader__logo"
-          src="assets/assets/icons/moonfin_logo.svg"
-          alt="Moonfin"
-          onerror="this.onerror=null;this.src='assets/icons/moonfin_logo.svg';"
+          src="assets/assets/images/logo_and_text.png"
+          alt="Roxy"
+          onerror="this.onerror=null;this.src='assets/images/logo_and_text.png';"
         >
       </div>
-      <div class="moonfin-loader__label">Loading Moonfin</div>
+      <div class="moonfin-loader__label">Loading Roxy</div>
     </div>
   </div>
   <script>

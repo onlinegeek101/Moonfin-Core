@@ -26,6 +26,7 @@ import '../../../data/services/pin_guard.dart';
 import '../../../data/services/server_pin_service.dart';
 import '../../../preference/user_preferences.dart';
 import '../../../util/focus/dpad_keys.dart';
+import '../../../util/network_errors.dart';
 import '../../../util/pin_code_util.dart';
 import '../../../util/platform_detection.dart';
 import '../../../util/server_url.dart';
@@ -38,8 +39,14 @@ import '../../widgets/login_scaffold.dart';
 import '../../widgets/pin_entry_dialog.dart';
 import '../../widgets/sign_in_qr_code.dart';
 import 'silo_password_change_dialog.dart';
+import '../../../server_ui/signin/signin_look.dart'; // server-ui
+import '../../../server_ui/signin/signin_widgets.dart'; // server-ui
+import '../../../server_ui/theme/server_ui_style.dart' show ServerUiStyle; // server-ui
 
-final _kAccent = AppColorScheme.accent;
+part '../../../server_ui/signin/login_look.dart'; // server-ui
+
+// server-ui: a getter, so it follows a theme applied after start.
+Color get _kAccent => AppColorScheme.accent;
 
 /// Asks for the PIN after a sign in when the user set one. A sign in that
 /// proved who this is clears a forgotten PIN instead of asking for it again,
@@ -173,6 +180,10 @@ class _LoginScreenState extends State<LoginScreen> {
   /// way for the old code neither signs in nor schedules another.
   int _quickConnectGeneration = 0;
 
+  /// server-ui: 1 once the code is approved (the check), 2 while the page
+  /// fades out on its way Home.
+  final _serverUiPhase = ValueNotifier<int>(0);
+
   bool get _isSilo => _server?.serverType == ServerType.silo;
 
   bool get _hasUsername => widget.prefillUsername != null;
@@ -180,16 +191,22 @@ class _LoginScreenState extends State<LoginScreen> {
   bool get _isMoonfin => ThemeRegistry.active.id == ThemeRegistry.moonfinId;
 
   Color _loginForeground(double alpha) {
-    return (_isMoonfin ? Colors.white : AppColorScheme.onSurface).withValues(
+    // server-ui: the sign-in look's ink
+    return (serverUiSignInInk() ??
+            (_isMoonfin ? Colors.white : AppColorScheme.onSurface))
+        .withValues(
       alpha: alpha,
     );
   }
 
   Color get _loginForegroundSolid {
+    if (serverUiSignInInk() case final ink?) return ink; // server-ui
     return _isMoonfin ? Colors.white : AppColorScheme.onSurface;
   }
 
   Color get _loginErrorColor {
+    // server-ui
+    if (ServerUiSignInLook.current() case final look?) return look.error;
     return _isMoonfin
         ? const Color(0xFFef4444)
         : AppColorScheme.statusRequested;
@@ -198,6 +215,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   void initState() {
     super.initState();
+    ServerUiStyle.active.addListener(_serverUiRestyle); // server-ui
     if (widget.prefillUsername != null) {
       _usernameController.text = widget.prefillUsername!;
     }
@@ -215,8 +233,14 @@ class _LoginScreenState extends State<LoginScreen> {
     _recentUsernames = [for (final user in users) user.name];
   }
 
+  // server-ui: the sign-in look follows a theme applied while it shows.
+  void _serverUiRestyle() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
+    ServerUiStyle.active.removeListener(_serverUiRestyle); // server-ui
     _usernameController.dispose();
     _passwordController.dispose();
     _usernameFocus.dispose();
@@ -229,6 +253,7 @@ class _LoginScreenState extends State<LoginScreen> {
     _allowCertFocus.dispose();
     _clientCertFocus.dispose();
     _quickConnectTimer?.cancel();
+    _serverUiPhase.dispose(); // server-ui
     super.dispose();
   }
 
@@ -471,6 +496,12 @@ class _LoginScreenState extends State<LoginScreen> {
         setState(() => _errorMessage = siloFailure.message(l10n));
         return;
       }
+      // server-ui: offline (Tailscale off, no network) gets the plain
+      // connection message, not the HTTP client's diagnostic dump.
+      if (isNetworkException(e)) {
+        setState(() => _errorMessage = l10n.unableToConnectToServer);
+        return;
+      }
       final isQcDisabled = status == 401 ||
           detail.toLowerCase().contains('disabled') ||
           detail.toLowerCase().contains('quickconnect is disabled') ||
@@ -532,6 +563,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
     final authenticated = result['Authenticated'] as bool? ?? false;
     if (authenticated) {
+      _serverUiPhase.value = 1; // server-ui
       _stopQuickConnect();
       await _signInWithQuickConnect(client, secret);
       return;
@@ -572,6 +604,7 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
     if (authResult is! Authenticated) {
+      _serverUiPhase.value = 0; // server-ui
       final l10n = AppLocalizations.of(context);
       setState(() {
         _quickConnectEnded = true;
@@ -603,6 +636,7 @@ class _LoginScreenState extends State<LoginScreen> {
         return;
       }
 
+      await _serverUiFadeToHome(); // server-ui
       if (mounted) context.go(Destinations.home);
     }
   }
@@ -864,6 +898,7 @@ class _LoginScreenState extends State<LoginScreen> {
               return;
             }
 
+            await _serverUiFadeToHome(); // server-ui
             if (mounted) context.go(Destinations.home);
             return;
           }
@@ -910,8 +945,14 @@ class _LoginScreenState extends State<LoginScreen> {
     if (_server == null) {
       return SignInBackScope(
         onBack: _navigateBack,
-        child: const Scaffold(body: Center(child: CircularProgressIndicator())),
+        child: ServerUiSignInLook.current() == null
+            ? const Scaffold(body: Center(child: CircularProgressIndicator()))
+            : const LoginBackdrop(child: SizedBox.expand()), // server-ui
       );
+    }
+
+    if (ServerUiSignInLook.current() case final look?) {
+      return _serverUiBuild(look); // server-ui
     }
 
     final l10n = AppLocalizations.of(context);

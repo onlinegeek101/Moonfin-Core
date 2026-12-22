@@ -6,6 +6,7 @@ import 'package:window_manager/window_manager.dart';
 import '../data/database/offline_database.dart';
 import '../data/services/background_download_coordinator.dart';
 import '../playback/mpv_player_registry.dart';
+import '../server_ui/web/roxy_host.dart';
 import 'platform_detection.dart';
 
 class AppExit {
@@ -40,6 +41,11 @@ class AppExit {
   }
 
   static Future<void> closeApp() async {
+    // server-ui: Roxy's web build inside Roxy-lite: the hosting app closes.
+    if (roxyHostActive) {
+      roxyHostPost({'type': 'exit'});
+      return;
+    }
     await prepareForExit();
 
     if (PlatformDetection.isAndroid) {

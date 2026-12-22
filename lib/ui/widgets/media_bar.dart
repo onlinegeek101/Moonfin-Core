@@ -35,6 +35,8 @@ import '../../preference/preference_constants.dart';
 import '../../preference/user_preferences.dart';
 import '../../server_ui/motion/motion_tokens.dart';
 import '../../server_ui/motion/motion_widgets.dart';
+import '../../server_ui/layout/media_bar_scrim.dart'; // server-ui
+import '../../server_ui/layout/media_bar_slots.dart'; // server-ui
 import '../../server_ui/server_ui_hooks.dart'; // server-ui
 import '../../server_ui/theme/server_ui_style.dart'; // server-ui
 import '../navigation/app_router.dart';
@@ -80,6 +82,12 @@ final Logger _trailerLog = Logger();
 List<Shadow> get _textShadows => [
   Shadow(blurRadius: 4, color: AppColorScheme.scrim.withValues(alpha: 0.54)),
 ];
+
+
+// roxy: sequential text swap. The outgoing block runs its animation in
+// reverse, so it is gone in the first half; the next one fades in after.
+const Curve _textSwapIn = Interval(0.5, 1.0, curve: Curves.easeOut);
+const Curve _textSwapOut = Interval(0.5, 1.0, curve: Curves.easeIn);
 
 class MediaBar extends StatefulWidget {
   /// The slide on screen, for the Mosaic sidebar's Home tile.
@@ -325,13 +333,14 @@ class _MediaBarState extends State<MediaBar>
   /// Desktop and web only, since the mask redraws with every frame of the
   /// backdrop's slow zoom.
   Widget _fadeBackdropBottom(Widget backdrop) {
-    if (!PlatformDetection.useDesktopUi) return backdrop;
+    if (!PlatformDetection.useDesktopUi && !serverUiHeroSized()) return backdrop; // server-ui: a sized banner fades on TV too
     return ShaderMask(
       blendMode: BlendMode.dstIn,
       shaderCallback: (bounds) {
-        final fade = widget.rowPeek > 0
+        final fade = serverUiHeroBottomFade(bounds.height, widget.rowPeek) ?? // server-ui
+            (widget.rowPeek > 0
             ? widget.rowPeek * 1.5
-            : bounds.height * 0.2;
+            : bounds.height * 0.2);
         return LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
@@ -1775,10 +1784,12 @@ class _MediaBarState extends State<MediaBar>
     );
 
     return switch (state) {
-      MediaBarLoading() => _wrapStatusFocus(
-          SizedBox(
-            height: widget.height,
-            child: const Center(
+      // server-ui: the slot's height includes the focus border, so the bar
+      // keeps its size when the slides arrive.
+      MediaBarLoading() => SizedBox(
+          height: widget.height,
+          child: _wrapStatusFocus(
+            const Center(
               child: CircularProgressIndicator(),
             ),
           ),
@@ -1943,7 +1954,8 @@ class _MediaBarState extends State<MediaBar>
                     opacity: _trailerVideoShown ? 0 : 1,
                     duration: const Duration(milliseconds: 250),
                     child: _fadeBackdropBottom(
-                      _BackdropLayer(items: items, currentIndex: _currentIndex),
+                      // server-ui: mediaBar.scrim, faded out with the art so the bar ends with no edge on the page's backdrop
+                      Stack(fit: StackFit.expand, children: [_BackdropLayer(items: items, currentIndex: _currentIndex), ?serverUiMediaBarScrim()]), // server-ui
                     ),
                   ),
                   ..._buildVideoOverlays(),
@@ -1965,7 +1977,7 @@ class _MediaBarState extends State<MediaBar>
                         ),
                       ),
                     ),
-                  if (currentItem != null && (!isMobile || isTablet))
+                  if (currentItem != null && (!isMobile || isTablet) && !serverUiHeroSized()) // server-ui: a sized banner stacks its logo on the info
                     Positioned(
                       top: g.logoTop,
                       left: logoLeftInset,
@@ -2028,10 +2040,19 @@ class _MediaBarState extends State<MediaBar>
                         child: motionSlideSwitcher(context,
                           alignment: AlignmentDirectional.bottomStart,
                           duration: const Duration(milliseconds: 300),
-                          child: Column(
+                          child: serverUiHeroStack( // server-ui: a sized banner's logo sits on its info card
                             key: ValueKey(
                               '${currentItem.itemId}_${_isTrailerPlaying ? 'compact' : 'full'}',
                             ),
+                            room: widget.height - widget.rowPeek - chrome.bottom - serverUiHeroTopClearance(context, TopToolbar.heightFor(context)),
+                            logoWidth: MediaBar.logoBoxWidth,
+                            logoMaxHeight: 120,
+                            logoInset: infoHorizontalInset,
+                            logo: !_isTrailerPlaying && (!isMobile || isTablet)
+                                ? _buildLogoWithShadow(currentItem.logoUrl, currentItem.title)
+                                : null,
+                            art: currentItem.artUrl(), // server-ui: mediaBar.textAfterArt
+                            info: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             mainAxisSize: MainAxisSize.min,
                             children: [
@@ -2053,7 +2074,7 @@ class _MediaBarState extends State<MediaBar>
                               _SlideInfo(
                                 item: currentItem,
                                 // Desktop and TV carry it under the logo.
-                                showRelease: isMobile && !isTablet,
+                                showRelease: (isMobile && !isTablet) || serverUiHeroSized(), // server-ui
                                 ratings: _slideRatings(currentItem),
                                 compact: _isTrailerPlaying,
                                 overlayColor: overlayColor,
@@ -2063,10 +2084,11 @@ class _MediaBarState extends State<MediaBar>
                               ),
                             ],
                           ),
+                          ), // server-ui
                         ),
                       ),
                     ),
-                  if (items.length > 1 && !PlatformDetection.useMobileUi)
+                  if (items.length > 1 && !PlatformDetection.useMobileUi && serverUiMediaBarArrows()) // server-ui: mediaBar.arrows
                     ..._buildNavArrows(
                       context,
                       items.length,
@@ -2168,6 +2190,10 @@ class _MediaBarState extends State<MediaBar>
     Widget perSlide(String id, Widget child) => stepAside(
       AnimatedSwitcher(
         duration: Duration(milliseconds: makd == null ? 300 : 500),
+        // roxy: text fades out, then the next fades in, so two titles are
+        // never drawn over each other mid-change.
+        switchInCurve: _textSwapIn,
+        switchOutCurve: _textSwapOut,
         layoutBuilder: (current, previous) => Stack(
           alignment: AlignmentDirectional.topStart,
           children: [...previous, ?current],
@@ -2824,6 +2850,8 @@ class _MediaBarState extends State<MediaBar>
                         ignoring: _isTrailerPlaying,
                         child: AnimatedSwitcher(
                           duration: const Duration(milliseconds: 500),
+                          switchInCurve: _textSwapIn, // roxy
+                          switchOutCurve: _textSwapOut,
                           layoutBuilder: (current, previous) => Stack(
                             alignment: m.touchPortrait
                                 ? Alignment.bottomCenter
@@ -2966,6 +2994,7 @@ class _MediaBarState extends State<MediaBar>
         ratings: widget.viewModel.ratingsFor(item.itemId),
         prefs: widget.prefs,
         showBadges: showBadges,
+        inlineChips: serverUiMediaBarInlineRatings(), // server-ui: mediaBar.ratings.inline
       );
 
   /// The button the remote is on, ringed only while keys drive focus.
@@ -3825,10 +3854,13 @@ class _SlideOverview extends StatelessWidget {
         ? theme.textTheme.bodySmall
         : theme.textTheme.bodyMedium;
     final lines = isMobile ? 2 : 3;
+    // server-ui: whole lines at the scaled size (a text scale above 1 cut the last line in half)
+    final fontSize = style?.fontSize ?? 14; // server-ui
     return SizedBox(
-      height: (style?.fontSize ?? 14) * 1.4 * lines,
+      height: MediaQuery.textScalerOf(context).scale(fontSize) * 1.4 * lines, // server-ui
       child: Text(
         cleanOverview(item.overview),
+        strutStyle: StrutStyle(fontSize: fontSize, height: 1.4, forceStrutHeight: true), // server-ui
         style: style?.copyWith(
           color: AppColorScheme.onSurface.withValues(alpha: 0.9),
           shadows: _textShadows,
@@ -3885,7 +3917,7 @@ class _SlideInfoCard extends StatelessWidget {
       padding: EdgeInsets.only(
         left: leftInset,
         right: rightInset,
-        bottom: isMobile ? 24 : 36,
+        bottom: isMobile ? serverUiInfoCardClearsDots(sui.padding, 24) : 36, // server-ui: a card with no padding of its own still clears the phone's slide dots
       ),
       child: compact
           ? infoCard
@@ -4013,13 +4045,14 @@ class _IndicatorDots extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final plain = serverUiMediaBarPlainDots(); // server-ui: mediaBar.dots plain
     return Center(
       widthFactor: 1,
       heightFactor: 1,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
-          color: overlayColor.withValues(alpha: overlayOpacity * 0.6),
+          color: plain ? null : overlayColor.withValues(alpha: overlayOpacity * 0.6), // server-ui
           borderRadius: AppRadius.circular(12),
         ),
         child: Row(
@@ -4029,9 +4062,9 @@ class _IndicatorDots extends StatelessWidget {
             return AnimatedContainer(
               duration: MotionTokens.of(context).fast, // server-ui:
               curve: MotionTokens.of(context).curve, // server-ui:
-              margin: const EdgeInsets.symmetric(horizontal: 4),
-              width: isActive ? 10 : 8,
-              height: isActive ? 10 : 8,
+              margin: EdgeInsets.symmetric(horizontal: plain ? 3 : 4), // server-ui
+              width: plain ? (isActive ? 7 : 6) : (isActive ? 10 : 8), // server-ui
+              height: plain ? (isActive ? 7 : 6) : (isActive ? 10 : 8), // server-ui
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: isActive

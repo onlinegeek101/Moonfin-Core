@@ -32,8 +32,16 @@ import '../../widgets/login_scaffold.dart';
 import '../../widgets/overlay_sheet.dart';
 import '../../widgets/server_type_icon.dart';
 import 'add_server_dialog.dart';
+import '../../../server_ui/signin/signin_look.dart'; // server-ui
+import '../../../server_ui/signin/signin_widgets.dart'; // server-ui
+import '../../../server_ui/web/roxy_web.dart'; // server-ui
+import '../../../server_ui/web/roxy_host.dart'; // server-ui
+import '../../../server_ui/theme/server_ui_style.dart' show ServerUiStyle; // server-ui
 
-final _kAccent = AppColorScheme.accent;
+part '../../../server_ui/signin/server_select_look.dart'; // server-ui
+
+// server-ui: a getter, so it follows a theme applied after start.
+Color get _kAccent => AppColorScheme.accent;
 
 class ServerSelectScreen extends StatefulWidget {
   const ServerSelectScreen({super.key});
@@ -75,7 +83,10 @@ class _ServerSelectScreenState extends State<ServerSelectScreen> {
   String? get _webDefaultServerUrl {
     if (!PlatformDetection.isWeb) return null;
     final normalized = normalizeServerBaseUrl(
-      webRuntimeConfig.defaultServerUrl?.trim() ?? '',
+      // server-ui: a path resolves against the page; else the PWA's own
+      roxyWebResolveAddress(webRuntimeConfig.defaultServerUrl) ??
+          roxyWebDefaultServer() ??
+          '',
     );
     return normalized.isEmpty ? null : normalized;
   }
@@ -88,6 +99,12 @@ class _ServerSelectScreenState extends State<ServerSelectScreen> {
     );
     if (forced.isNotEmpty) return forced;
 
+    // server-ui: inside Roxy-lite, the app's server.
+    if (roxyHostSession() case final host?) {
+      final address = normalizeServerBaseUrl(host.serverUrl);
+      if (address.isNotEmpty) return address;
+    }
+
     if (_isWebPluginMode) {
       final origin = normalizeServerBaseUrl(Uri.base.origin);
       if (origin.isNotEmpty) return origin;
@@ -97,12 +114,17 @@ class _ServerSelectScreenState extends State<ServerSelectScreen> {
   }
 
   Color _loginForeground(double alpha) {
-    return (_isMoonfin ? Colors.white : AppColorScheme.onSurface).withValues(
+    // server-ui: the sign-in look's ink
+    return (serverUiSignInInk() ??
+            (_isMoonfin ? Colors.white : AppColorScheme.onSurface))
+        .withValues(
       alpha: alpha,
     );
   }
 
   Color get _loginErrorColor {
+    // server-ui
+    if (ServerUiSignInLook.current() case final look?) return look.error;
     return _isMoonfin
         ? const Color(0xFFef4444)
         : AppColorScheme.statusRequested;
@@ -142,6 +164,7 @@ class _ServerSelectScreenState extends State<ServerSelectScreen> {
   @override
   void initState() {
     super.initState();
+    ServerUiStyle.active.addListener(_serverUiRestyle); // server-ui
     _additionSub = _serverRepo.additionState.listen(_onAdditionState);
     _loadServers();
     _startDiscovery();
@@ -161,8 +184,14 @@ class _ServerSelectScreenState extends State<ServerSelectScreen> {
     }
   }
 
+  // server-ui: the sign-in look follows a theme applied while it shows.
+  void _serverUiRestyle() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
+    ServerUiStyle.active.removeListener(_serverUiRestyle); // server-ui
     _firstServerFocus.dispose();
     _addServerFocus.dispose();
     _addressController.dispose();
@@ -189,11 +218,11 @@ class _ServerSelectScreenState extends State<ServerSelectScreen> {
     if (!mounted || _attemptedAutoConnect) return;
 
     final configuredAddress = _webAutoConnectServerUrl;
-    if (configuredAddress == null) return;
+    if (configuredAddress == null) return _serverUiConnectDefault(); // server-ui
 
     _attemptedAutoConnect = true;
 
-    if (_isWebPluginMode) {
+    if (_isWebPluginMode || roxyHostActive) { // server-ui: host session
       final autoLoggedIn = await _tryAutoLoginFromJellyfinCredentials(
         preferredAddress: configuredAddress,
       );
@@ -221,6 +250,37 @@ class _ServerSelectScreenState extends State<ServerSelectScreen> {
         _isConnecting = false;
         _errorMessage = AppLocalizations.of(context).unableToConnectToServer;
       });
+    }
+  }
+
+  // server-ui: the PWA's own server (ROXY_DEFAULT_SERVER or ?server=): a
+  // fresh browser goes straight to its Sign In, once per page load.
+  Future<void> _serverUiConnectDefault() async {
+    final address = normalizeServerBaseUrl(roxyWebDefaultServer() ?? '');
+    if (address.isEmpty || !roxyWebTakeAutoConnect()) return;
+    _attemptedAutoConnect = true;
+    // A sign-in link (/m/<token>) leaves a one-shot session in
+    // moonfin_bootstrap_credentials: sign straight into that profile.
+    if (await _tryAutoLoginFromJellyfinCredentials(preferredAddress: address)) {
+      return;
+    }
+    if (!mounted) return;
+    var server = _findServerByAddress(address);
+    if (server == null) {
+      setState(() => _isConnecting = true);
+      try {
+        server = await _addServerWithoutAutoNavigation(address);
+      } catch (_) {
+        if (!mounted) return;
+        setState(() {
+          _isConnecting = false;
+          _errorMessage = AppLocalizations.of(context).unableToConnectToServer;
+        });
+        return;
+      }
+    }
+    if (server != null && mounted) {
+      context.go('${Destinations.server}?serverId=${server.id}');
     }
   }
 
@@ -267,7 +327,7 @@ class _ServerSelectScreenState extends State<ServerSelectScreen> {
       final resolvedUserName = (currentUser.name ?? '').trim();
       final user = PrivateUser(
         id: resolvedUserId,
-        name: resolvedUserName.isNotEmpty ? resolvedUserName : 'Moonfin User',
+        name: resolvedUserName.isNotEmpty ? resolvedUserName : 'Roxy User', // roxy: brand
         serverId: server.id,
         accessToken: credentials.accessToken,
         lastUsed: DateTime.now(),
@@ -548,6 +608,9 @@ class _ServerSelectScreenState extends State<ServerSelectScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (ServerUiSignInLook.current() case final look?) {
+      return _serverUiBuild(look); // server-ui
+    }
     final servers = _serverRepo.servers;
     final l10n = AppLocalizations.of(context);
 
@@ -559,7 +622,7 @@ class _ServerSelectScreenState extends State<ServerSelectScreen> {
       footer: Padding(
         padding: const EdgeInsets.only(top: 16),
         child: Text(
-          l10n.appVersionFooter(AppBeta.label(_deviceInfo.appVersion)),
+          l10n.appVersionFooter(AppBeta.label(_deviceInfo.appVersion)).replaceFirst('Moonfin', 'Roxy'), // branding: the app's own name; Moonfin is credited in About
           style: Theme.of(
             context,
           ).textTheme.bodySmall?.copyWith(color: _loginForeground(0.4)),
@@ -837,11 +900,15 @@ class _FocusableTile extends StatefulWidget {
   final VoidCallback? onLongPress;
   final FocusNode? focusNode;
 
+  /// server-ui: draws the tile itself, lit or not, in place of [child].
+  final Widget Function(bool focused)? serverUiBuilder;
+
   const _FocusableTile({
     required this.child,
     required this.onTap,
     this.onLongPress,
     this.focusNode,
+    this.serverUiBuilder,
   });
 
   @override
@@ -867,6 +934,8 @@ class _FocusableTileState extends State<_FocusableTile> {
         ? Colors.white.withValues(alpha: 0.05)
         : AppColorScheme.onSurface.withValues(alpha: 0.05);
   }
+
+  void _serverUiSetFocused(bool f) => setState(() => _focused = f); // server-ui
 
   @override
   void dispose() {
@@ -924,6 +993,7 @@ class _FocusableTileState extends State<_FocusableTile> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.serverUiBuilder != null) return _serverUiTile(); // server-ui
     final radius = AppRadius.circular(12);
     return Material(
       color: _focused ? _kAccent.withValues(alpha: 0.18) : _tileIdleColor(),

@@ -179,7 +179,7 @@ class _FrostedButtonFaceState extends State<_FrostedButtonFace> {
           ? AppColorScheme.onButtonFocused
           : AppColorScheme.onAccent);
       return AnimatedScale(
-        scale: focused ? 1.06 : 1,
+        scale: sui.scale ?? (focused ? 1.06 : 1), // server-ui
         duration: duration,
         curve: MotionTokens.of(context).curve, // server-ui:
         child: AnimatedContainer(
@@ -195,7 +195,8 @@ class _FrostedButtonFaceState extends State<_FrostedButtonFace> {
             borderRadius: AppRadius.circular(sui.radius ?? size / 2), // server-ui
             border: sui.border(), // server-ui
             boxShadow: [
-              if (focused)
+              if (sui.shadow case final shadow?) shadow // server-ui: a soft shadow, no ring
+              else if (focused)
                 BoxShadow(
                   color: AppColorScheme.buttonFocused.withValues(alpha: 0.3),
                   spreadRadius: 4,
@@ -233,7 +234,9 @@ class _FrostedButtonFaceState extends State<_FrostedButtonFace> {
     }
 
     final Color color;
-    if (widget.isActive && widget.icon == Icons.favorite) {
+    if (sui.monochrome == true && sui.foreground != null) { // server-ui: one ink, active or not
+      color = sui.foreground!;
+    } else if (widget.isActive && widget.icon == Icons.favorite) {
       color = const Color(0xFFFF375F);
     } else if (widget.isActive) {
       color = widget.activeColor ?? AppColorScheme.accent;
@@ -241,7 +244,7 @@ class _FrostedButtonFaceState extends State<_FrostedButtonFace> {
       color = sui.foreground ?? AppColorScheme.onButtonNormal; // server-ui
     }
     final face = AnimatedScale(
-      scale: focused ? 1.12 : 1,
+      scale: sui.scale ?? (focused ? 1.12 : 1), // server-ui
       duration: duration,
       curve: MotionTokens.of(context).curve, // server-ui:
       child: AnimatedContainer(
@@ -254,6 +257,7 @@ class _FrostedButtonFaceState extends State<_FrostedButtonFace> {
             alpha: focused ? 0.32 : 0,
           ),
           border: sui.border(), // server-ui
+          boxShadow: [?sui.shadow], // server-ui
         ),
         child: Center(
           child: widget.iconBuilder != null

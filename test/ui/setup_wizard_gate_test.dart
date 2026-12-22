@@ -6,6 +6,7 @@ import 'package:moonfin/data/services/media_server_client_factory.dart';
 import 'package:moonfin/data/services/plugin_sync_service.dart';
 import 'package:moonfin/preference/preference_constants.dart';
 import 'package:moonfin/preference/user_preferences.dart';
+import 'package:moonfin/server_ui/layout/pref_defaults.dart';
 import 'package:moonfin/ui/screens/setup/setup_wizard_gate.dart';
 import 'package:moonfin/util/platform_detection.dart';
 import 'package:server_core/server_core.dart';
@@ -75,6 +76,9 @@ void main() {
   const serverKey = 'http://server_user';
 
   setUp(() async {
+    // server-ui: Roxy skips the wizard; these test the stock gate.
+    debugServerUiSkipsSetupWizard = false;
+    addTearDown(() => debugServerUiSkipsSetupWizard = true);
     // The wizard only ever runs with somebody signed in, and the settings it
     // asks about are stored per server and user. Without a scope to write into
     // they would land on unscoped keys and none of this would be realistic.

@@ -34,6 +34,7 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(find.byType(Text), findsNWidgets(7));
+    await tester.pump(const Duration(milliseconds: 200)); // server-ui: the cards' fade-in
     expect(tester.binding.hasScheduledFrame, isFalse);
   });
 

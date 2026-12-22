@@ -1432,9 +1432,9 @@ class MediaBarRepository {
       posterUrl: posterUrl,
       officialRating: data['OfficialRating'] as String?,
       year: data['ProductionYear'] as int?,
-      genres:
+      genres: serverUiBarGenres(data, // server-ui: a home video's tags stand in for its genres
           (data['Genres'] as List?)?.cast<String>().take(3).toList() ??
-          const [],
+          const []),
       runtime: runTimeTicks != null
           ? Duration(microseconds: runTimeTicks ~/ 10)
           : null,

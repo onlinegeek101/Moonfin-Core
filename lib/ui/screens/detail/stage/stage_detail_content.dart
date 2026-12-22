@@ -20,6 +20,7 @@ import '../detail_layout_metrics.dart';
 import '../detail_page.dart';
 import '../item_detail_screen.dart';
 import '../detail_hold.dart';
+import '../../../../server_ui/detail/detail_page_content.dart'; // server-ui
 
 /// The poster-led detail screen. On a TV or desktop the poster stands on the
 /// left with play and the other buttons under it, and the title, ratings,
@@ -631,6 +632,6 @@ class _StageDetailContentState extends StagePageState<StageDetailContent> {
     final reviews = reviewsSection(sections, l10n);
     if (reviews != null) out.add(reviews);
     out.addAll(seerrSections(sections, l10n));
-    return out;
+    return serverUiPageSections(out); // server-ui: detailContent
   }
 }
