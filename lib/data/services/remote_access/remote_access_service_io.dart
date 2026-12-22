@@ -194,6 +194,11 @@ class RemoteAccessService extends ChangeNotifier {
     }
 
     onStep?.call('Joining');
+    // "Try again" after a later step failed: the one-time key is spent, so
+    // keep the node it already joined.
+    if (_joinedKey == authKey && _port != null && _enrollment?.target == target) {
+      return _onTunnel(serverUrl, _port!);
+    }
     await _stop();
     // A node from an earlier enrollment would ignore the new key.
     final state = Directory(await _stateDir());
@@ -283,6 +288,8 @@ class RemoteAccessService extends ChangeNotifier {
   /// any server reachable yet, and returns [serverUrl] as reached through the
   /// tunnel. Call [bindServer] once the server is saved, or the join is
   /// forgotten on the next start.
+  String? _joinedKey;
+
   Future<String> joinWithKey({
     required String authKey,
     required String serverUrl,
@@ -300,6 +307,11 @@ class RemoteAccessService extends ChangeNotifier {
         'This build of Roxy has no built-in Tailscale',
       );
     }
+    // "Try again" after a later step failed: the one-time key is spent, so
+    // keep the node it already joined.
+    if (_joinedKey == authKey && _port != null && _enrollment?.target == target) {
+      return _onTunnel(serverUrl, _port!);
+    }
     await _stop();
     // A node from an earlier enrollment would ignore the new key.
     final state = Directory(await _stateDir());
@@ -314,6 +326,7 @@ class RemoteAccessService extends ChangeNotifier {
     );
     final port = await _start(pending, authKey: authKey);
     _enrollment = pending;
+    _joinedKey = authKey;
     return _onTunnel(serverUrl, port);
   }
 
