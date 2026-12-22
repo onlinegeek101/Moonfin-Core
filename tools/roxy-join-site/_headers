@@ -1,2 +1,4 @@
-/.well-known/assetlinks.json
-  Content-Type: application/json
+/*
+  Referrer-Policy: no-referrer
+  X-Robots-Tag: noindex
+  Cache-Control: no-store
