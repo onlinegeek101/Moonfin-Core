@@ -195,6 +195,61 @@ void main() {
     ).called(1);
   });
 
+  group('voice search', () {
+    void searchReturns(List<Map<String, dynamic>> found) {
+      when(
+        () => items.getItems(
+          searchTerm: any(named: 'searchTerm'),
+          includeItemTypes: any(named: 'includeItemTypes'),
+          recursive: any(named: 'recursive'),
+          limit: any(named: 'limit'),
+          fields: any(named: 'fields'),
+          enableImageTypes: any(named: 'enableImageTypes'),
+          imageTypeLimit: any(named: 'imageTypeLimit'),
+        ),
+      ).thenAnswer((_) async => {'Items': found});
+    }
+
+    test('"play Moana on Sienna" sends Moana to Sienna', () async {
+      searchReturns([
+        {'Id': 'm2', 'Name': 'Moana 2', 'Type': 'Movie'},
+        {'Id': 'moana', 'Name': 'Moana (2016)', 'Type': 'Movie'},
+      ]);
+      expect(
+        await CarWatchBrowse().voiceMatch('Moana on Sienna', client),
+        'lp|car|moana',
+      );
+      verify(
+        () => items.getItems(
+          searchTerm: 'moana',
+          includeItemTypes: any(named: 'includeItemTypes'),
+          recursive: any(named: 'recursive'),
+          limit: any(named: 'limit'),
+          fields: any(named: 'fields'),
+          enableImageTypes: any(named: 'enableImageTypes'),
+          imageTypeLimit: any(named: 'imageTypeLimit'),
+        ),
+      ).called(1);
+    });
+
+    test('a weak match is left to music', () async {
+      searchReturns([
+        {'Id': 'x', 'Name': 'The Best of Moana Songs', 'Type': 'Video'},
+      ]);
+      expect(await CarWatchBrowse().voiceMatch('moana', client), isNull);
+    });
+
+    test('search results list videos for Sienna', () async {
+      searchReturns([
+        {'Id': 'frozen', 'Name': 'Frozen', 'Type': 'Movie'},
+        {'Id': 'pooh', 'Name': 'Pooh', 'Type': 'Series'},
+      ]);
+      final found = await CarWatchBrowse().search('fro', client);
+      expect(found.map((i) => i.id), ['lp|car|frozen', 'lpseries|car|pooh']);
+      expect(found.first.extras?[_group], 'On Sienna');
+    });
+  });
+
   test('with no server only the downloads show', () async {
     final page = await CarWatchBrowse().children(CarWatchBrowse.tabId, null);
     expect(page.map((i) => i.id), ['lp|car|moana']);

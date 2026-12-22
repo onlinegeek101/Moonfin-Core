@@ -483,6 +483,119 @@ class CarWatchBrowse {
     );
   }
 
+  static const _searchTypes = ['Movie', 'Series', 'Episode', 'Video'];
+
+  /// [query] without a trailing "on <player>" or "in the car", which a
+  /// spoken request often carries.
+  static String _cleanQuery(
+    String query,
+    Iterable<PairedLinkedPlayer> players,
+  ) {
+    var q = query.trim().toLowerCase();
+    for (final suffix in [
+      for (final p in players) ...[
+        ' on ${p.name.toLowerCase()}',
+        ' in ${p.name.toLowerCase()}',
+      ],
+      ' in the car',
+      ' on the car',
+      ' on the tv',
+    ]) {
+      if (q.endsWith(suffix))
+        q = q.substring(0, q.length - suffix.length).trim();
+    }
+    return q;
+  }
+
+  Future<List<Map<String, dynamic>>> _searchVideos(
+    MediaServerClient client,
+    String query,
+  ) async {
+    final data = await client.itemsApi
+        .getItems(
+          searchTerm: query,
+          includeItemTypes: _searchTypes,
+          recursive: true,
+          limit: 24,
+          fields: _fields,
+          enableImageTypes: 'Primary',
+          imageTypeLimit: 1,
+        )
+        .timeout(catalogTimeout);
+    return _itemsOf(data);
+  }
+
+  /// Videos matching [query] for the car's search results, to play on the
+  /// car player used last. Empty when no car player is paired.
+  Future<List<MediaItem>> search(String query, MediaServerClient client) async {
+    if (!isAvailable) return const [];
+    final player = _players().first;
+    final q = _cleanQuery(query, [player]);
+    if (q.isEmpty) return const [];
+    try {
+      final group = currentAppLocalizations().carWatchOnPlayer(player.name);
+      return [
+        for (final raw in await _searchVideos(client, q))
+          if (raw['Type'] == 'Series')
+            MediaItem(
+              id: 'lpseries|${player.deviceId}|${raw['Id']}',
+              title: raw['Name']?.toString() ?? '',
+              playable: false,
+              artUri: CarArtwork.instance.wrap(_artFor(client, _asItem(raw))),
+              extras: {..._listHints, _kGroupTitle: group},
+            )
+          else
+            _leaf(player, raw, client: client, group: group),
+      ];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// The video a spoken request like "play Moana" means, as a Watch media
+  /// id for the car player used last, or null when nothing's title matches
+  /// well enough (the request is then treated as music). A show plays its
+  /// next episode.
+  Future<String?> voiceMatch(String query, MediaServerClient client) async {
+    if (!isAvailable) return null;
+    final players = _players();
+    final player = players.first;
+    final q = _cleanQuery(query, players);
+    if (q.isEmpty) return null;
+    try {
+      final results = await _searchVideos(client, q);
+      int score(Map<String, dynamic> raw) {
+        final name = raw['Name']?.toString().toLowerCase() ?? '';
+        final bare = name.replaceAll(RegExp(r'\s*\(\d{4}\)$'), '');
+        if (name == q || bare == q) return 3;
+        if (name.startsWith(q) || bare.startsWith(q)) return 2;
+        return name.contains(q) ? 1 : 0;
+      }
+
+      Map<String, dynamic>? best;
+      var bestScore = 0;
+      for (final raw in results) {
+        final s = score(raw);
+        if (s > bestScore) {
+          best = raw;
+          bestScore = s;
+        }
+      }
+      // A title that only contains the words is too weak to beat music.
+      if (best == null || bestScore < 2) return null;
+      var itemId = best['Id'].toString();
+      if (best['Type'] == 'Series') {
+        final episodes = await _episodes(player, client, itemId);
+        if (episodes.isEmpty) return null;
+        return episodes.first.id;
+      }
+      _listed[itemId] = best;
+      return 'lp|${player.deviceId}|$itemId';
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// The video's own image, else its show's poster. Null when neither has
   /// one, so the dash keeps its placeholder.
   static String? _artFor(

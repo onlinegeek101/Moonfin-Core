@@ -1057,6 +1057,16 @@ class MoonfinAudioHandler extends BaseAudioHandler
     Map<String, dynamic>? extras,
   ]) async {
     _ensureBound();
+    // "Play Moana" goes to the car player when a video's title matches,
+    // unless the request was asked as music.
+    final focus = extras?['android.intent.extra.focus']?.toString() ?? '';
+    if (CarWatchBrowse.isAvailable && !focus.contains('audio')) {
+      final client = await _browse.activeClient();
+      final videoId = client == null
+          ? null
+          : await _browse.watch.voiceMatch(query, client);
+      if (videoId != null) return playFromMediaId(videoId);
+    }
     final request = await _browse.resolveSearchPlay(query);
     if (request == null) {
       _pushErrorState('Nothing found for "$query"');

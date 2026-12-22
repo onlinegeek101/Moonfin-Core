@@ -1619,10 +1619,15 @@ class MediaBrowseService {
     }
   }
 
+  /// The signed-in server's client, for the Watch tab's voice search.
+  Future<MediaServerClient?> activeClient() => _client();
+
   Future<List<MediaItem>> search(String query) async {
     await CarArtwork.instance.ensureReady();
     final client = await _client();
     if (client == null || query.trim().isEmpty) return const [];
+    // Videos to watch on the car player come first, then music.
+    final videos = await watch.search(query, client);
     final serverId = _serverIdOf(client);
     try {
       final matches = await _searchItems(client, serverId, query);
@@ -1642,9 +1647,9 @@ class MediaBrowseService {
           },
       ];
       await CarArtwork.instance.persistHosts();
-      return results;
+      return [...videos, ...results];
     } catch (_) {
-      return const [];
+      return videos;
     }
   }
 
