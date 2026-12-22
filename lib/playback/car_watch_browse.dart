@@ -33,6 +33,7 @@ class CarWatchBrowse {
   /// The last listed raw item per id, so a pick shows its title and art on
   /// Now Playing straight away instead of waiting for the car player.
   final Map<String, Map<String, dynamic>> _listed = {};
+  final Map<String, MediaItem> _listedLeaves = {};
 
   static const tabId = 'tab|watch';
 
@@ -365,8 +366,10 @@ class CarWatchBrowse {
             imageTypeLimit: 1,
           )
           .timeout(catalogTimeout);
+      final found = _itemsOf(data);
+      if (found.isEmpty && !shelf) return [_nothing(player)];
       return [
-        for (final raw in _itemsOf(data))
+        for (final raw in found)
           if (raw['Type'] == 'Series')
             MediaItem(
               id: 'lpseries|${player.deviceId}|${raw['Id']}',
@@ -406,6 +409,7 @@ class CarWatchBrowse {
           )
           .timeout(catalogTimeout);
       final raw = _itemsOf(data);
+      if (raw.isEmpty) return [_nothing(player)];
       final next = raw.indexWhere((e) => !_asItem(e).isPlayed);
       final ordered = next <= 0
           ? raw
@@ -417,6 +421,14 @@ class CarWatchBrowse {
       return const [];
     }
   }
+
+  /// Stands in for an empty list, which the car would otherwise show as
+  /// its stock "Media isn't available".
+  MediaItem _nothing(PairedLinkedPlayer player) => MediaItem(
+    id: 'msg|watch-empty',
+    title: currentAppLocalizations().carWatchNothing(player.name),
+    playable: false,
+  );
 
   static AggregatedItem _asItem(Map<String, dynamic> raw) =>
       AggregatedItem(id: raw['Id'].toString(), serverId: '', rawData: raw);
@@ -456,7 +468,8 @@ class CarWatchBrowse {
         : (percent != null && percent > 0)
         ? _partiallyPlayed
         : _notPlayed;
-    return MediaItem(
+    if (_listedLeaves.length > 2000) _listedLeaves.clear();
+    return _listedLeaves['lp|${player.deviceId}|${item.id}'] = MediaItem(
       id: 'lp|${player.deviceId}|${item.id}',
       // On a poster an episode reads best under its show's name.
       title: isEpisode && cover && series != null ? series : item.name,
@@ -631,6 +644,17 @@ class CarWatchBrowse {
       }
     } catch (_) {}
     return null;
+  }
+
+  /// What Now Playing shows for [mediaId] while it's being sent: the
+  /// listed title and art, on the player. Null when it wasn't listed.
+  MediaItem? nowPlayingItem(String mediaId) {
+    final leaf = _listedLeaves[mediaId];
+    final player = _player(mediaId.split('|').elementAtOrNull(1) ?? '');
+    if (leaf == null || player == null) return null;
+    return leaf.copyWith(
+      album: currentAppLocalizations().carWatchOnPlayer(player.name),
+    );
   }
 
   /// The name of the player [mediaId] plays on, or null when it isn't a

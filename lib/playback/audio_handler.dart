@@ -999,8 +999,25 @@ class MoonfinAudioHandler extends BaseAudioHandler
         _pushErrorState(_unavailableMessage);
         return;
       }
+      // Music in the car keeps playing: the video is for the rear screen,
+      // so only a note says where it went.
+      if (_hasLocalItem) {
+        playbackState.add(playbackState.value.copyWith(
+          updatePosition: _manager.state.position,
+          errorMessage: l10n.carWatchSending(name),
+        ));
+        final sent = await _browse.watch.play(mediaId, serverId: serverId);
+        playbackState.add(playbackState.value.copyWith(
+          updatePosition: _manager.state.position,
+          errorCode: sent ? null : _errorCodeAppError,
+          errorMessage: sent ? null : l10n.carWatchUnreachable(name),
+        ));
+        return;
+      }
       // Reaching the car player can take a few seconds, so the dash shows
-      // where the video is going instead of a bare spinner.
+      // the video and where it's going instead of a bare spinner.
+      final picked = _browse.watch.nowPlayingItem(mediaId);
+      if (picked != null) mediaItem.add(picked);
       playbackState.add(PlaybackState(
         controls: const [],
         systemActions: const {},
@@ -1294,6 +1311,8 @@ Future<void> initAudioService({
       androidNotificationIcon: 'drawable/ic_notification',
       androidBrowsableRootExtras: {
         AndroidContentStyle.supportedKey: true,
+        // Shows the car's search button; results come from search().
+        'android.media.browse.SEARCH_SUPPORTED': true,
         AndroidContentStyle.browsableHintKey:
             AndroidContentStyle.categoryListItemHintValue,
         AndroidContentStyle.playableHintKey:
