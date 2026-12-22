@@ -282,9 +282,9 @@ class MediaBarRepository {
         excludedGenres,
         sortOrder,
       );
-      if (items.isEmpty) {
-        return const MediaBarError('No items with backdrop images found');
-      }
+      // Nothing with backdrop art (e.g. a profile that only sees home
+      // videos): an empty bar, which Home leaves out, rather than an error.
+      if (items.isEmpty) return const MediaBarReady([]);
       return MediaBarReady(items);
     } catch (e) {
       final firstLibraryItems = await _fetchItemsFromFirstSeriesOrMoviesLibrary(
