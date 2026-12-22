@@ -240,12 +240,13 @@ void registerAppModule() {
     () => CastService(
       [
         RemoteSessionCastProvider(_getIt<MediaServerClientFactory>()),
-        if (PlayServicesNearbyLink.isSupported)
-          LinkedPlayerCastProvider(
-            store: _getIt<LinkedPlayerStore>(),
-            controller: _getIt<LinkedPlayerController>(),
-            clientFor: _getIt<MediaServerClientFactory>().getClientIfExists,
-          ),
+        // Car players are offered wherever a server can reach them; the
+        // Nearby fallback only runs where Nearby works.
+        LinkedPlayerCastProvider(
+          store: _getIt<LinkedPlayerStore>(),
+          controller: _getIt<LinkedPlayerController>(),
+          clientFor: _getIt<MediaServerClientFactory>().getClientIfExists,
+        ),
         GoogleCastProvider(
           _getIt<NativeCastChannel>(),
           _getIt<MediaServerClientFactory>(),
