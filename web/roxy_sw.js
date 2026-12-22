@@ -3,7 +3,7 @@
 // Roxy still opens and shows its own "can't reach the server" state instead
 // of the browser's error page. Media-server (/jf) and UI-server (/ui) calls
 // are never cached: they fail fast and the app handles that.
-const CACHE = 'roxy-shell-v3';
+const CACHE = 'roxy-shell-v4';
 const API = /\/(jf|ui)(\/|$)/;
 // Only app files are cached: a path ending in "/" or a file extension. Server
 // probes the app makes against this origin (/System/Info/Public and friends)
@@ -16,8 +16,6 @@ const PRECACHE = ['./', 'flutter_bootstrap.js', 'main.dart.js', 'manifest.json',
   'drift_worker.js', 'sqlite3.wasm', 'canvaskit/canvaskit.js', 'canvaskit/canvaskit.wasm',
   'canvaskit/chromium/canvaskit.js', 'canvaskit/chromium/canvaskit.wasm',
   'assets/FontManifest.json', 'assets/AssetManifest.bin.json'];
-// Fresh code when online, cached code when not.
-const FRESH_FIRST = /(\/|index\.html|flutter_bootstrap\.js|main\.dart\.js|version\.json|manifest\.json|config\.json)$/;
 
 self.addEventListener('install', (e) => {
   self.skipWaiting();
@@ -35,10 +33,7 @@ function timeout(ms) { return new Promise((_, rej) => setTimeout(() => rej(new E
 
 async function freshFirst(req, event) {
   const cache = await caches.open(CACHE);
-  // The download keeps going and lands in the cache even when the timeout
-  // answers first from the old copy, so a slow link (a TV box pulling the
-  // multi-megabyte main.dart.js) gets the new build on the next open
-  // instead of staying on the old one forever.
+  // Network first for every app file, saved for offline as it arrives.
   let saved = Promise.resolve();
   const network = fetch(req).then((res) => {
     if (res.ok) saved = cache.put(req, res.clone()).catch(() => {});
@@ -46,7 +41,14 @@ async function freshFirst(req, event) {
   });
   if (event) event.waitUntil(network.then(() => saved, () => {}));
   try {
-    return await Promise.race([network, timeout(3000)]);
+    // Only the page itself gives up on a slow network and falls back, so a
+    // dead connection opens Roxy quickly. App files wait for the network:
+    // mixing one build's main.dart.js with another's icon font or assets
+    // breaks the app (every icon became an empty box), so the cache only
+    // answers when the network can't.
+    return await (req.mode === 'navigate'
+      ? Promise.race([network, timeout(3000)])
+      : network);
   } catch (_) {
     const hit = await cache.match(req, { ignoreSearch: true }) ||
       (req.mode === 'navigate' ? await cache.match('./') : undefined);
@@ -55,13 +57,6 @@ async function freshFirst(req, event) {
   }
 }
 
-async function cacheFirst(req) {
-  const cache = await caches.open(CACHE);
-  const hit = await cache.match(req);
-  const update = fetch(req).then((res) => { if (res.ok) cache.put(req, res.clone()); return res; });
-  if (hit) { update.catch(() => {}); return hit; }
-  return update;
-}
 
 // The page sends the files it loaded (the first visit loads before this
 // worker controls it), so the whole app is cached, not just what came after.
@@ -87,5 +82,5 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (!isShell(url)) return;
-  e.respondWith(req.mode === 'navigate' || FRESH_FIRST.test(url.pathname) ? freshFirst(req, e) : cacheFirst(req));
+  e.respondWith(freshFirst(req, e));
 });
