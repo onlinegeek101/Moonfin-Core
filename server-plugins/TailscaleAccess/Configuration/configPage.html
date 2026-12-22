@@ -38,6 +38,10 @@
                 <div class="inputContainer">
                     <input is="emby-input" type="text" id="ControlUrl" label="Control server (blank for Tailscale)" />
                 </div>
+                <div class="inputContainer">
+                    <input is="emby-input" type="text" id="AllowedApps" label="Apps allowed to use this (app ids)" />
+                    <div class="fieldDescription">Only these apps see the plugin; every other Jellyfin app gets "not found". Blank allows any app.</div>
+                </div>
                 <h3>Who can turn it on</h3>
                 <div class="fieldDescription">Nobody ticked means every user.</div>
                 <div id="UserList"></div>
@@ -73,7 +77,7 @@
         (function () {
             var pluginId = '4f6c1d0e-7b2a-4c55-9a39-1f3a0c8e5d21';
             var page = document.querySelector('#TailscaleAccessConfigPage');
-            var fields = ['TargetAddress', 'Tags', 'OAuthClientId', 'OAuthClientSecret', 'KeyExpirySeconds', 'ControlUrl', 'ApiAccessToken', 'ShareDeviceName'];
+            var fields = ['TargetAddress', 'Tags', 'OAuthClientId', 'OAuthClientSecret', 'KeyExpirySeconds', 'ControlUrl', 'ApiAccessToken', 'ShareDeviceName', 'AllowedApps'];
 
             page.addEventListener('pageshow', function () {
                 Dashboard.showLoadingMsg();

@@ -8,6 +8,7 @@ import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:ffi/ffi.dart';
 import 'package:flutter/foundation.dart';
+import 'package:package_info_plus/package_info_plus.dart' as pkg;
 import 'package:path_provider/path_provider.dart';
 import 'package:server_core/server_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -92,12 +93,21 @@ class RemoteAccessService extends ChangeNotifier {
     return dir.path;
   }
 
-  Dio _dio(MediaServerClient client) => Dio(
+  /// The plugin answers only the apps on its allowed list, which it reads
+  /// from this header (the Android application id).
+  static String? _appId;
+  static Future<String> _appHeader() async =>
+      _appId ??= (await pkg.PackageInfo.fromPlatform()).packageName;
+
+  Future<Dio> _dio(MediaServerClient client) async => Dio(
     BaseOptions(
       baseUrl: client.baseUrl,
       connectTimeout: const Duration(seconds: 10),
       receiveTimeout: const Duration(seconds: 60),
-      headers: serverAuthHeaders(client),
+      headers: {
+        ...serverAuthHeaders(client),
+        'X-Tailscale-Access-App': await _appHeader(),
+      },
     ),
   );
 
@@ -105,7 +115,8 @@ class RemoteAccessService extends ChangeNotifier {
   /// plugin isn't installed.
   Future<RemoteAccessServerInfo?> serverInfo(MediaServerClient client) async {
     try {
-      final res = await _dio(client).get<dynamic>('/TailscaleAccess/Info');
+      final res = await (await _dio(client))
+          .get<dynamic>('/TailscaleAccess/Info');
       return RemoteAccessServerInfo.fromJson(res.data);
     } on DioException catch (e) {
       if (e.response?.statusCode == 404) return null;
@@ -151,7 +162,7 @@ class RemoteAccessService extends ChangeNotifier {
     await _download(client, lib.path, lib.sha256);
 
     onStep?.call('Getting a key');
-    final res = await _dio(client).post<dynamic>(
+    final res = await (await _dio(client)).post<dynamic>(
       '/TailscaleAccess/Enroll',
       data: {'DeviceName': client.deviceInfo.name},
     );
@@ -191,7 +202,7 @@ class RemoteAccessService extends ChangeNotifier {
     await file.parent.create(recursive: true);
     final tmp = File('${file.path}.part');
     if (tmp.existsSync()) await tmp.delete();
-    await _dio(client).download('/$path', tmp.path);
+    await (await _dio(client)).download('/$path', tmp.path);
     final got = await _sha256(tmp);
     if (got != sha256Hex) {
       await tmp.delete();

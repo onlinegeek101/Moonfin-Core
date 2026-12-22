@@ -21,6 +21,13 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Custom control server (e.g. Headscale). Empty means Tailscale's.</summary>
     public string ControlUrl { get; set; } = string.Empty;
 
+    /// <summary>
+    /// Android app ids (sent as the X-Tailscale-Access-App header) that may
+    /// use the plugin. Other Jellyfin clients get 403 from every endpoint
+    /// except the admin invite. Empty allows any app.
+    /// </summary>
+    public string AllowedApps { get; set; } = "io.github.onlinegeek101.roxy, io.github.onlinegeek101.roxy.beta";
+
     /// <summary>Jellyfin user ids allowed to turn on remote access. Empty allows every user.</summary>
     public string[] AllowedUserIds { get; set; } = [];
 

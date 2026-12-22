@@ -22,6 +22,9 @@ public class TailscaleAccessController : ControllerBase
     /// <summary>The client library's file name in each ABI folder.</summary>
     public const string ClientLibraryName = "libroxytailnet.so";
 
+    /// <summary>The header an app names itself in.</summary>
+    public const string AppHeader = "X-Tailscale-Access-App";
+
     private static readonly string[] _abis = ["arm64-v8a", "armeabi-v7a", "x86_64"];
     private static readonly ConcurrentDictionary<string, (DateTime Stamp, string Sha256, long Size)> _hashCache = new();
     private static readonly HttpClient _httpClient = new() { Timeout = TimeSpan.FromSeconds(20) };
@@ -41,6 +44,11 @@ public class TailscaleAccessController : ControllerBase
     public ActionResult<object> GetInfo()
     {
         var c = Config;
+        if (!IsAllowedApp(c))
+        {
+            return NotFound();
+        }
+
         var clients = new Dictionary<string, object>();
         foreach (var abi in _abis)
         {
@@ -77,6 +85,11 @@ public class TailscaleAccessController : ControllerBase
         if (!IsConfigured(c))
         {
             return Problem("Tailscale Access isn't set up on this server yet.", statusCode: StatusCodes.Status409Conflict);
+        }
+
+        if (!IsAllowedApp(c))
+        {
+            return NotFound();
         }
 
         if (!IsAllowed(c))
@@ -118,7 +131,8 @@ public class TailscaleAccessController : ControllerBase
     [Produces(MediaTypeNames.Application.Octet)]
     public ActionResult GetClient([FromRoute] string abi)
     {
-        if (!_abis.Contains(abi))
+        var c = Config;
+        if (!_abis.Contains(abi) || !IsAllowedApp(c) || !IsAllowed(c))
         {
             return NotFound();
         }
@@ -173,6 +187,24 @@ public class TailscaleAccessController : ControllerBase
         && !string.IsNullOrWhiteSpace(c.OAuthClientSecret)
         && !string.IsNullOrWhiteSpace(c.TargetAddress)
         && SplitTags(c.Tags).Count > 0;
+
+    // Other apps (stock Moonfin, Jellyfin web, Infuse...) get a 404, as if
+    // the plugin weren't installed. The header is self-reported, so this
+    // keeps the feature to Roxy rather than defending against a hostile
+    // client: that is the tailnet policy's job (tag:roxy reaches Jellyfin's
+    // port and nothing else).
+    private bool IsAllowedApp(PluginConfiguration c)
+    {
+        var allowed = c.AllowedApps
+            .Split([' ', ','], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (allowed.Length == 0)
+        {
+            return true;
+        }
+
+        var app = Request.Headers[AppHeader].ToString().Trim();
+        return app.Length > 0 && allowed.Contains(app, StringComparer.OrdinalIgnoreCase);
+    }
 
     private bool IsAllowed(PluginConfiguration c)
     {
