@@ -31,7 +31,7 @@ void main() {
       );
       expect(
         prefs.get(UserPreferences.screensaverMovement),
-        ScreensaverMovement.moderate,
+        ScreensaverMovement.staticCorner,
       );
       expect(
         prefs.get(UserPreferences.screensaverSize),

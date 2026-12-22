@@ -13,7 +13,9 @@
 //       "mediaBar": "gallery",           // moonfin, gallery, banner, off...
 //       "topBarStyle": "classic",        // classic, tabline, atlas...
 //       "bottomBarStyle": "dock",        // dock, split, strip...
-//       "sidebarStyle": "classic"
+//       "sidebarStyle": "classic",
+//       "screensaver": "clock",          // none, moonfinLogo, clock, runner
+//       "screensaverMovement": "staticCorner"  // staticCorner, slow, ...
 //     }
 //   }
 //
@@ -35,6 +37,8 @@ const _names = {
   'pref_top_navbar_style': 'topBarStyle',
   'pref_bottom_navbar_style': 'bottomBarStyle',
   'pref_sidebar_style': 'sidebarStyle',
+  'pref_screensaver_component': 'screensaver', // none, moonfinLogo, clock...
+  'pref_screensaver_movement': 'screensaverMovement', // staticCorner, slow...
 };
 
 /// Whether Moonfin's first-run setup wizard is skipped: always in Roxy.

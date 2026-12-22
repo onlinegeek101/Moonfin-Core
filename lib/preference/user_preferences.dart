@@ -2930,7 +2930,9 @@ class UserPreferences extends ChangeNotifier {
 
   static final screensaverMovement = EnumPreference(
     key: 'pref_screensaver_movement',
-    defaultValue: ScreensaverMovement.moderate,
+    // roxy: no bouncing logo; it sits still in a corner unless the theme or
+    // the user picks a movement.
+    defaultValue: ScreensaverMovement.staticCorner,
     values: ScreensaverMovement.values,
   );
 
