@@ -88,7 +88,10 @@ jobs:
           JOIN_HOST: ${{ vars.ROXY_JOIN_HOST || 'roxy-holonet.pages.dev' }}
         run: |
           flutter pub get
+          # Above pubspec's code and scarif's local builds, so it installs
+          # over an existing Roxy.
           flutter build apk --release --flavor mobile \
+            --build-number $((30001000 + GITHUB_RUN_NUMBER)) \
             --dart-define=DISTRIBUTION_CHANNEL=apk \
             --dart-define=ROXY_JOIN_HOSTS="$JOIN_HOST" \
             -P roxyJoinHost="$JOIN_HOST"
