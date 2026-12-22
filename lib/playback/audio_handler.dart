@@ -1026,7 +1026,17 @@ class MoonfinAudioHandler extends BaseAudioHandler
         playing: false,
       ));
       if (!await _browse.watch.play(mediaId, serverId: serverId)) {
-        _pushErrorState(l10n.carWatchUnreachable(name));
+        // Not a fatal error: the car would keep a full-screen error up
+        // until Roxy is reopened. A stopped state with a message shows it
+        // once and leaves the dash usable.
+        playbackState.add(PlaybackState(
+          controls: const [],
+          systemActions: const {},
+          processingState: AudioProcessingState.idle,
+          errorCode: _errorCodeAppError,
+          errorMessage: l10n.carWatchUnreachable(name),
+          playing: false,
+        ));
       }
       return;
     }

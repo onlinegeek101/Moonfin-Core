@@ -428,6 +428,8 @@ class CarWatchBrowse {
     id: 'msg|watch-empty',
     title: currentAppLocalizations().carWatchNothing(player.name),
     playable: false,
+    // A list row, so the sentence isn't cut to fit under a poster.
+    extras: const {_kSingleItemStyle: AndroidContentStyle.listItemHintValue},
   );
 
   static AggregatedItem _asItem(Map<String, dynamic> raw) =>
