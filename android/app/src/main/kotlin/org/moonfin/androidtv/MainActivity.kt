@@ -64,6 +64,13 @@ import android.hardware.input.InputManager
 import org.flame_engine.gamepads_android.GamepadsCompatibleActivity
 
 class MainActivity : AudioServiceActivity(), GamepadsCompatibleActivity {
+    // Links reach Dart only through app_links (DeepLinkService). The manifest
+    // sets flutter_deeplinking_enabled=false on this activity, but launches
+    // through an icon activity-alias read the alias's metadata instead, where
+    // the flag is missing and defaults to true; the router then also got raw
+    // links (e.g. setup links) and redirected them to startup.
+    override fun shouldHandleDeeplinking(): Boolean = false
+
 
     // Never invoked: kept only so the gamepads_android plugin's
     // GamepadsCompatibleActivity.registerKeyEventHandler call below has
