@@ -98,6 +98,17 @@ class ScreensaverController {
     _onStateChanged();
   }
 
+  /// Web UI mode: the page has its own screensaver, and remote presses go to
+  /// the page rather than here, so this one would start over a page in use.
+  void setWebUiPresented(bool value) {
+    if (_webUiPresented == value) return;
+    _webUiPresented = value;
+    _refreshWakeLock();
+    _onStateChanged();
+  }
+
+  bool _webUiPresented = false;
+
   void setMediaBarTrailerActive(bool value) {
     if (_trailerActive == value) return;
     _trailerActive = value;
@@ -121,7 +132,8 @@ class ScreensaverController {
       (!_streamPlaying || (_duringAudioCache && _playingAudio)) &&
       !_trailerActive &&
       !_homePreviewActive &&
-      !_nativePlayerPresented;
+      !_nativePlayerPresented &&
+      !_webUiPresented;
 
   bool get _playingAudio {
     final item = _playbackManager.queueService.currentItem;

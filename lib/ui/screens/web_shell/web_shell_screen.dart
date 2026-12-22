@@ -20,6 +20,7 @@ import '../../../util/webview_client_cert.dart';
 import '../../../util/webview_environment.dart';
 import '../../navigation/destinations.dart';
 import '../../navigation/playback_launcher.dart';
+import '../../screensaver/screensaver_controller.dart';
 import '../../widgets/overlay_sheet.dart';
 import 'web_controls_overlay.dart';
 import 'web_player_controls.dart';
@@ -85,6 +86,7 @@ class _WebShellScreenState extends State<WebShellScreen> {
     // to exit; the page decides first instead, while this screen is on top
     // (the native player above it keeps its own Back).
     InlineBackInterceptor.push(_interceptBack, wouldHandle: _isOnTop);
+    _screensaver?.setWebUiPresented(true);
     if (_webUiDebug && PlatformDetection.isAndroid) {
       unawaited(
         InAppWebViewController.setWebContentsDebuggingEnabled(true)
@@ -96,6 +98,11 @@ class _WebShellScreenState extends State<WebShellScreen> {
   /// `--dart-define=WEB_UI_DEBUG=true` makes the page inspectable over adb
   /// (chrome://inspect) in a release build, for measuring on a device.
   static const bool _webUiDebug = bool.fromEnvironment('WEB_UI_DEBUG');
+
+  final ScreensaverController? _screensaver =
+      GetIt.instance.isRegistered<ScreensaverController>()
+          ? GetIt.instance<ScreensaverController>()
+          : null;
 
   bool _isOnTop() => mounted && (ModalRoute.of(context)?.isCurrent ?? false);
 
@@ -112,6 +119,7 @@ class _WebShellScreenState extends State<WebShellScreen> {
   @override
   void dispose() {
     InlineBackInterceptor.remove(_interceptBack);
+    _screensaver?.setWebUiPresented(false);
     _lifecycle?.dispose();
     _focusNode.dispose();
     super.dispose();
