@@ -22,6 +22,7 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"os"
 	"strings"
 	"sync"
 	"time"
@@ -86,8 +87,16 @@ func TnStart(stateDir, hostname, authKey, controlURL *C.char, acceptRoutes C.int
 		mu.Unlock()
 		return cJSON(map[string]any{"ok": true, "already": true})
 	}
+	dir := C.GoString(stateDir)
+	// tailscale's logpolicy.LogsDir falls back to /var/lib/tailscale, which
+	// an Android app can't create, and exits the process when it finds no
+	// directory. Point it at our own state dir.
+	if dir != "" {
+		_ = os.MkdirAll(dir, 0o700)
+		_ = os.Setenv("TS_LOGS_DIR", dir)
+	}
 	s := &tsnet.Server{
-		Dir:        C.GoString(stateDir),
+		Dir:        dir,
 		Hostname:   C.GoString(hostname),
 		AuthKey:    C.GoString(authKey),
 		ControlURL: C.GoString(controlURL),
