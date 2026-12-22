@@ -27,9 +27,15 @@ import 'destinations.dart';
 /// its splash (startup would otherwise send the app to server select or Home
 /// right over it).
 void openRemoteSetupWhenReady() {
-  void go() => WidgetsBinding.instance.addPostFrameCallback(
-    (_) => appRouter.go(Destinations.remoteSetup),
-  );
+  // A link can arrive while the app is idle (resumed from the background),
+  // when no frame is scheduled, so a post-frame callback alone could wait
+  // until the next touch. Ask for a frame too.
+  void go() {
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => appRouter.go(Destinations.remoteSetup),
+    );
+    WidgetsBinding.instance.scheduleFrame();
+  }
   if (_currentPath() != Destinations.startup) {
     go();
     return;
