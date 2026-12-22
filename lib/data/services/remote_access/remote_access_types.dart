@@ -47,7 +47,14 @@ class RemoteAccessEnrollment {
     required this.controlUrl,
     required this.librarySha256,
     this.hostname = 'roxy',
+    this.routes = const {},
   });
+
+  /// Other home services the app talks to besides the media server, such as
+  /// the UI manifest server: home origin (`http://192.168.1.5:8097`) to the
+  /// tailnet address that reaches it (`scarif:8097`). Used only while the
+  /// tunnel is in use.
+  final Map<String, String> routes;
 
   final String serverId;
   final String target;
@@ -65,7 +72,28 @@ class RemoteAccessEnrollment {
     'controlUrl': controlUrl,
     'librarySha256': librarySha256,
     'hostname': hostname,
+    'routes': routes,
   };
+
+  /// Reads the server's `routes` answer: a map of origin to target, or a
+  /// list of {from, to}.
+  static Map<String, String> parseRoutes(Object? raw) {
+    final out = <String, String>{};
+    void add(Object? from, Object? to) {
+      if (from is! String || to is! String || to.isEmpty) return;
+      final uri = Uri.tryParse(from.trim());
+      if (uri == null || !uri.hasScheme || uri.host.isEmpty) return;
+      out[uri.origin] = to.trim();
+    }
+    if (raw is Map) {
+      raw.forEach(add);
+    } else if (raw is List) {
+      for (final r in raw) {
+        if (r is Map) add(r['from'], r['to']);
+      }
+    }
+    return out;
+  }
 
   static RemoteAccessEnrollment? fromJson(Object? json) {
     if (json is! Map) return null;
@@ -79,6 +107,7 @@ class RemoteAccessEnrollment {
       controlUrl: json['controlUrl'] as String? ?? '',
       librarySha256: json['librarySha256'] as String? ?? '',
       hostname: json['hostname'] as String? ?? 'roxy',
+      routes: parseRoutes(json['routes']),
     );
   }
 }

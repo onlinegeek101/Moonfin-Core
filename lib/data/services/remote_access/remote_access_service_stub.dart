@@ -14,6 +14,9 @@ class RemoteAccessService extends ChangeNotifier {
   RemoteAccessEnrollment? enrollmentFor(String serverId) => null;
   String? get activeTunnelUrl => null;
 
+  /// [url] unchanged: no tunnel here.
+  Uri rewrite(Uri url) => url;
+
   Future<void> init() async {}
 
   Future<RemoteAccessServerInfo?> serverInfo(MediaServerClient client) async =>

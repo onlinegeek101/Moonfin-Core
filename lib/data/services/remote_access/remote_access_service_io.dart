@@ -33,6 +33,7 @@ class RemoteAccessService extends ChangeNotifier {
   RemoteAccessEnrollment? _enrollment;
   bool _loaded = false;
   int? _port;
+  Map<String, int> _routePorts = const {};
   Future<int>? _starting;
 
   bool get supported => Platform.isAndroid && _abi != null;
@@ -40,6 +41,15 @@ class RemoteAccessService extends ChangeNotifier {
   /// The localhost URL the tunnel answers at, once it is running.
   String? get activeTunnelUrl =>
       _port == null ? null : 'http://127.0.0.1:$_port';
+
+  /// [url] moved onto the tunnel when its origin is one of the enrollment's
+  /// extra routes and the tunnel is in use; otherwise [url] unchanged.
+  Uri rewrite(Uri url) {
+    if (_port == null || _routePorts.isEmpty || !url.hasScheme) return url;
+    final port = _routePorts[url.origin];
+    if (port == null) return url;
+    return url.replace(scheme: 'http', host: '127.0.0.1', port: port);
+  }
 
   static String? get _abi => switch (Abi.current()) {
     Abi.androidArm64 => 'arm64-v8a',
@@ -162,6 +172,7 @@ class RemoteAccessService extends ChangeNotifier {
       controlUrl: data['controlUrl'] as String? ?? '',
       librarySha256: lib.sha256,
       hostname: _hostname(client.deviceInfo.name),
+      routes: RemoteAccessEnrollment.parseRoutes(data['routes']),
     );
     await _start(enrollment, authKey: data['authKey'] as String);
     _enrollment = enrollment;
@@ -259,7 +270,8 @@ class RemoteAccessService extends ChangeNotifier {
     }
     final stateDir = await _stateDir();
     final hostname = e.hostname;
-    final port = await Isolate.run(
+    final routeTargets = e.routes;
+    final ports = await Isolate.run(
       () => _nativeStart(
         lib: lib,
         stateDir: stateDir,
@@ -268,8 +280,11 @@ class RemoteAccessService extends ChangeNotifier {
         controlUrl: e.controlUrl,
         acceptRoutes: e.acceptRoutes,
         target: e.target,
+        routes: routeTargets,
       ),
     );
+    final port = ports.main;
+    _routePorts = ports.routes;
     _port = port;
     notifyListeners();
     return port;
@@ -289,6 +304,7 @@ class RemoteAccessService extends ChangeNotifier {
     if (_port == null || !File(lib).existsSync()) return;
     await Isolate.run(() => _TailnetLib(lib).stop());
     _port = null;
+    _routePorts = const {};
   }
 
   /// Leaves the tailnet and removes the engine and its state.
@@ -329,7 +345,7 @@ class RemoteAccessService extends ChangeNotifier {
   }
 }
 
-int _nativeStart({
+({int main, Map<String, int> routes}) _nativeStart({
   required String lib,
   required String stateDir,
   required String hostname,
@@ -337,6 +353,7 @@ int _nativeStart({
   required String controlUrl,
   required bool acceptRoutes,
   required String target,
+  Map<String, String> routes = const {},
 }) {
   final tn = _TailnetLib(lib);
   final v = tn.apiVersion();
@@ -363,7 +380,14 @@ int _nativeStart({
     final s = tn.status();
     throw RemoteAccessException('Tailscale forward: ${s['lastError']}');
   }
-  return port;
+  // Extra home services get their own localhost ports; one that fails is
+  // left off rather than failing the whole tunnel.
+  final routePorts = <String, int>{};
+  routes.forEach((origin, to) {
+    final p = tn.forward(to, 0);
+    if (p > 0) routePorts[origin] = p;
+  });
+  return (main: port, routes: routePorts);
 }
 
 typedef _StartC = Pointer<Utf8> Function(
