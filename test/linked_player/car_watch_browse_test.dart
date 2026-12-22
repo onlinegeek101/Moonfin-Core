@@ -1,0 +1,163 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:get_it/get_it.dart';
+import 'package:jellyfin_preference/jellyfin_preference.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:moonfin/data/services/linked_player/linked_player_controller.dart';
+import 'package:moonfin/data/services/linked_player/linked_player_protocol.dart';
+import 'package:moonfin/data/services/linked_player/linked_player_receiver.dart';
+import 'package:moonfin/data/services/linked_player/linked_player_store.dart';
+import 'package:moonfin/playback/car_watch_browse.dart';
+import 'package:moonfin/preference/user_preferences.dart';
+import 'package:server_core/server_core.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'fake_nearby.dart';
+
+class _MockClient extends Mock implements MediaServerClient {}
+
+class _MockItemsApi extends Mock implements ItemsApi {}
+
+const _group = 'android.media.browse.CONTENT_STYLE_GROUP_TITLE_HINT';
+const _download = 'android.media.extra.DOWNLOAD_STATUS';
+const _status = 'android.media.extra.PLAYBACK_STATUS';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  final getIt = GetIt.instance;
+  late LinkedPlayerReceiver receiver;
+  late LinkedPlayerController controller;
+  late _MockClient client;
+  late _MockItemsApi items;
+
+  setUp(() async {
+    await getIt.reset();
+    SharedPreferences.setMockInitialValues(const {});
+    final prefsStore = PreferenceStore();
+    await prefsStore.init();
+    final prefs = UserPreferences(prefsStore);
+    final store = LinkedPlayerStore(prefs);
+    await store.save(
+      const PairedLinkedPlayer(deviceId: 'car', name: 'Sienna', code: 'C0DE'),
+    );
+    getIt
+      ..registerSingleton(prefs)
+      ..registerSingleton(store);
+
+    final air = FakeAir();
+    receiver = LinkedPlayerReceiver(
+      link: FakeNearbyLink(air),
+      pairingCode: () => 'C0DE',
+      handleCommand: (_) async {},
+      readState: () => const LinkedState(),
+      loadCatalog: () async => [
+        {'Id': 'moana', 'Name': 'Moana', 'Type': 'Movie'},
+      ],
+      stateInterval: const Duration(hours: 1),
+    );
+    await receiver.start(name: 'Sienna', deviceId: 'car');
+    controller = LinkedPlayerController(
+      link: FakeNearbyLink(air),
+      controllerName: 'dash',
+      findTimeout: const Duration(seconds: 1),
+      connectTimeout: const Duration(seconds: 1),
+    );
+    getIt.registerSingleton(controller);
+
+    client = _MockClient();
+    items = _MockItemsApi();
+    when(() => client.itemsApi).thenReturn(items);
+    when(
+      () => items.getResumeItems(
+        mediaTypes: any(named: 'mediaTypes'),
+        limit: any(named: 'limit'),
+        fields: any(named: 'fields'),
+      ),
+    ).thenAnswer(
+      (_) async => {
+        'Items': [
+          {
+            'Id': 'moana',
+            'Name': 'Moana',
+            'Type': 'Movie',
+            'UserData': {'PlayedPercentage': 40.0},
+          },
+        ],
+      },
+    );
+    when(
+      () => items.getNextUp(
+        limit: any(named: 'limit'),
+        enableResumable: any(named: 'enableResumable'),
+        fields: any(named: 'fields'),
+      ),
+    ).thenAnswer(
+      (_) async => {
+        'Items': [
+          {
+            'Id': 'ep2',
+            'Name': 'Rabbit Day',
+            'Type': 'Episode',
+            'SeriesName': 'Pooh',
+            'ParentIndexNumber': 1,
+            'IndexNumber': 2,
+          },
+        ],
+      },
+    );
+  });
+
+  tearDown(() async {
+    await receiver.stop();
+    await controller.dispose();
+    await getIt.reset();
+  });
+
+  test('a player page has its downloads, Up Next and Browse tiles', () async {
+    final page = await CarWatchBrowse().children(CarWatchBrowse.tabId, client);
+    final groups = [for (final i in page) i.extras?[_group]];
+    expect(groups, [
+      'On Sienna',
+      'Up Next',
+      'Up Next',
+      'Browse',
+      'Browse',
+      'Browse',
+    ]);
+
+    final downloaded = page.first;
+    expect(downloaded.id, 'lp|car|moana');
+    expect(downloaded.extras?[_download], 2);
+
+    // Up Next marks what's already on the car and shows progress.
+    final resume = page[1];
+    expect(resume.extras?[_download], 2);
+    expect(resume.extras?[_status], 1);
+
+    // An episode poster reads under its show's name.
+    expect(page[2].title, 'Pooh');
+    expect(page[2].artist, 'S1 E2 · Rabbit Day');
+
+    expect(page.skip(3).map((i) => i.id), [
+      'lpcat|car|movies',
+      'lpcat|car|shows',
+      'lpcat|car|favorites',
+    ]);
+  });
+
+  test('with no server only the downloads show', () async {
+    final page = await CarWatchBrowse().children(CarWatchBrowse.tabId, null);
+    expect(page.map((i) => i.id), ['lp|car|moana']);
+  });
+
+  test('Watch ids cover every level', () {
+    for (final id in [
+      'tab|watch',
+      'lpdev|car',
+      'lpcat|car|movies',
+      'lpseries|car|s1',
+      'lp|car|x',
+    ]) {
+      expect(CarWatchBrowse.isWatchId(id), isTrue, reason: id);
+    }
+  });
+}

@@ -29860,6 +29860,12 @@ abstract class AppLocalizations {
   /// **'Couldn\'t reach {name}. Make sure it\'s on and nearby.'**
   String carWatchUnreachable(String name);
 
+  /// Car dashboard shelf of videos already downloaded on a car player
+  ///
+  /// In en, this message translates to:
+  /// **'On {name}'**
+  String carWatchOnPlayer(String name);
+
   /// Car dashboard message when a car player has no videos
   ///
   /// In en, this message translates to:

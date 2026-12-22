@@ -17257,6 +17257,11 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String carWatchOnPlayer(String name) {
+    return 'On $name';
+  }
+
+  @override
   String carWatchNothing(String name) {
     return 'Nothing to play on $name yet';
   }

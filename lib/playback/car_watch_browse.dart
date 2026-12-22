@@ -39,7 +39,38 @@ class CarWatchBrowse {
   static bool isWatchId(String mediaId) =>
       mediaId == tabId ||
       mediaId.startsWith('lpdev|') ||
+      mediaId.startsWith('lpcat|') ||
+      mediaId.startsWith('lpseries|') ||
       mediaId.startsWith('lp|');
+
+  // Description extras the car hosts read, mirroring
+  // androidx.media.utils.MediaConstants.
+  static const _kGroupTitle =
+      'android.media.browse.CONTENT_STYLE_GROUP_TITLE_HINT';
+  static const _kSingleItemStyle =
+      'android.media.browse.CONTENT_STYLE_SINGLE_ITEM_HINT';
+  static const _kCompletionStatus = 'android.media.extra.PLAYBACK_STATUS';
+  static const _kCompletionPercentage =
+      'androidx.media.MediaItem.Extras.COMPLETION_PERCENTAGE';
+  static const _kDownloadStatus = 'android.media.extra.DOWNLOAD_STATUS';
+  static const _notPlayed = 0;
+  static const _partiallyPlayed = 1;
+  static const _fullyPlayed = 2;
+  static const _downloaded = 2;
+
+  /// Shelves on a player's page stay short so the page fits one glance;
+  /// Browse holds the full lists.
+  static const shelfMax = 12;
+  static const _gridLimit = 300;
+  static const _fields =
+      'PrimaryImageAspectRatio,UserData,SeriesPrimaryImageTag,ImageTags,'
+      'RunTimeTicks,SeriesName,ParentIndexNumber,IndexNumber,SeriesId';
+
+  static const Map<String, dynamic> _gridHints = {
+    AndroidContentStyle.supportedKey: true,
+    AndroidContentStyle.playableHintKey: AndroidContentStyle.gridItemHintValue,
+    AndroidContentStyle.browsableHintKey: AndroidContentStyle.gridItemHintValue,
+  };
 
   static const Map<String, dynamic> _listHints = {
     AndroidContentStyle.supportedKey: true,
@@ -51,11 +82,12 @@ class CarWatchBrowse {
     id: tabId,
     title: currentAppLocalizations().carWatch,
     playable: false,
-    extras: _listHints,
+    artUri: CarArtwork.instance.icon('ic_car_movie'),
+    extras: _gridHints,
   );
 
-  /// Players, the last one played to first. With one player its videos
-  /// show straight away.
+  /// Players, the last one played to first. With one player its page
+  /// shows straight away.
   List<PairedLinkedPlayer> _players() {
     final players = [...GetIt.instance<LinkedPlayerStore>().paired];
     final last = GetIt.instance<UserPreferences>().get(
@@ -69,49 +101,104 @@ class CarWatchBrowse {
     return players;
   }
 
+  PairedLinkedPlayer? _player(String deviceId) =>
+      GetIt.instance<LinkedPlayerStore>().find(deviceId);
+
   Future<List<MediaItem>> children(
     String parentMediaId,
     MediaServerClient? client,
   ) async {
+    final parts = parentMediaId.split('|');
     if (parentMediaId == tabId) {
       final players = _players();
-      if (players.length == 1) return _videos(players.single, client);
+      if (players.length == 1) return _playerPage(players.single, client);
       return [
         for (final p in players)
           MediaItem(
             id: 'lpdev|${p.deviceId}',
             title: p.name,
             playable: false,
+            artUri: CarArtwork.instance.icon('ic_car_movie'),
             extras: _listHints,
           ),
       ];
     }
-    if (parentMediaId.startsWith('lpdev|')) {
-      final deviceId = parentMediaId.substring('lpdev|'.length);
-      final player = GetIt.instance<LinkedPlayerStore>().find(deviceId);
-      if (player == null) return const [];
-      return _videos(player, client);
+    final player = parts.length > 1 ? _player(parts[1]) : null;
+    if (player == null) return const [];
+    switch (parts.first) {
+      case 'lpdev':
+        return _playerPage(player, client);
+      case 'lpcat':
+        if (client == null || parts.length < 3) return const [];
+        return _category(player, client, parts[2]);
+      case 'lpseries':
+        if (client == null || parts.length < 3) return const [];
+        return _episodes(player, client, parts.sublist(2).join('|'));
     }
     return const [];
   }
 
-  Future<List<MediaItem>> _videos(
+  /// A player's page: what's downloaded on it, then Continue Watching and
+  /// Next Up as poster shelves, then tiles into the whole library. With no
+  /// server only the downloaded shelf shows, read from the player over
+  /// Nearby.
+  Future<List<MediaItem>> _playerPage(
     PairedLinkedPlayer player,
     MediaServerClient? client,
   ) async {
     final l10n = currentAppLocalizations();
-    List<Map<String, dynamic>>? raw;
-    try {
-      raw = await GetIt.instance<LinkedPlayerController>()
-          .fetchCatalog(player.deviceId, player.code)
-          .timeout(catalogTimeout);
-    } catch (_) {}
-    String? group;
-    if (raw == null && client != null) {
-      raw = await _serverRows(client);
-      group = l10n.carWatchFromServer;
-    }
-    if (raw == null || raw.isEmpty) {
+    final results = await Future.wait([
+      _catalog(player),
+      if (client != null) _rows(client, resume: true),
+      if (client != null) _rows(client, resume: false),
+    ]);
+    final downloaded = results[0];
+    final resume = client != null ? results[1] : null;
+    final nextUp = client != null ? results[2] : null;
+
+    final seen = <String>{};
+    List<MediaItem> shelf(
+      List<Map<String, dynamic>>? raw,
+      String title, {
+      bool onPlayer = false,
+    }) => [
+      for (final entry in raw ?? const <Map<String, dynamic>>[])
+        if (entry['Id'] != null && seen.add('$title:${entry['Id']}'))
+          _leaf(
+            player,
+            entry,
+            client: client,
+            group: title,
+            cover: true,
+            onPlayer: onPlayer,
+          ),
+    ].take(shelfMax).toList();
+
+    final downloadedIds = {
+      for (final e in downloaded ?? const <Map<String, dynamic>>[])
+        e['Id']?.toString(),
+    };
+    final items = [
+      ...shelf(downloaded, l10n.carWatchOnPlayer(player.name), onPlayer: true),
+      // One Up Next shelf, as on Apple TV: what's half watched, then the
+      // next episode of each show.
+      ...shelf([
+        ...?resume,
+        ...?nextUp,
+      ], l10n.upNext).map((i) => _markDownloaded(i, downloadedIds)),
+      if (client != null) ...[
+        _tile(player, 'movies', l10n.movies, 'ic_car_movie', l10n.browse),
+        _tile(player, 'shows', l10n.tvShows, 'ic_car_tv', l10n.browse),
+        _tile(
+          player,
+          'favorites',
+          l10n.favorites,
+          'ic_car_favorite',
+          l10n.browse,
+        ),
+      ],
+    ];
+    if (items.isEmpty) {
       return [
         MediaItem(
           id: 'msg|watch-empty',
@@ -120,35 +207,152 @@ class CarWatchBrowse {
         ),
       ];
     }
-    return [
-      for (final entry in raw)
-        if (entry['Id'] != null)
-          _leaf(player, entry, group: group, client: client),
-    ];
+    return items;
   }
 
-  Future<List<Map<String, dynamic>>?> _serverRows(
-    MediaServerClient client,
+  /// What the player has downloaded, or null when it can't be reached.
+  Future<List<Map<String, dynamic>>?> _catalog(
+    PairedLinkedPlayer player,
   ) async {
     try {
-      final resume = await client.itemsApi
-          .getResumeItems(mediaTypes: 'Video', limit: 20)
+      return await GetIt.instance<LinkedPlayerController>()
+          .fetchCatalog(player.deviceId, player.code)
           .timeout(catalogTimeout);
-      final nextUp = await client.itemsApi
-          .getNextUp(limit: 20, enableResumable: false)
-          .timeout(catalogTimeout);
-      final seen = <String>{};
-      return [
-        for (final data in [resume, nextUp])
-          for (final item in (data['Items'] as List?) ?? const [])
-            if (item is Map<String, dynamic> &&
-                item['Id'] != null &&
-                seen.add(item['Id'].toString()))
-              item,
-      ];
     } catch (_) {
       return null;
     }
+  }
+
+  Future<List<Map<String, dynamic>>?> _rows(
+    MediaServerClient client, {
+    required bool resume,
+  }) async {
+    try {
+      final data = resume
+          ? await client.itemsApi
+                .getResumeItems(
+                  mediaTypes: 'Video',
+                  limit: shelfMax,
+                  fields: _fields,
+                )
+                .timeout(catalogTimeout)
+          : await client.itemsApi
+                .getNextUp(
+                  limit: shelfMax,
+                  enableResumable: false,
+                  fields: _fields,
+                )
+                .timeout(catalogTimeout);
+      return _itemsOf(data);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static List<Map<String, dynamic>> _itemsOf(Map<String, dynamic> data) => [
+    for (final item in (data['Items'] as List?) ?? const [])
+      if (item is Map<String, dynamic> && item['Id'] != null) item,
+  ];
+
+  MediaItem _tile(
+    PairedLinkedPlayer player,
+    String category,
+    String title,
+    String icon,
+    String group,
+  ) => MediaItem(
+    id: 'lpcat|${player.deviceId}|$category',
+    title: title,
+    playable: false,
+    artUri: CarArtwork.instance.icon(icon),
+    extras: {
+      ..._gridHints,
+      _kGroupTitle: group,
+      _kSingleItemStyle: AndroidContentStyle.categoryGridItemHintValue,
+    },
+  );
+
+  Future<List<MediaItem>> _category(
+    PairedLinkedPlayer player,
+    MediaServerClient client,
+    String category,
+  ) async {
+    try {
+      final data = await client.itemsApi
+          .getItems(
+            recursive: true,
+            includeItemTypes: switch (category) {
+              'shows' => const ['Series'],
+              'favorites' => const ['Movie', 'Series', 'Video'],
+              _ => const ['Movie'],
+            },
+            isFavorite: category == 'favorites' ? true : null,
+            sortBy: 'SortName',
+            sortOrder: 'Ascending',
+            limit: _gridLimit,
+            fields: _fields,
+            enableImageTypes: 'Primary',
+            imageTypeLimit: 1,
+          )
+          .timeout(catalogTimeout);
+      return [
+        for (final raw in _itemsOf(data))
+          if (raw['Type'] == 'Series')
+            MediaItem(
+              id: 'lpseries|${player.deviceId}|${raw['Id']}',
+              title: raw['Name']?.toString() ?? '',
+              playable: false,
+              artUri: CarArtwork.instance.wrap(_artFor(client, _asItem(raw))),
+              extras: _listHints,
+            )
+          else
+            _leaf(player, raw, client: client, cover: true),
+      ];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// A show's episodes in order, the next one to watch first.
+  Future<List<MediaItem>> _episodes(
+    PairedLinkedPlayer player,
+    MediaServerClient client,
+    String seriesId,
+  ) async {
+    try {
+      final data = await client.itemsApi
+          .getItems(
+            parentId: seriesId,
+            recursive: true,
+            includeItemTypes: const ['Episode'],
+            sortBy: 'ParentIndexNumber,IndexNumber,SortName',
+            sortOrder: 'Ascending',
+            limit: _gridLimit,
+            fields: _fields,
+          )
+          .timeout(catalogTimeout);
+      final raw = _itemsOf(data);
+      final next = raw.indexWhere((e) => !_asItem(e).isPlayed);
+      final ordered = next <= 0
+          ? raw
+          : [...raw.sublist(next), ...raw.sublist(0, next)];
+      return [
+        for (final entry in ordered) _leaf(player, entry, client: client),
+      ];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  static AggregatedItem _asItem(Map<String, dynamic> raw) =>
+      AggregatedItem(id: raw['Id'].toString(), serverId: '', rawData: raw);
+
+  MediaItem _markDownloaded(MediaItem item, Set<String?> downloadedIds) {
+    final id = item.id.split('|').last;
+    if (!downloadedIds.contains(id)) return item;
+    return item.copyWith(
+      extras: {...?item.extras, _kDownloadStatus: _downloaded},
+    );
   }
 
   MediaItem _leaf(
@@ -156,39 +360,65 @@ class CarWatchBrowse {
     Map<String, dynamic> raw, {
     String? group,
     MediaServerClient? client,
+    bool cover = false,
+    bool onPlayer = false,
   }) {
-    final item = AggregatedItem(
-      id: raw['Id'].toString(),
-      serverId: '',
-      rawData: raw,
-    );
+    final item = _asItem(raw);
     final series = item.seriesName;
     final season = item.parentIndexNumber;
     final episode = item.indexNumber;
-    final label = item.type == 'Episode' && series != null
+    final isEpisode = item.type == 'Episode';
+    final label = isEpisode
         ? [
-            series,
+            ?(cover ? null : series),
             if (season != null && episode != null) 'S$season E$episode',
           ].join(' · ')
-        : null;
+        : item.productionYear?.toString();
+    final percent = item.playedPercentage;
+    final status = item.isPlayed
+        ? _fullyPlayed
+        : (percent != null && percent > 0)
+        ? _partiallyPlayed
+        : _notPlayed;
     return MediaItem(
       id: 'lp|${player.deviceId}|${item.id}',
-      title: item.name,
-      artist: label,
+      // On a poster an episode reads best under its show's name.
+      title: isEpisode && cover && series != null ? series : item.name,
+      artist: isEpisode && cover
+          ? [
+              label,
+              item.name,
+            ].where((s) => s != null && s.isNotEmpty).join(' · ')
+          : label,
       duration: item.runtime,
       artUri: client == null
           ? null
-          : CarArtwork.instance.wrap(_artFor(client, item)),
+          : CarArtwork.instance.wrap(
+              _artFor(client, item, preferSeries: cover && isEpisode),
+            ),
       playable: true,
-      extras: {'android.media.browse.CONTENT_STYLE_GROUP_TITLE_HINT': ?group},
+      extras: {
+        _kGroupTitle: ?group,
+        if (cover) _kSingleItemStyle: AndroidContentStyle.gridItemHintValue,
+        _kCompletionStatus: status,
+        if (status == _partiallyPlayed) _kCompletionPercentage: percent! / 100,
+        if (onPlayer) _kDownloadStatus: _downloaded,
+      },
     );
   }
 
   /// The video's own image, else its show's poster. Null when neither has
   /// one, so the dash keeps its placeholder.
-  static String? _artFor(MediaServerClient client, AggregatedItem item) {
+  static String? _artFor(
+    MediaServerClient client,
+    AggregatedItem item, {
+    bool preferSeries = false,
+  }) {
     try {
-      if (item.primaryImageTag != null) {
+      final hasSeriesArt =
+          item.rawData['SeriesId'] != null &&
+          item.rawData['SeriesPrimaryImageTag'] != null;
+      if (item.primaryImageTag != null && !(preferSeries && hasSeriesArt)) {
         return carAuthedImageUrl(
           client,
           client.imageApi.getPrimaryImageUrl(

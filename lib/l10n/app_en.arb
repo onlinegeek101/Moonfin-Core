@@ -16897,6 +16897,15 @@
             }
         }
     },
+    "carWatchOnPlayer": "On {name}",
+    "@carWatchOnPlayer": {
+        "description": "Car dashboard shelf of videos already downloaded on a car player",
+        "placeholders": {
+            "name": {
+                "type": "String"
+            }
+        }
+    },
     "carWatchNothing": "Nothing to play on {name} yet",
     "@carWatchNothing": {
         "description": "Car dashboard message when a car player has no videos",
