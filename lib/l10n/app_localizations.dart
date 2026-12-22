@@ -29794,6 +29794,18 @@ abstract class AppLocalizations {
   /// **'Pair a Car Player'**
   String get linkedPlayerPair;
 
+  /// TV setting: offer paired car players when picking where to play
+  ///
+  /// In en, this message translates to:
+  /// **'Send to car players'**
+  String get linkedPlayerSendFromTv;
+
+  /// Subtitle of the TV setting to send videos to car players
+  ///
+  /// In en, this message translates to:
+  /// **'Show paired car players when you pick where to play. They\'re reached through your server.'**
+  String get linkedPlayerSendFromTvDescription;
+
   /// Explains pairing with a car player
   ///
   /// In en, this message translates to:

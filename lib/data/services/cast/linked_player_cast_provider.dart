@@ -29,7 +29,10 @@ class LinkedPlayerCastProvider
     required this.controller,
     required this.clientFor,
     this.serverTimeout = const Duration(seconds: 4),
-  });
+    bool Function()? isEnabled,
+  }) : isEnabled = isEnabled ?? _always;
+
+  static bool _always() => true;
 
   final LinkedPlayerStore store;
   final LinkedPlayerController controller;
@@ -37,6 +40,10 @@ class LinkedPlayerCastProvider
   /// The server client an item plays from, or null when there is none.
   final MediaServerClient? Function(String serverId) clientFor;
   final Duration serverTimeout;
+
+  /// False hides car players from the picker, such as on a TV where the
+  /// user hasn't turned them on.
+  final bool Function() isEnabled;
 
   String? _deviceId;
   String? _serverId;
@@ -53,6 +60,7 @@ class LinkedPlayerCastProvider
 
   @override
   Future<List<CastTarget>> discoverTargets(AggregatedItem item) async {
+    if (!isEnabled()) return const [];
     final players = store.paired;
     if (players.isEmpty) return const [];
     // Starting discovery now makes the Nearby route quick if it's needed.

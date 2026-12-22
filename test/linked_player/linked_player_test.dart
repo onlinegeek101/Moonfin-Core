@@ -321,6 +321,16 @@ void main() {
       expect(targets.single.kind, CastTargetKind.linkedPlayer);
     });
 
+    test('lists nothing while turned off, as on a TV by default', () async {
+      final off = LinkedPlayerCastProvider(
+        store: store,
+        controller: controller,
+        clientFor: (_) => client,
+        isEnabled: () => false,
+      );
+      expect(await off.discoverTargets(item), isEmpty);
+    });
+
     test('with internet it goes through the server', () async {
       await provider.playToTarget(target, item: item);
       expect(provider.activeRoute, LinkedPlayerRoute.server);

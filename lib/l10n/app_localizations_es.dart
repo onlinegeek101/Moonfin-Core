@@ -17371,6 +17371,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get linkedPlayerPair => 'Pair a Car Player';
 
   @override
+  String get linkedPlayerSendFromTv => 'Send to car players';
+
+  @override
+  String get linkedPlayerSendFromTvDescription =>
+      'Show paired car players when you pick where to play. They\'re reached through your server.';
+
+  @override
   String get linkedPlayerPairDescription =>
       'Send videos to a phone left in the car, with or without internet.';
 

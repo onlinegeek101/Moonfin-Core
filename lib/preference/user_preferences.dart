@@ -5081,6 +5081,13 @@ class UserPreferences extends ChangeNotifier {
     defaultValue: '',
   );
 
+  /// TVs only (off by default): offer paired car players when picking where
+  /// to play. They're reached through the server, since TVs have no Nearby.
+  static final linkedPlayerSendFromTv = Preference(
+    key: 'linked_player_send_from_tv',
+    defaultValue: false,
+  );
+
   /// Players this device controls: a JSON list of
   /// {"deviceId", "name", "code"}. Written by LinkedPlayerStore.
   static final linkedPlayersPaired = Preference(

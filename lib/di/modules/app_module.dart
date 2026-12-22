@@ -69,6 +69,7 @@ import '../../data/viewmodels/seerr_discover_view_model.dart';
 import '../../playback/current_playing_item.dart';
 import '../../playback/external_player_service.dart';
 import '../../playback/remote_media_notification_service.dart';
+import '../../util/platform_detection.dart';
 import '../../preference/seerr_preferences.dart';
 import '../../preference/user_preferences.dart';
 import '../../ui/navigation/app_router.dart';
@@ -246,6 +247,11 @@ void registerAppModule() {
           store: _getIt<LinkedPlayerStore>(),
           controller: _getIt<LinkedPlayerController>(),
           clientFor: _getIt<MediaServerClientFactory>().getClientIfExists,
+          isEnabled: () =>
+              !PlatformDetection.isTV ||
+              _getIt<UserPreferences>().get(
+                UserPreferences.linkedPlayerSendFromTv,
+              ),
         ),
         GoogleCastProvider(
           _getIt<NativeCastChannel>(),

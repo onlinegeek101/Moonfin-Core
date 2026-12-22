@@ -16838,6 +16838,14 @@
     "@linkedPlayerPair": {
         "description": "Button and dialog title for pairing with a car player nearby"
     },
+    "linkedPlayerSendFromTv": "Send to car players",
+    "@linkedPlayerSendFromTv": {
+        "description": "TV setting: offer paired car players when picking where to play"
+    },
+    "linkedPlayerSendFromTvDescription": "Show paired car players when you pick where to play. They're reached through your server.",
+    "@linkedPlayerSendFromTvDescription": {
+        "description": "Subtitle of the TV setting to send videos to car players"
+    },
     "linkedPlayerPairDescription": "Send videos to a phone left in the car, with or without internet.",
     "@linkedPlayerPairDescription": {
         "description": "Explains pairing with a car player"

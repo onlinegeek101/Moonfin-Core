@@ -9,19 +9,21 @@ import '../../../data/services/linked_player/linked_player_store.dart';
 import '../../../data/services/linked_player/nearby_link.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../preference/user_preferences.dart';
+import '../../../util/platform_detection.dart';
 import '../../widgets/adaptive/adaptive_list_section.dart';
 import '../../widgets/focus/dpad_list_tile.dart';
 import '../../widgets/settings/settings_section_header.dart';
 
 /// Settings for linked players: this phone as a player left in a car, and
-/// the car players this phone can send videos to. Android phones only.
+/// the car players this phone can send videos to. On a TV, which has no
+/// Nearby, only an opt-in to send to already paired players.
 class LinkedPlayerSettingsSection extends StatelessWidget {
   const LinkedPlayerSettingsSection({super.key, required this.prefs});
 
   final UserPreferences prefs;
 
   static bool get isAvailable =>
-      PlayServicesNearbyLink.isSupported &&
+      (PlayServicesNearbyLink.isSupported || PlatformDetection.isTV) &&
       GetIt.instance.isRegistered<LinkedPlayerStore>();
 
   @override
@@ -32,6 +34,42 @@ class LinkedPlayerSettingsSection extends StatelessWidget {
     final code = prefs.get(UserPreferences.linkedPlayerPairingCode);
     final name = prefs.get(UserPreferences.linkedPlayerReceiverName);
     final paired = store.paired;
+
+    if (!PlayServicesNearbyLink.isSupported) {
+      final sendFromTv = prefs.get(UserPreferences.linkedPlayerSendFromTv);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SettingsSectionHeader(l10n.linkedPlayerSection),
+          adaptiveListSection(
+            children: [
+              DpadSwitchListTile(
+                useSettingsIconShell: true,
+                secondary: const Icon(Icons.directions_car),
+                title: Text(l10n.linkedPlayerSendFromTv),
+                subtitle: Text(l10n.linkedPlayerSendFromTvDescription),
+                value: sendFromTv,
+                onChanged: (v) =>
+                    prefs.set(UserPreferences.linkedPlayerSendFromTv, v),
+              ),
+              if (sendFromTv)
+                for (final player in paired)
+                  DpadListTile(
+                    useSettingsIconShell: true,
+                    leading: const Icon(Icons.cast_connected),
+                    title: Text(player.name),
+                    subtitle: Text(l10n.linkedPlayerPaired),
+                    trailing: IconButton(
+                      tooltip: l10n.linkedPlayerForget,
+                      icon: const Icon(Icons.link_off),
+                      onPressed: () => store.forget(player.deviceId),
+                    ),
+                  ),
+            ],
+          ),
+        ],
+      );
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
