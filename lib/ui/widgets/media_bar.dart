@@ -83,6 +83,12 @@ List<Shadow> get _textShadows => [
   Shadow(blurRadius: 4, color: AppColorScheme.scrim.withValues(alpha: 0.54)),
 ];
 
+
+// roxy: sequential text swap. The outgoing block runs its animation in
+// reverse, so it is gone in the first half; the next one fades in after.
+const Curve _textSwapIn = Interval(0.5, 1.0, curve: Curves.easeOut);
+const Curve _textSwapOut = Interval(0.5, 1.0, curve: Curves.easeIn);
+
 class MediaBar extends StatefulWidget {
   /// The slide on screen, for the Mosaic sidebar's Home tile.
   static final featuredSlide = ValueNotifier<MediaBarSlideItem?>(null);
@@ -2184,6 +2190,10 @@ class _MediaBarState extends State<MediaBar>
     Widget perSlide(String id, Widget child) => stepAside(
       AnimatedSwitcher(
         duration: Duration(milliseconds: makd == null ? 300 : 500),
+        // roxy: text fades out, then the next fades in, so two titles are
+        // never drawn over each other mid-change.
+        switchInCurve: _textSwapIn,
+        switchOutCurve: _textSwapOut,
         layoutBuilder: (current, previous) => Stack(
           alignment: AlignmentDirectional.topStart,
           children: [...previous, ?current],
@@ -2840,6 +2850,8 @@ class _MediaBarState extends State<MediaBar>
                         ignoring: _isTrailerPlaying,
                         child: AnimatedSwitcher(
                           duration: const Duration(milliseconds: 500),
+                          switchInCurve: _textSwapIn, // roxy
+                          switchOutCurve: _textSwapOut,
                           layoutBuilder: (current, previous) => Stack(
                             alignment: m.touchPortrait
                                 ? Alignment.bottomCenter
