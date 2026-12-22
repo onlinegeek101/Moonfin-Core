@@ -26,7 +26,7 @@ public class PluginConfiguration : BasePluginConfiguration
     /// use the plugin. Other Jellyfin clients get 403 from every endpoint
     /// except the admin invite. Empty allows any app.
     /// </summary>
-    public string AllowedApps { get; set; } = "io.github.onlinegeek101.roxy, io.github.onlinegeek101.roxy.beta";
+    public string AllowedApps { get; set; } = "app.roxy.holonet, app.roxy.holonet.beta";
 
     /// <summary>Jellyfin user ids allowed to turn on remote access. Empty allows every user.</summary>
     public string[] AllowedUserIds { get; set; } = [];

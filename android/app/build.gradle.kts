@@ -15,7 +15,9 @@ plugins {
 // for any other id. Skipping it is safe because the initializeApp call is
 // try/caught, so the app just runs without push. A test build under
 // MOONFIN_TEST_ID_SUFFIX (see productFlavors) skips it for the same reason.
-val roxyAppId = "io.github.onlinegeek101.roxy"
+// Neutral id (no personal handle); override with -ProxyAppId=<id>.
+val roxyAppId = (project.findProperty("roxyAppId") as String?)?.takeIf { it.isNotBlank() }
+    ?: "app.roxy.holonet"
 val googleServicesJson = file("google-services.json")
 if (System.getenv("MOONFIN_TEST_ID_SUFFIX").isNullOrEmpty() &&
     googleServicesJson.exists() &&

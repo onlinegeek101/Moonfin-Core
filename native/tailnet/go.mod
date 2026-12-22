@@ -1,4 +1,4 @@
-module github.com/onlinegeek101/moonfin-core/native/tailnet
+module roxy/tailnet
 
 go 1.27.4
 

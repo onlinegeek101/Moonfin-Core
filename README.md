@@ -2,7 +2,7 @@
 <h3 align="center">A personal Jellyfin client, named for Samuel "Roxy" Rothafel and the Roxy movie palaces</h3>
 
 > **Roxy is a modified version of [Moonfin](https://github.com/Moonfin-Client/Moonfin-Core), licensed GPL-3.0.**
-> It changes Moonfin's branding (name, Android application id `io.github.onlinegeek101.roxy`,
+> It changes Moonfin's branding (name, Android application id `app.roxy.holonet`,
 > `roxy://` deep links, launcher icon and TV banner) so it installs alongside the official app,
 > and its in-app updater is off unless a build sets `--dart-define=ROXY_UPDATE_URL=...`.
 > See [NOTICE](NOTICE). All credit for the app itself goes to the Moonfin authors; their
