@@ -22,7 +22,9 @@ import '../ui/navigation/app_router.dart';
 import '../ui/widgets/cast_mini_player.dart';
 import '../ui/widgets/remote_control_dialog.dart';
 import 'aether_backend.dart';
+import '../l10n/current_app_localizations.dart';
 import 'car_artwork.dart';
+import 'car_watch_browse.dart';
 import 'headless_session_bootstrap.dart';
 import 'last_playback_session_store.dart';
 import 'media_browse_service.dart';
@@ -991,8 +993,23 @@ class MoonfinAudioHandler extends BaseAudioHandler
           GetIt.instance.isRegistered<SessionRepository>()
               ? GetIt.instance<SessionRepository>().activeServerId ?? ''
               : '';
-      if (!await _browse.watch.play(mediaId, serverId: serverId)) {
+      final l10n = currentAppLocalizations();
+      final name = CarWatchBrowse.playerNameFor(mediaId);
+      if (name == null) {
         _pushErrorState(_unavailableMessage);
+        return;
+      }
+      // Reaching the car player can take a few seconds, so the dash shows
+      // where the video is going instead of a bare spinner.
+      playbackState.add(PlaybackState(
+        controls: const [],
+        systemActions: const {},
+        processingState: AudioProcessingState.loading,
+        errorMessage: l10n.carWatchSending(name),
+        playing: false,
+      ));
+      if (!await _browse.watch.play(mediaId, serverId: serverId)) {
+        _pushErrorState(l10n.carWatchUnreachable(name));
       }
       return;
     }

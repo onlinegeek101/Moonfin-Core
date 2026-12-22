@@ -13,6 +13,7 @@ import '../l10n/current_app_localizations.dart';
 import '../preference/user_preferences.dart';
 import '../ui/widgets/remote_play_to_session_dialog.dart'
     show playTargetKey, rememberPlayTarget;
+import 'car_artwork.dart';
 
 /// The car dashboard's Watch tab: videos that play on a paired linked
 /// player (a phone left in the car), never on this phone or the dash.
@@ -121,7 +122,8 @@ class CarWatchBrowse {
     }
     return [
       for (final entry in raw)
-        if (entry['Id'] != null) _leaf(player, entry, group: group),
+        if (entry['Id'] != null)
+          _leaf(player, entry, group: group, client: client),
     ];
   }
 
@@ -153,6 +155,7 @@ class CarWatchBrowse {
     PairedLinkedPlayer player,
     Map<String, dynamic> raw, {
     String? group,
+    MediaServerClient? client,
   }) {
     final item = AggregatedItem(
       id: raw['Id'].toString(),
@@ -173,14 +176,60 @@ class CarWatchBrowse {
       title: item.name,
       artist: label,
       duration: item.runtime,
+      artUri: client == null
+          ? null
+          : CarArtwork.instance.wrap(_artFor(client, item)),
       playable: true,
       extras: {'android.media.browse.CONTENT_STYLE_GROUP_TITLE_HINT': ?group},
     );
   }
 
+  /// The video's own image, else its show's poster. Null when neither has
+  /// one, so the dash keeps its placeholder.
+  static String? _artFor(MediaServerClient client, AggregatedItem item) {
+    try {
+      if (item.primaryImageTag != null) {
+        return carAuthedImageUrl(
+          client,
+          client.imageApi.getPrimaryImageUrl(
+            item.id,
+            maxHeight: 300,
+            tag: item.primaryImageTag,
+          ),
+        );
+      }
+      final seriesId = item.rawData['SeriesId']?.toString();
+      final seriesTag = item.rawData['SeriesPrimaryImageTag'] as String?;
+      if (seriesId != null && seriesTag != null) {
+        return carAuthedImageUrl(
+          client,
+          client.imageApi.getPrimaryImageUrl(
+            seriesId,
+            maxHeight: 300,
+            tag: seriesTag,
+          ),
+        );
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  /// The name of the player [mediaId] plays on, or null when it isn't a
+  /// Watch video of a paired player.
+  static String? playerNameFor(String mediaId) {
+    final parts = mediaId.split('|');
+    if (parts.length < 3 || parts.first != 'lp') return null;
+    if (!GetIt.instance.isRegistered<LinkedPlayerStore>()) return null;
+    return GetIt.instance<LinkedPlayerStore>().find(parts[1])?.name;
+  }
+
   /// Sends the video in [mediaId] to its player and remembers that player
   /// as the last one used. False when it couldn't be sent.
-  Future<bool> play(String mediaId, {required String serverId}) async {
+  Future<bool> play(
+    String mediaId, {
+    required String serverId,
+    Duration timeout = const Duration(seconds: 40),
+  }) async {
     final parts = mediaId.split('|');
     if (parts.length < 3 || parts.first != 'lp') return false;
     final deviceId = parts[1];
@@ -193,14 +242,19 @@ class CarWatchBrowse {
       title: player.name,
     );
     try {
-      await GetIt.instance<CastService>().playToTarget(
-        target,
-        item: AggregatedItem(
-          id: itemId,
-          serverId: serverId,
-          rawData: {'Id': itemId, 'MediaType': 'Video'},
-        ),
-      );
+      // Finding a player over Nearby can take a while and, on a device
+      // without working Nearby, never finish, so the dash gets an answer
+      // either way.
+      await GetIt.instance<CastService>()
+          .playToTarget(
+            target,
+            item: AggregatedItem(
+              id: itemId,
+              serverId: serverId,
+              rawData: {'Id': itemId, 'MediaType': 'Video'},
+            ),
+          )
+          .timeout(timeout);
       await rememberPlayTarget(target);
       return true;
     } catch (_) {

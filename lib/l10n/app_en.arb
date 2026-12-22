@@ -16871,6 +16871,24 @@
     "@carWatchFromServer": {
         "description": "Group title on the car dashboard when the car player's own list couldn't be read and server rows are shown"
     },
+    "carWatchSending": "Sending to {name}…",
+    "@carWatchSending": {
+        "description": "Car dashboard status while a video is being sent to a car player",
+        "placeholders": {
+            "name": {
+                "type": "String"
+            }
+        }
+    },
+    "carWatchUnreachable": "Couldn't reach {name}. Make sure it's on and nearby.",
+    "@carWatchUnreachable": {
+        "description": "Car dashboard error when a car player can't be reached",
+        "placeholders": {
+            "name": {
+                "type": "String"
+            }
+        }
+    },
     "carWatchNothing": "Nothing to play on {name} yet",
     "@carWatchNothing": {
         "description": "Car dashboard message when a car player has no videos",

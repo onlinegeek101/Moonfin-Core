@@ -17308,6 +17308,16 @@ class AppLocalizationsSw extends AppLocalizations {
   String get carWatchFromServer => 'From your server';
 
   @override
+  String carWatchSending(String name) {
+    return 'Sending to $name…';
+  }
+
+  @override
+  String carWatchUnreachable(String name) {
+    return 'Couldn\'t reach $name. Make sure it\'s on and nearby.';
+  }
+
+  @override
   String carWatchNothing(String name) {
     return 'Nothing to play on $name yet';
   }

@@ -29836,6 +29836,18 @@ abstract class AppLocalizations {
   /// **'From your server'**
   String get carWatchFromServer;
 
+  /// Car dashboard status while a video is being sent to a car player
+  ///
+  /// In en, this message translates to:
+  /// **'Sending to {name}…'**
+  String carWatchSending(String name);
+
+  /// Car dashboard error when a car player can't be reached
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t reach {name}. Make sure it\'s on and nearby.'**
+  String carWatchUnreachable(String name);
+
   /// Car dashboard message when a car player has no videos
   ///
   /// In en, this message translates to:

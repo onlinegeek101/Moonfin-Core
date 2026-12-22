@@ -228,6 +228,8 @@ const linkedCatalogFields = [
   'RunTimeTicks',
   'ProductionYear',
   'UserData',
+  'ImageTags',
+  'SeriesPrimaryImageTag',
 ];
 
 /// [raw] cut down to [linkedCatalogFields], so a catalog of a few hundred
