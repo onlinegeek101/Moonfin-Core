@@ -492,7 +492,10 @@ class RemoteMediaNotificationService {
         albumArtist: item.albumArtist,
         album: item.album,
       ),
-      activityLabel: _activityLabel(listening: item.isAudioLike),
+      // A car player is named like a destination, as Apple TV does.
+      activityLabel: kind == CastTargetKind.linkedPlayer && target != null
+          ? currentAppLocalizations().carWatchOnPlayer(target.title)
+          : _activityLabel(listening: item.isAudioLike),
       serverId: item.serverId,
       artUrl: client?.imageApi.getPrimaryImageUrl(item.id, maxHeight: 300),
       duration: duration,

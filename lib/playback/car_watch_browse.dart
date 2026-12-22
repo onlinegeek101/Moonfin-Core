@@ -30,6 +30,10 @@ class CarWatchBrowse {
 
   final Duration catalogTimeout;
 
+  /// The last listed raw item per id, so a pick shows its title and art on
+  /// Now Playing straight away instead of waiting for the car player.
+  final Map<String, Map<String, dynamic>> _listed = {};
+
   static const tabId = 'tab|watch';
 
   static bool get isAvailable =>
@@ -434,6 +438,8 @@ class CarWatchBrowse {
     bool onPlayer = false,
   }) {
     final item = _asItem(raw);
+    if (_listed.length > 2000) _listed.clear();
+    _listed[item.id] = raw;
     final series = item.seriesName;
     final season = item.parentIndexNumber;
     final episode = item.indexNumber;
@@ -551,7 +557,11 @@ class CarWatchBrowse {
             item: AggregatedItem(
               id: itemId,
               serverId: serverId,
-              rawData: {'Id': itemId, 'MediaType': 'Video'},
+              rawData: {
+                'MediaType': 'Video',
+                ...?_listed[itemId],
+                'Id': itemId,
+              },
             ),
           )
           .timeout(timeout);

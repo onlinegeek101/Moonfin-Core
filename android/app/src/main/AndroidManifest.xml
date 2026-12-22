@@ -303,6 +303,9 @@
             <intent-filter>
                 <action android:name="android.media.browse.MediaBrowserService" />
             </intent-filter>
+            <!-- Cars with Android built in show a media app's playback only
+                 when it opts in here. -->
+            <meta-data android:name="androidx.car.app.launchable" android:value="true" />
         </service>
 
         <receiver android:name="com.ryanheise.audioservice.MediaButtonReceiver"
