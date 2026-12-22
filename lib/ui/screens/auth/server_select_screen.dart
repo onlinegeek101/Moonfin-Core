@@ -259,6 +259,12 @@ class _ServerSelectScreenState extends State<ServerSelectScreen> {
     final address = normalizeServerBaseUrl(roxyWebDefaultServer() ?? '');
     if (address.isEmpty || !roxyWebTakeAutoConnect()) return;
     _attemptedAutoConnect = true;
+    // A sign-in link (/m/<token>) leaves a one-shot session in
+    // moonfin_bootstrap_credentials: sign straight into that profile.
+    if (await _tryAutoLoginFromJellyfinCredentials(preferredAddress: address)) {
+      return;
+    }
+    if (!mounted) return;
     var server = _findServerByAddress(address);
     if (server == null) {
       setState(() => _isConnecting = true);
