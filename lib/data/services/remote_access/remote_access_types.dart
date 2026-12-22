@@ -65,6 +65,16 @@ class RemoteAccessEnrollment {
   /// This device's name on the tailnet.
   final String hostname;
 
+  RemoteAccessEnrollment copyWithServer(String id) => RemoteAccessEnrollment(
+    serverId: id,
+    target: target,
+    acceptRoutes: acceptRoutes,
+    controlUrl: controlUrl,
+    librarySha256: librarySha256,
+    hostname: hostname,
+    routes: routes,
+  );
+
   Map<String, dynamic> toJson() => {
     'serverId': serverId,
     'target': target,

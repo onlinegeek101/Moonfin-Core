@@ -33,4 +33,17 @@ class RemoteAccessService extends ChangeNotifier {
   Future<String> routeFor(String serverId, String address) async => address;
 
   Future<Map<String, dynamic>> status() async => const {};
+
+  static bool get bundledEngine => false;
+
+  Future<String> joinWithKey({
+    required String authKey,
+    required String serverUrl,
+    required String target,
+    required String deviceName,
+    String controlUrl = '',
+    bool acceptRoutes = false,
+  }) async => throw const RemoteAccessException('Not available on this device');
+
+  Future<void> bindServer(String serverId) async {}
 }

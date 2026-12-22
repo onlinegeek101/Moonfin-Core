@@ -53,6 +53,22 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // The https host Roxy setup links open from (an Android App Link, so
+        // it needs that host's /.well-known/assetlinks.json to name this
+        // app's signing key). Override with -ProxyJoinHost=... and keep the
+        // Dart side's --dart-define=ROXY_JOIN_HOSTS in step.
+        manifestPlaceholders["roxyJoinHost"] =
+            (project.findProperty("roxyJoinHost") as String?) ?: "roxy-holonet.pages.dev"
+    }
+
+    // Built-in Tailscale engine (native/tailnet, built per ABI into
+    // native/tailnet/out/<abi>/). Shipped in the APK so a phone set up from a
+    // setup link can join before any server is reachable. Turn off with
+    // -ProxyBundleTailnet=false to have it downloaded from the server instead.
+    val bundleTailnet = (project.findProperty("roxyBundleTailnet") as String?) != "false"
+    val tailnetOut = rootProject.file("../native/tailnet/out")
+    if (bundleTailnet && tailnetOut.isDirectory) {
+        sourceSets.getByName("main").jniLibs.srcDir(tailnetOut)
     }
 
     flavorDimensions += "device"

@@ -23,6 +23,26 @@ import '../widgets/settings/settings_panel.dart';
 import 'app_router.dart';
 import 'destinations.dart';
 
+/// Opens the Roxy setup screen for a setup link, once startup has moved off
+/// its splash (startup would otherwise send the app to server select or Home
+/// right over it).
+void openRemoteSetupWhenReady() {
+  void go() => WidgetsBinding.instance.addPostFrameCallback(
+    (_) => appRouter.go(Destinations.remoteSetup),
+  );
+  if (_currentPath() != Destinations.startup) {
+    go();
+    return;
+  }
+  late final VoidCallback listener;
+  listener = () {
+    if (_currentPath() == Destinations.startup) return;
+    appRouter.routerDelegate.removeListener(listener);
+    go();
+  };
+  appRouter.routerDelegate.addListener(listener);
+}
+
 /// Routes a launch or deep-link path, holding it back past the cold-start auth
 /// window so the router's redirect doesn't swallow it. When the session is
 /// already authenticated this navigates once startup has settled, switching

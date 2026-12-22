@@ -63,6 +63,9 @@ class Destinations {
   static const server = '/server';
   static const login = '/login';
 
+  /// Sets Roxy up from a setup link (one-time Tailscale key + sign-in).
+  static const remoteSetup = '/remote-setup';
+
   /// First-run setup. Sits between login and home the first time a user lands
   /// on a server, and is reachable again from About afterwards.
   static const setup = '/setup';

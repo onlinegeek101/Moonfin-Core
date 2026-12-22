@@ -87,6 +87,28 @@ class RemoteAccessService extends ChangeNotifier {
   static Future<File> _libFile() async =>
       File('${(await _root()).path}/${_abi ?? 'none'}/$_libName');
 
+  /// Whether this build ships the engine inside the APK (see
+  /// android/app/build.gradle.kts, roxyBundleTailnet). A device set up from a
+  /// setup link has no server to download it from before it joins.
+  static bool get bundledEngine => _bundled ??= () {
+    try {
+      DynamicLibrary.open(_libName);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }();
+  static bool? _bundled;
+
+  /// The engine to load: a downloaded one when there is one, else the one
+  /// in the APK. Null when there is neither.
+  static Future<({String path, bool downloaded})?> _engine() async {
+    final file = await _libFile();
+    if (file.existsSync()) return (path: file.path, downloaded: true);
+    if (bundledEngine) return (path: _libName, downloaded: false);
+    return null;
+  }
+
   static Future<String> _stateDir() async {
     final dir = Directory('${(await _root()).path}/state');
     await dir.create(recursive: true);
@@ -238,13 +260,74 @@ class RemoteAccessService extends ChangeNotifier {
     if (await _answers(address)) return address;
     try {
       final port = await (_starting ??= _start(e));
-      return 'http://127.0.0.1:$port';
+      return _onTunnel(address, port);
     } catch (err) {
       debugPrint('Remote access: tunnel failed: $err');
       return address;
     } finally {
       _starting = null;
     }
+  }
+
+  /// [address] with its origin moved onto the tunnel's localhost port,
+  /// keeping any path (a server behind a reverse proxy at /jellyfin, say).
+  static String _onTunnel(String address, int port) {
+    final u = Uri.tryParse(address);
+    if (u == null || u.host.isEmpty) return 'http://127.0.0.1:$port';
+    final out = u.replace(scheme: 'http', host: '127.0.0.1', port: port);
+    final s = out.toString();
+    return s.endsWith('/') ? s.substring(0, s.length - 1) : s;
+  }
+
+  /// Joins the tailnet with a one-time [authKey] from a setup link, without
+  /// any server reachable yet, and returns [serverUrl] as reached through the
+  /// tunnel. Call [bindServer] once the server is saved, or the join is
+  /// forgotten on the next start.
+  Future<String> joinWithKey({
+    required String authKey,
+    required String serverUrl,
+    required String target,
+    required String deviceName,
+    String controlUrl = '',
+    bool acceptRoutes = false,
+  }) async {
+    await _load();
+    if (!supported) {
+      throw const RemoteAccessException('Not available on this device');
+    }
+    if (await _engine() == null) {
+      throw const RemoteAccessException(
+        'This build of Roxy has no built-in Tailscale',
+      );
+    }
+    await _stop();
+    // A node from an earlier enrollment would ignore the new key.
+    final state = Directory(await _stateDir());
+    if (state.existsSync()) await state.delete(recursive: true);
+    final pending = RemoteAccessEnrollment(
+      serverId: '',
+      target: target,
+      acceptRoutes: acceptRoutes,
+      controlUrl: controlUrl,
+      librarySha256: '',
+      hostname: _hostname(deviceName),
+    );
+    final port = await _start(pending, authKey: authKey);
+    _enrollment = pending;
+    return _onTunnel(serverUrl, port);
+  }
+
+  /// Ties the node from [joinWithKey] to [serverId] and saves it, so later
+  /// sessions on that server use the tunnel whenever its address doesn't
+  /// answer directly.
+  Future<void> bindServer(String serverId) async {
+    final e = _enrollment;
+    if (e == null) return;
+    final bound = e.copyWithServer(serverId);
+    _enrollment = bound;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_prefsKey, jsonEncode(bound.toJson()));
+    notifyListeners();
   }
 
   static Future<bool> _answers(String address) async {
@@ -267,13 +350,15 @@ class RemoteAccessService extends ChangeNotifier {
 
   Future<int> _start(RemoteAccessEnrollment e, {String authKey = ''}) async {
     if (_port != null) return _port!;
-    final lib = (await _libFile()).path;
-    if (!File(lib).existsSync()) {
+    final engine = await _engine();
+    if (engine == null) {
       throw const RemoteAccessException(
         'The engine is missing; turn remote access on again',
       );
     }
-    if (e.librarySha256.isNotEmpty &&
+    final lib = engine.path;
+    if (engine.downloaded &&
+        e.librarySha256.isNotEmpty &&
         await _sha256(File(lib)) != e.librarySha256) {
       throw const RemoteAccessException(
         'The engine changed on disk; turn remote access on again',
@@ -311,8 +396,9 @@ class RemoteAccessService extends ChangeNotifier {
   }
 
   Future<void> _stop() async {
-    final lib = (await _libFile()).path;
-    if (_port == null || !File(lib).existsSync()) return;
+    final engine = await _engine();
+    if (_port == null || engine == null) return;
+    final lib = engine.path;
     await Isolate.run(() => _TailnetLib(lib).stop());
     _port = null;
     _routePorts = const {};
@@ -323,8 +409,9 @@ class RemoteAccessService extends ChangeNotifier {
     await _load();
     if (enrollmentFor(serverId) == null) return;
     final libFile = await _libFile();
-    final lib = libFile.path;
-    if (libFile.existsSync()) {
+    final engine = await _engine();
+    if (engine != null) {
+      final lib = engine.path;
       try {
         // Logging out needs the node running, so start it without a key.
         if (_port == null) await _start(_enrollment!);
@@ -336,7 +423,7 @@ class RemoteAccessService extends ChangeNotifier {
     _port = null;
     final root = await _root();
     if (root.existsSync()) {
-      if (libFile.existsSync()) await _chmod(lib, '600');
+      if (libFile.existsSync()) await _chmod(libFile.path, '600');
       await root.delete(recursive: true);
     }
     _enrollment = null;
@@ -348,10 +435,11 @@ class RemoteAccessService extends ChangeNotifier {
   /// The engine's own report: state, addresses, whether the path to the
   /// server is direct or relayed, recent log lines.
   Future<Map<String, dynamic>> status() async {
-    final lib = (await _libFile()).path;
-    if (!File(lib).existsSync() || _port == null) {
+    final engine = await _engine();
+    if (engine == null || _port == null) {
       return {'running': false};
     }
+    final lib = engine.path;
     return Isolate.run(() => _TailnetLib(lib).status());
   }
 }

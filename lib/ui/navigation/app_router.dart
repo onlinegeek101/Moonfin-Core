@@ -92,6 +92,7 @@ import '../screens/setup/setup_wizard_screen.dart';
 import 'destinations.dart';
 import 'focus_route_observer.dart';
 import 'route_lifecycle_observer.dart';
+import '../screens/auth/remote_setup_screen.dart';
 import '../screens/watch_party/watch_together_route.dart';
 import '../../server_ui/layout/detail_look.dart' show serverUiPinnedDetailStyle; // server-ui
 
@@ -103,6 +104,7 @@ const _authRoutes = {
   Destinations.webDiagnostics,
   Destinations.server,
   Destinations.login,
+  Destinations.remoteSetup,
 };
 
 /// Whether first-run setup still has something to ask about.
@@ -282,6 +284,10 @@ final appRouter = GoRouter(
     GoRoute(
       path: Destinations.serverSelect,
       builder: (context, state) => const ServerSelectScreen(),
+    ),
+    GoRoute(
+      path: Destinations.remoteSetup,
+      builder: (context, state) => const RemoteSetupScreen(),
     ),
     GoRoute(
       path: Destinations.setup,
