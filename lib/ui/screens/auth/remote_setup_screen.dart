@@ -86,6 +86,18 @@ class _RemoteSetupScreenState extends State<RemoteSetupScreen> {
         throw const RemoteAccessException("That isn't a Jellyfin server");
       }
       final serverId = info['Id'] as String;
+      final servers = GetIt.instance<ServerRepository>();
+      final existing = servers.getServer(serverId);
+      final sessions = GetIt.instance<SessionRepository>();
+      if (existing != null && sessions.activeServerId == serverId) {
+        // Already signed in to this server (at home, say): keep its address
+        // so sessions go direct when it answers and through the tunnel when
+        // it doesn't, and keep the sign-in.
+        await remote.bindServer(serverId);
+        _setStep('Opening');
+        if (mounted) context.go(Destinations.home);
+        return;
+      }
       final server = Server(
         id: serverId,
         name: info['ServerName'] as String? ?? 'Home',
