@@ -20475,4 +20475,15 @@ class AppLocalizationsNb extends AppLocalizations {
 
   @override
   String get favoriteSongsRow => 'Favorite Songs';
+
+  @override
+  String get linkedPlayerOpenFromBackground => 'Open Roxy when sent a video';
+
+  @override
+  String get linkedPlayerOpenFromBackgroundOn =>
+      'On. A video sent here starts on screen even when Roxy is in the background.';
+
+  @override
+  String get linkedPlayerOpenFromBackgroundOff =>
+      'Needed so a video sent here starts on the rear screen. Tap, then turn on Display over other apps.';
 }

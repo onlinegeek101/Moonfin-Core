@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 
+import '../../../data/services/linked_player/car_player_foreground.dart';
 import '../../../data/services/linked_player/linked_player_controller.dart';
 import '../../../data/services/linked_player/linked_player_protocol.dart';
 import '../../../data/services/linked_player/linked_player_store.dart';
@@ -108,6 +109,7 @@ class LinkedPlayerSettingsSection extends StatelessWidget {
                   child: Text(l10n.linkedPlayerNewCode),
                 ),
               ),
+              const _OpenFromBackgroundTile(),
             ],
             for (final player in paired)
               DpadListTile(
@@ -301,6 +303,65 @@ class _PairDialogState extends State<_PairDialog> {
               : Text(l10n.linkedPlayerPairButton),
         ),
       ],
+    );
+  }
+}
+
+/// Whether a video sent to this player may bring Roxy to the screen when
+/// it's in the background, which Android ties to "Display over other apps".
+class _OpenFromBackgroundTile extends StatefulWidget {
+  const _OpenFromBackgroundTile();
+
+  @override
+  State<_OpenFromBackgroundTile> createState() =>
+      _OpenFromBackgroundTileState();
+}
+
+class _OpenFromBackgroundTileState extends State<_OpenFromBackgroundTile>
+    with WidgetsBindingObserver {
+  bool? _allowed;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    unawaited(_check());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  // Back from Android's settings page.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) unawaited(_check());
+  }
+
+  Future<void> _check() async {
+    final allowed = await CarPlayerForeground.canOpenFromBackground();
+    if (mounted) setState(() => _allowed = allowed);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final allowed = _allowed;
+    if (allowed == null || !PlatformDetection.isAndroid) {
+      return const SizedBox.shrink();
+    }
+    return DpadListTile(
+      useSettingsIconShell: true,
+      leading: Icon(allowed ? Icons.check_circle_outline : Icons.open_in_new),
+      title: Text(l10n.linkedPlayerOpenFromBackground),
+      subtitle: Text(
+        allowed
+            ? l10n.linkedPlayerOpenFromBackgroundOn
+            : l10n.linkedPlayerOpenFromBackgroundOff,
+      ),
+      onTap: allowed ? null : CarPlayerForeground.requestOpenFromBackground,
     );
   }
 }

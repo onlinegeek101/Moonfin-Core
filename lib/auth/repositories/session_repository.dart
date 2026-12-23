@@ -30,6 +30,7 @@ import 'package:server_core/server_core.dart';
 import 'package:server_silo/server_silo.dart'
     show SiloTokens, SiloUsersApi, siloAccessChangedEvent;
 
+import '../../data/services/linked_player/car_player_foreground.dart';
 import '../../data/models/aggregated_item.dart';
 import '../../data/services/carplay_service.dart';
 import '../../data/services/connectivity_service.dart';
@@ -1645,6 +1646,9 @@ class SessionRepository {
         item.type == 'AudioBook' ||
         mediaType == 'Audio';
 
+    // A car player in the background would load the video and sit paused
+    // off screen.
+    if (!isAudio) unawaited(CarPlayerForeground.ensureOnScreen());
     _router.push(
       isAudio ? Destinations.audioPlayer : Destinations.videoPlayer,
     );

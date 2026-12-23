@@ -62,7 +62,13 @@ class CarBridge(private val context: Context) {
 
     @Suppress("UNCHECKED_CAST")
     suspend fun map(method: String, args: Map<String, Any?> = emptyMap()): Map<String, Any?>? =
-        call(method, args) as? Map<String, Any?>
+        (call(method, args) as? Map<String, Any?>)?.also { page ->
+            (page["player"] as? String)?.let { playerName = it }
+        }
+
+    /** The car player's name ("Sienna"), from the last page that named it. */
+    var playerName: String? = null
+        private set
 
     companion object {
         const val CHANNEL = "roxy/car_remote"

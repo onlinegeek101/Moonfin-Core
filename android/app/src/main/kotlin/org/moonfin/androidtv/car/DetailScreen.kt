@@ -29,17 +29,21 @@ class DetailScreen(carContext: CarContext, bridge: CarBridge, private val tile: 
 
     init {
         lifecycleScope.launch {
-            detail = bridge.map("detail", mapOf("id" to tile.id))
+            val info = bridge.map("detail", mapOf("id" to tile.id))
+            CarArt.preload(carContext, listOf(info?.get("hero") as? String), timeoutMs = 1_500)
+            detail = info
             loaded = true
             invalidate()
         }
     }
 
-    private val player get() = detail?.get("player") as? String ?: ""
+    private val player get() = detail?.get("player") as? String ?: bridge.playerName ?: ""
 
     override fun onGetTemplate(): Template {
         val header = header(detail?.get("title") as? String ?: tile.title)
-        if (!loaded || sending) {
+        // The tile's own art and title show at once, and Play works before
+        // the rest arrives.
+        if (sending) {
             return PaneTemplate.Builder(Pane.Builder().setLoading(true).build()).setHeader(header).build()
         }
         val info = detail

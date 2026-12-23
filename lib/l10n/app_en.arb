@@ -21090,5 +21090,8 @@
     "favoriteSongsRow": "Favorite Songs",
     "@favoriteSongsRow": {
         "description": "Title of the home screen row with favorite songs"
-    }
+    },
+  "linkedPlayerOpenFromBackground": "Open Roxy when sent a video",
+  "linkedPlayerOpenFromBackgroundOn": "On. A video sent here starts on screen even when Roxy is in the background.",
+  "linkedPlayerOpenFromBackgroundOff": "Needed so a video sent here starts on the rear screen. Tap, then turn on Display over other apps."
 }

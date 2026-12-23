@@ -35083,6 +35083,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Favorite Songs'**
   String get favoriteSongsRow;
+
+  /// No description provided for @linkedPlayerOpenFromBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Roxy when sent a video'**
+  String get linkedPlayerOpenFromBackground;
+
+  /// No description provided for @linkedPlayerOpenFromBackgroundOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On. A video sent here starts on screen even when Roxy is in the background.'**
+  String get linkedPlayerOpenFromBackgroundOn;
+
+  /// No description provided for @linkedPlayerOpenFromBackgroundOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Needed so a video sent here starts on the rear screen. Tap, then turn on Display over other apps.'**
+  String get linkedPlayerOpenFromBackgroundOff;
 }
 
 class _AppLocalizationsDelegate

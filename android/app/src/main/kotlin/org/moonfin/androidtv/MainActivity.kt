@@ -416,6 +416,10 @@ class MainActivity : AudioServiceActivity(), GamepadsCompatibleActivity {
             flutterEngine.dartExecutor.binaryMessenger,
             AppIconSwitcher.CHANNEL,
         ).setMethodCallHandler(AppIconSwitcher(applicationContext))
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            ForegroundLauncher.CHANNEL,
+        ).setMethodCallHandler(ForegroundLauncher(applicationContext))
         MethodChannel( // server-ui: installed apps and launches for manifest actions
             flutterEngine.dartExecutor.binaryMessenger,
             ServerUiApps.CHANNEL,
