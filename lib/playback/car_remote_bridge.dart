@@ -4,6 +4,7 @@ import 'package:audio_service/audio_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
+import 'package:playback_core/playback_core.dart';
 import 'package:server_core/server_core.dart';
 
 import '../auth/repositories/session_repository.dart';
@@ -11,6 +12,7 @@ import '../data/models/aggregated_item.dart';
 import '../data/services/linked_player/linked_player_store.dart';
 import '../l10n/current_app_localizations.dart';
 import '../util/platform_detection.dart';
+import 'audio_handler.dart';
 import 'car_artwork.dart';
 import 'car_watch_browse.dart';
 import 'media_browse_service.dart';
@@ -66,6 +68,14 @@ class CarRemoteBridge {
           return await _control(args['command'] as String);
         case 'search':
           return await _search(args['query'] as String? ?? '');
+        case 'music':
+          return await _music(args['id'] as String?);
+        case 'musicPlay':
+          return await _musicPlay(args['id'] as String);
+        case 'musicNow':
+          return _musicNow();
+        case 'musicControl':
+          return await _musicControl(args['command'] as String);
       }
       throw MissingPluginException(call.method);
     } finally {
@@ -348,5 +358,115 @@ class CarRemoteBridge {
     } catch (_) {
       return false;
     }
+  }
+
+  // ------------------------------------------------------------ music
+
+  // Music plays here, on the phone and the car's speakers, through the same
+  // handler Android Auto's media browser uses, so ids and art are its own.
+
+  MoonfinAudioHandler? get _audio =>
+      GetIt.instance.isRegistered<MoonfinAudioHandler>()
+          ? GetIt.instance<MoonfinAudioHandler>()
+          : null;
+
+  /// Shelves for [id], or for the Music tab: Listen Now's rows, then the
+  /// library's sections (Albums, Artists, ...).
+  Future<Map<String, Object?>> _music(String? id) async {
+    final audio = _audio;
+    if (audio == null) return {'shelves': const []};
+    if (id != null) {
+      return {'shelves': _musicShelves(await audio.getChildren(id), '')};
+    }
+    final results = await Future.wait([
+      audio.getChildren('tab|home'),
+      audio.getChildren('tab|music'),
+    ]);
+    final l10n = currentAppLocalizations();
+    return {
+      'shelves': [
+        ..._musicShelves(results[0], l10n.carListenNow),
+        ..._musicShelves(results[1], l10n.library),
+      ],
+    };
+  }
+
+  /// Rows by the browser's group titles, in the order they first appear.
+  List<Map<String, Object?>> _musicShelves(List<MediaItem> items, String fallback) {
+    final shelves = <String, List<Map<String, Object?>>>{};
+    for (final item in items) {
+      if (MediaBrowseService.isMessageId(item.id)) continue;
+      final group = item.extras?[_kGroupTitle] as String? ?? fallback;
+      shelves.putIfAbsent(group, () => []).add(musicTile(item));
+    }
+    return [
+      for (final e in shelves.entries) {'title': e.key, 'items': e.value},
+    ];
+  }
+
+  @visibleForTesting
+  static Map<String, Object?> musicTile(MediaItem item) => {
+        'id': item.id,
+        'title': item.title,
+        'subtitle': item.artist ?? item.album ?? item.displaySubtitle,
+        'art': item.artUri?.toString(),
+        'playable': item.playable ?? false,
+        'square': true,
+      };
+
+  Future<bool> _musicPlay(String id) async {
+    final audio = _audio;
+    if (audio == null) return false;
+    await audio.playFromMediaId(id);
+    return true;
+  }
+
+  Map<String, Object?> _musicNow() {
+    final audio = _audio;
+    final item = audio?.mediaItem.valueOrNull;
+    final state = audio?.playbackState.valueOrNull;
+    final active = item != null &&
+        state != null &&
+        state.processingState != AudioProcessingState.idle &&
+        _playingAudio();
+    if (!active) return {'playing': false};
+    return {
+      'playing': true,
+      'paused': !state.playing,
+      'id': item.id,
+      'title': item.title,
+      'artist': item.artist,
+      'album': item.album,
+      'art': item.artUri?.toString(),
+      'positionMs': state.updatePosition.inMilliseconds,
+      'durationMs': item.duration?.inMilliseconds,
+    };
+  }
+
+  /// Whether what's loaded is music or a book, not a video.
+  bool _playingAudio() {
+    if (!GetIt.instance.isRegistered<PlaybackManager>()) return false;
+    final current = GetIt.instance<PlaybackManager>().queueService.currentItem;
+    return current is AggregatedItem && current.isAudioLike;
+  }
+
+  Future<bool> _musicControl(String command) async {
+    final audio = _audio;
+    if (audio == null) return false;
+    switch (command) {
+      case 'play_pause':
+        if (audio.playbackState.valueOrNull?.playing == true) {
+          await audio.pause();
+        } else {
+          await audio.play();
+        }
+      case 'next':
+        await audio.skipToNext();
+      case 'previous':
+        await audio.skipToPrevious();
+      case 'stop':
+        await audio.stop();
+    }
+    return true;
   }
 }

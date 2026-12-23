@@ -6,7 +6,9 @@
     <string name="car_player_ready">Ready to play on the rear screen</string>
     <string name="car_tab_watch">Watch</string>
     <string name="car_tab_library">Library</string>
+    <string name="car_tab_music">Music</string>
     <string name="car_tab_search">Search</string>
+    <string name="car_music_here">Playing in the car</string>
     <string name="car_tab_remote">Now Playing</string>
     <string name="car_on">On %1$s</string>
     <string name="car_play_on">Play on %1$s</string>

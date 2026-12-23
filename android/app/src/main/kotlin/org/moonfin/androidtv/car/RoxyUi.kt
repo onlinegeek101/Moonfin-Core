@@ -36,12 +36,13 @@ class RoxyUi(
     private val redraw: () -> Unit,
     private val askForSearch: () -> Unit,
 ) {
-    enum class Tab { WATCH, LIBRARY, SEARCH, NOW }
+    enum class Tab { WATCH, LIBRARY, MUSIC, SEARCH, NOW }
 
     sealed interface Page {
         data class Detail(val tile: CarTile) : Page
         data class Shelf(val tile: CarTile) : Page
         data class Local(val title: String, val shelves: List<CarShelf>) : Page
+        data class Music(val tile: CarTile) : Page
     }
 
     private class Hit(val r: RectF, val row: String?, val tap: () -> Unit)
@@ -77,6 +78,11 @@ class RoxyUi(
     /** When the server last said something was playing. */
     private var seenPlayingAt = 0L
     private var holdStoppedUntil = 0L
+    private var music: List<CarShelf>? = null
+    private val musicPages = mutableMapOf<String, List<CarShelf>>()
+    /** Music playing here, on the phone and the car's speakers. */
+    private var song: Map<String, Any?>? = null
+    private var songAt = 0L
     private var sending: String? = null
     private var toast: String? = null
     private var toastUntil = 0L
@@ -87,7 +93,13 @@ class RoxyUi(
     val showsRemote get() = tab == Tab.NOW && stack.isEmpty()
 
     /** Whether the clock on Now Playing is running, which the host ticks for. */
-    val clockRunning get() = showsRemote && now?.get("playing") == true && now?.get("paused") != true
+    val clockRunning get() = showsRemote && (
+        (now?.get("playing") == true && now?.get("paused") != true) ||
+            (showsSong && song?.get("paused") != true)
+        )
+
+    /** Now Playing shows the music when nothing plays on the car player. */
+    private val showsSong get() = song?.get("playing") == true && now?.get("playing") != true
 
     // ---------------------------------------------------------------- data
 
@@ -160,6 +172,14 @@ class RoxyUi(
 
     fun poll() {
         scope.launch {
+            bridge.map("musicNow")?.let {
+                song = it
+                songAt = SystemClock.elapsedRealtime()
+                (it["art"] as? String)?.let { art -> CarArt.preload(context, listOf(art), 1_500) }
+                redraw()
+            }
+        }
+        scope.launch {
             val fresh = bridge.map("nowPlaying") ?: return@launch
             val clock = SystemClock.elapsedRealtime()
             val playing = fresh["playing"] == true
@@ -176,6 +196,71 @@ class RoxyUi(
             player = fresh["player"] as? String ?: player
             redraw()
         }
+    }
+
+    private fun loadMusic() {
+        if (music != null) return
+        scope.launch {
+            val shelves = parseShelves(bridge.map("music"))
+            CarArt.preload(context, shelves.flatMap { s -> s.tiles.take(6).map { it.art } })
+            music = shelves
+            redraw()
+        }
+    }
+
+    private fun loadMusicPage(tile: CarTile) {
+        if (musicPages.containsKey(tile.id)) return
+        scope.launch {
+            val shelves = parseShelves(bridge.map("music", mapOf("id" to tile.id)))
+            CarArt.preload(context, shelves.flatMap { s -> s.tiles.take(8).map { it.art } })
+            musicPages[tile.id] = shelves
+            redraw()
+        }
+    }
+
+    private fun openMusic(tile: CarTile) {
+        if (tile.id.startsWith("msg|")) return
+        if (!tile.playable) {
+            stack.add(Page.Music(tile))
+            loadMusicPage(tile)
+            pageScroll = 0f
+            redraw()
+            return
+        }
+        song = mapOf("playing" to true, "paused" to false, "title" to tile.title, "artist" to tile.subtitle, "art" to tile.art, "positionMs" to 0L)
+        songAt = SystemClock.elapsedRealtime()
+        stack.clear()
+        tab = Tab.NOW
+        redraw()
+        scope.launch {
+            if (bridge.call("musicPlay", mapOf("id" to tile.id)) != true) say(context.getString(R.string.car_unreachable, ""))
+            poll()
+        }
+    }
+
+    private fun musicControl(command: String) {
+        val current = song ?: return
+        val position = songPositionMs()
+        song = when (command) {
+            "stop" -> mapOf("playing" to false)
+            "play_pause" -> current + mapOf("paused" to (current["paused"] != true), "positionMs" to position)
+            else -> current
+        }
+        songAt = SystemClock.elapsedRealtime()
+        redraw()
+        scope.launch {
+            bridge.call("musicControl", mapOf("command" to command))
+            if (command == "next" || command == "previous") poll()
+        }
+    }
+
+    private fun songPositionMs(): Long {
+        val info = song ?: return 0
+        val base = (info["positionMs"] as? Number)?.toLong() ?: 0L
+        val running = info["playing"] == true && info["paused"] != true
+        val at = base + if (running) SystemClock.elapsedRealtime() - songAt else 0L
+        val duration = (info["durationMs"] as? Number)?.toLong()
+        return if (duration != null && duration > 0) at.coerceAtMost(duration) else at
     }
 
     private fun play(tile: CarTile, startMs: Long) {
@@ -255,6 +340,7 @@ class RoxyUi(
         stack.clear()
         pageScroll = 0f
         if (next == Tab.LIBRARY) loadLibrary()
+        if (next == Tab.MUSIC) loadMusic()
         if (next == Tab.NOW) poll()
         redraw()
     }
@@ -334,9 +420,11 @@ class RoxyUi(
             is Page.Detail -> drawDetail(c, w, page.tile)
             is Page.Shelf -> drawShelves(c, w, page.tile.title, pages[page.tile.id], page.tile.id)
             is Page.Local -> drawShelves(c, w, page.title, page.shelves, "local")
+            is Page.Music -> drawShelves(c, w, page.tile.title, musicPages[page.tile.id], page.tile.id) { openMusic(it) }
             null -> when (tab) {
                 Tab.WATCH -> drawWatch(c, w)
                 Tab.LIBRARY -> drawLibrary(c, w)
+                Tab.MUSIC -> drawMusic(c, w)
                 Tab.SEARCH -> drawSearch(c, w)
                 Tab.NOW -> drawNow(c, w)
             }
@@ -358,6 +446,7 @@ class RoxyUi(
         val labels = listOf(
             Tab.WATCH to context.getString(R.string.car_tab_watch),
             Tab.LIBRARY to context.getString(R.string.car_tab_library),
+            Tab.MUSIC to context.getString(R.string.car_tab_music),
             Tab.SEARCH to context.getString(R.string.car_tab_search),
             Tab.NOW to context.getString(R.string.car_tab_remote),
         )
@@ -502,6 +591,18 @@ class RoxyUi(
         }
     }
 
+    /** Album-style: square art with the title and artist underneath. */
+    private fun squareCard(c: Canvas, tile: CarTile, r: RectF) {
+        val art = RectF(r.left, r.top, r.right, r.top + r.width())
+        val bmp = bitmap(tile.art)
+        p.cover(c, bmp, art, 12f, placeholder = BURGUNDY_DEEP)
+        if (bmp == null) p.block(c, tile.title, art.left + 12f, art.top + 14f, art.width() - 24f, p.paint(18f, p.display, CREAM), 4, 1.05f)
+        p.line(c, tile.title, r.left, art.bottom + 20f, p.paint(15f, p.semibold, CREAM), r.width())
+        tile.subtitle?.takeIf { it.isNotBlank() }?.let {
+            p.line(c, it, r.left, art.bottom + 40f, p.paint(13f, p.medium, SOFT), r.width())
+        }
+    }
+
     private fun poster(c: Canvas, tile: CarTile, r: RectF) {
         val art = bitmap(tile.poster ?: tile.art)
         p.cover(c, art, r, 12f)
@@ -511,9 +612,10 @@ class RoxyUi(
 
     /** A titled row of cards that scrolls sideways. Returns its bottom. */
     private fun row(c: Canvas, w: Float, key: String, title: String, tiles: List<CarTile>, top: Float, focused: CarTile?, onTap: (CarTile) -> Unit): Float {
-        val posters = tiles.none { it.backdrop != null } && tiles.any { it.poster != null || it.art != null }
-        val cw = if (posters) 118f else 272f
-        val ch = if (posters) 177f else 153f
+        val square = tiles.all { it.square }
+        val posters = !square && tiles.none { it.backdrop != null } && tiles.any { it.poster != null || it.art != null }
+        val cw = when { square -> 150f; posters -> 118f; else -> 272f }
+        val ch = when { square -> 200f; posters -> 177f; else -> 153f }
         val gap = if (posters) 18f else 22f
         if (title.isNotBlank()) p.line(c, title, 48f, top + 18f, p.paint(18f, p.bold, CREAM))
         val cardTop = top + 30f
@@ -526,7 +628,11 @@ class RoxyUi(
             val x = 48f + i * (cw + gap) - offset
             if (x + cw < 0 || x > w) return@forEachIndexed
             val r = RectF(x, cardTop, x + cw, cardTop + ch)
-            if (posters) poster(c, tile, r) else card(c, tile, r, tile.id == focused?.id)
+            when {
+                square -> squareCard(c, tile, r)
+                posters -> poster(c, tile, r)
+                else -> card(c, tile, r, tile.id == focused?.id)
+            }
             hit(r, key) { onTap(tile) }
         }
         // Edge arrows for a row longer than the screen.
@@ -661,7 +767,7 @@ class RoxyUi(
 
     // ---- Pages behind tiles (Movies, a letter, a show's episodes)
 
-    private fun drawShelves(c: Canvas, w: Float, title: String, shelves: List<CarShelf>?, key: String) {
+    private fun drawShelves(c: Canvas, w: Float, title: String, shelves: List<CarShelf>?, key: String, onTap: (CarTile) -> Unit = { open(it) }) {
         c.drawColor(INK)
         val glow = RectF(bleed)
         p.fade(c, glow, 0xFF2E0B16.toInt(), INK, horizontal = false, start = 0f, end = .6f)
@@ -680,7 +786,7 @@ class RoxyUi(
             if (tiles.all { it.isLetter }) {
                 y = letters(c, w, shelf.title, tiles, y)
             } else {
-                y = row(c, w, "$key$i", shelf.title, tiles, y, null) { open(it) } + 34f
+                y = row(c, w, "$key$i", shelf.title, tiles, y, null, onTap) + 34f
             }
         }
         c.restore()
@@ -854,9 +960,114 @@ class RoxyUi(
         c.drawLine(cx, cy + 10f, cx, cy + 15f, g)
     }
 
+    // ---- Music
+
+    private fun drawMusic(c: Canvas, w: Float) {
+        p.fade(c, RectF(bleed), 0xFF2E0B16.toInt(), INK, horizontal = false, start = 0f, end = .6f)
+        val shelves = music
+        val shift = -pageScroll
+        c.save()
+        c.translate(0f, shift)
+        var y = 112f
+        if (shelves == null) {
+            p.line(c, context.getString(R.string.car_loading), 48f, y + 40f, p.paint(20f, p.medium, SOFT))
+        } else if (shelves.all { it.tiles.isEmpty() }) {
+            p.line(c, context.getString(R.string.car_empty), 48f, y + 40f, p.paint(20f, p.medium, SOFT))
+        }
+        shelves.orEmpty().forEachIndexed { i, shelf ->
+            val tiles = shelf.tiles.filter { !it.id.startsWith("msg|") }
+            if (tiles.isEmpty()) return@forEachIndexed
+            y = row(c, w, "music$i", shelf.title, tiles, y, null) { openMusic(it) } + 30f
+        }
+        c.restore()
+        pageScrollMax = (y + 10f - H).coerceAtLeast(0f)
+        p.rect(c, RectF(bleed.left, bleed.top, bleed.right, 100f), INK)
+        p.fade(c, RectF(bleed.left, 100f, bleed.right, 128f), INK, 0x00120509, horizontal = false)
+        header(c, w)
+    }
+
+    /** Now Playing for music on the car's speakers. */
+    private fun drawSong(c: Canvas, w: Float) {
+        val info = song ?: return
+        val box = RectF(bleed)
+        val art = bitmap(info["art"] as? String)
+        if (art != null) {
+            p.cover(c, art, RectF(box.left - 80f, box.top - 80f, box.right + 80f, box.bottom + 80f), placeholder = INK)
+            p.rect(c, box, alpha(INK, .86f))
+        } else {
+            p.fade(c, box, 0xFF2E0B16.toInt(), INK, horizontal = false, start = 0f, end = .6f)
+        }
+        header(c, w)
+        val paused = info["paused"] == true
+        val cover = RectF(48f, 112f, 48f + 340f, 112f + 340f)
+        p.cover(c, art, cover, 18f, placeholder = BURGUNDY_DEEP)
+        val position = songPositionMs()
+        val duration = (info["durationMs"] as? Number)?.toLong()
+        val fraction = if (duration != null && duration > 0) position.toFloat() / duration else 0f
+        val bar = RectF(cover.left, cover.bottom + 20f, cover.right, cover.bottom + 28f)
+        progressBar(c, bar, fraction, CREAM)
+        val tp = p.paint(16f, p.semibold, SOFT)
+        p.line(c, clock(position), bar.left, bar.bottom + 28f, tp)
+        if (duration != null && duration > 0) {
+            val rest = "−" + clock(duration - position)
+            p.line(c, rest, bar.right - tp.measureText(rest), bar.bottom + 28f, tp)
+        }
+
+        val x = cover.right + 52f
+        val width = w - x - 48f
+        eyebrow(c, context.getString(R.string.car_music_here).uppercase(), x, 140f)
+        val title = info["title"] as? String ?: ""
+        p.block(c, title, x, 156f, width, p.paint(44f, p.display, CREAM), 2, 1.02f)
+        val lines = if (p.paint(44f, p.display, CREAM).measureText(title) > width) 2 else 1
+        val by = 156f + lines * 46f
+        val byline = listOfNotNull(info["artist"] as? String, info["album"] as? String).filter { it.isNotBlank() }.joinToString(" · ")
+        if (byline.isNotEmpty()) p.line(c, byline, x, by + 30f, p.paint(20f, p.semibold, SOFT), width)
+
+        val cy = by + 130f
+        round(c, x + 42f, cy, 42f, GLASS) { skipGlyph(c, x + 42f, cy, back = true) }
+        hit(RectF(x, cy - 42f, x + 84f, cy + 42f)) { musicControl("previous") }
+        val px = x + 84f + 34f + 56f
+        round(c, px, cy, 56f, CREAM) {
+            if (paused) triangle(c, px - 12f, cy, 34f, BURGUNDY_DEEP) else {
+                p.rect(c, RectF(px - 13f, cy - 17f, px - 5f, cy + 17f), BURGUNDY_DEEP, 2f)
+                p.rect(c, RectF(px + 5f, cy - 17f, px + 13f, cy + 17f), BURGUNDY_DEEP, 2f)
+            }
+        }
+        hit(RectF(px - 56f, cy - 56f, px + 56f, cy + 56f)) { musicControl("play_pause") }
+        val fx = px + 56f + 34f + 42f
+        round(c, fx, cy, 42f, GLASS) { skipGlyph(c, fx, cy, back = false) }
+        hit(RectF(fx - 42f, cy - 42f, fx + 42f, cy + 42f)) { musicControl("next") }
+
+        val stopTop = cy + 56f + 26f
+        val tpS = p.paint(17f, p.semibold, CREAM)
+        val sl = context.getString(R.string.car_stop)
+        val sr = RectF(x, stopTop, x + tpS.measureText(sl) + 70f, stopTop + 56f)
+        p.rect(c, sr, GLASS, 14f)
+        p.rect(c, RectF(sr.left + 22f, sr.centerY() - 8f, sr.left + 38f, sr.centerY() + 8f), CREAM, 3f)
+        p.line(c, sl, sr.left + 50f, sr.centerY() + 6f, tpS)
+        hit(sr) { musicControl("stop") }
+    }
+
+    /** Previous / next track: a bar and two triangles. */
+    private fun skipGlyph(c: Canvas, cx: Float, cy: Float, back: Boolean) {
+        val d = if (back) -1f else 1f
+        p.rect(c, RectF(cx + d * 12f - 2f, cy - 11f, cx + d * 12f + 2f, cy + 11f), CREAM, 1f)
+        val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = CREAM }
+        for (offset in listOf(0f, -11f)) {
+            val tip = cx + d * (10f + offset)
+            c.drawPath(Path().apply {
+                moveTo(tip, cy)
+                lineTo(tip - d * 11f, cy - 11f)
+                lineTo(tip - d * 11f, cy + 11f)
+                close()
+            }, fill)
+        }
+    }
+
     // ---- Now Playing
 
     private fun drawNow(c: Canvas, w: Float) {
+        if (showsSong) return drawSong(c, w)
         val info = now
         val playing = info?.get("playing") == true
         val heroUri = info?.get("hero") as? String

@@ -89,6 +89,8 @@ data class CarTile(
     val progress: Double?,
     val onPlayer: Boolean,
     val playable: Boolean,
+    /** Music: square art, title and artist under it. */
+    val square: Boolean = false,
 ) {
     /** A whole-library page (lpcat|…), drawn as a big category tile. */
     val isCategory get() = id.startsWith("lpcat|") && id.split("|").size == 3
@@ -119,6 +121,7 @@ fun parseShelves(page: Map<String, Any?>?): List<CarShelf> =
                     progress = (it["progress"] as? Number)?.toDouble(),
                     onPlayer = it["onPlayer"] as? Boolean ?: false,
                     playable = it["playable"] as? Boolean ?: false,
+                    square = it["square"] as? Boolean ?: false,
                 )
             },
         )
