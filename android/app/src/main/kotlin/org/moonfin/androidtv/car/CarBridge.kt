@@ -82,9 +82,22 @@ data class CarTile(
     val title: String,
     val subtitle: String?,
     val art: String?,
+    val backdrop: String?,
+    val logo: String?,
+    val poster: String?,
+    val meta: String?,
     val progress: Double?,
+    val onPlayer: Boolean,
     val playable: Boolean,
-)
+) {
+    /** A whole-library page (lpcat|…), drawn as a big category tile. */
+    val isCategory get() = id.startsWith("lpcat|") && id.split("|").size == 3
+
+    /** A letter jump (lpcat|…|A). */
+    val isLetter get() = id.startsWith("lpcat|") && id.split("|").size > 3
+
+    val isSeries get() = id.startsWith("lpseries|")
+}
 
 data class CarShelf(val title: String, val tiles: List<CarTile>)
 
@@ -99,7 +112,12 @@ fun parseShelves(page: Map<String, Any?>?): List<CarShelf> =
                     title = it["title"] as? String ?: "",
                     subtitle = it["subtitle"] as? String,
                     art = it["art"] as? String,
+                    backdrop = it["backdrop"] as? String,
+                    logo = it["logo"] as? String,
+                    poster = it["poster"] as? String,
+                    meta = it["meta"] as? String,
                     progress = (it["progress"] as? Number)?.toDouble(),
+                    onPlayer = it["onPlayer"] as? Boolean ?: false,
                     playable = it["playable"] as? Boolean ?: false,
                 )
             },

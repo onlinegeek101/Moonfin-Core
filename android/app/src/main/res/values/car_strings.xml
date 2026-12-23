@@ -27,5 +27,27 @@
     <string name="car_no_results">Nothing found</string>
     <string name="car_empty">Nothing here yet</string>
     <string name="car_paused">Paused</string>
+    <string name="car_loading">Loading…</string>
+    <string name="car_continue">Continue watching</string>
+    <string name="car_up_next">Up next</string>
+    <string name="car_more_info">More info</string>
+    <string name="car_episodes">Episodes</string>
+    <string name="car_kind_movie">Movie</string>
+    <string name="car_kind_episode">Episode</string>
+    <string name="car_kind_show">Show</string>
+    <string name="car_downloaded_on">Downloaded on %1$s</string>
+    <string name="car_jump">Jump to a letter</string>
+    <string name="car_sub_movies">New first, then A to Z</string>
+    <string name="car_sub_shows">Next episodes first</string>
+    <string name="car_sub_favorites">Everyone\'s picks</string>
+    <string name="car_sub_on_player">Plays with no signal</string>
+    <string name="car_searching">Searching…</string>
+    <string name="car_search_tip">Tap the mic to say a title, or just say \"Hey Google, play Frozen on Roxy\".</string>
+    <string name="car_top_result">Top result</string>
+    <string name="car_more">More</string>
+    <string name="car_rear_screen">On the rear screen</string>
+    <string name="car_playing_on">Playing on %1$s</string>
+    <string name="car_paused_on">Paused on %1$s</string>
+    <string name="car_ends_at">Ends %1$s</string>
     <string name="car_playing">Playing</string>
 </resources>

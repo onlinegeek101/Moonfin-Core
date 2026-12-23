@@ -30,6 +30,7 @@ class CarRemoteBridge {
       'android.media.browse.CONTENT_STYLE_GROUP_TITLE_HINT';
   static const _kCompletion =
       'androidx.media.MediaItem.Extras.COMPLETION_PERCENTAGE';
+  static const _kDownload = 'android.media.extra.DOWNLOAD_STATUS';
   static const _ticksPerMs = 10000;
 
   bool _started = false;
@@ -99,14 +100,24 @@ class CarRemoteBridge {
     return shelves;
   }
 
-  Map<String, Object?> _tile(MediaItem item) => {
-    'id': item.id,
-    'title': item.title,
-    'subtitle': item.artist,
-    'art': item.artUri?.toString(),
-    'progress': item.extras?[_kCompletion],
-    'playable': item.playable ?? false,
-  };
+  Map<String, Object?> _tile(MediaItem item) {
+    final itemId = item.id.split('|').last;
+    final layers = item.id.startsWith('lp|') ? _watch.artLayers(itemId) : null;
+    final raw = item.id.startsWith('lp|') ? _watch.listedRaw(itemId) : null;
+    return {
+      'id': item.id,
+      'title': item.title,
+      'subtitle': item.artist,
+      'art': item.artUri?.toString(),
+      'backdrop': layers?['backdrop'],
+      'logo': layers?['logo'],
+      'poster': layers?['poster'],
+      'meta': raw == null ? null : metaLine(raw),
+      'progress': item.extras?[_kCompletion],
+      'onPlayer': item.extras?[_kDownload] != null,
+      'playable': item.playable ?? false,
+    };
+  }
 
   Future<Map<String, Object?>> _home() async {
     final client = await _client();
@@ -153,6 +164,8 @@ class CarRemoteBridge {
       'meta': metaLine(raw),
       'overview': raw['Overview'],
       'hero': _hero(client, item)?.toString(),
+      'logo': _logo(client, item)?.toString(),
+      'type': item.type,
       'resumeMs': position > 0 ? position ~/ _ticksPerMs : null,
       'durationMs': item.runtime?.inMilliseconds,
       'player': _player?.name,
@@ -202,6 +215,33 @@ class CarRemoteBridge {
           ? client.imageApi.getBackdropImageUrl(id, maxWidth: 1280, tag: tag)
           : client.imageApi.getPrimaryImageUrl(item.id, maxHeight: 720);
       return CarArtwork.instance.wrap(carAuthedImageUrl(client, url));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// The title's logo, else its show's: drawn in place of the title, as on
+  /// Apple TV.
+  static Uri? _logo(MediaServerClient client, AggregatedItem item) {
+    final raw = item.rawData;
+    String? id;
+    String? tag;
+    final own = (raw['ImageTags'] as Map?)?['Logo'];
+    if (own != null) {
+      id = item.id;
+      tag = own.toString();
+    } else if (raw['ParentLogoImageTag'] != null) {
+      id = raw['ParentLogoItemId']?.toString();
+      tag = raw['ParentLogoImageTag'].toString();
+    }
+    if (id == null) return null;
+    try {
+      return CarArtwork.instance.wrap(
+        carAuthedImageUrl(
+          client,
+          client.imageApi.getLogoImageUrl(id, maxWidth: 800, tag: tag),
+        ),
+      );
     } catch (_) {
       return null;
     }
@@ -263,6 +303,7 @@ class CarRemoteBridge {
       'meta': metaLine(full),
       'overview': full['Overview'],
       'hero': _hero(client, fullItem)?.toString(),
+      'logo': _logo(client, fullItem)?.toString(),
       'positionMs':
           ((playState?['PositionTicks'] as num?)?.toInt() ?? 0) ~/ _ticksPerMs,
       'durationMs': fullItem.runtime?.inMilliseconds,

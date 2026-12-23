@@ -71,7 +71,8 @@ class CarWatchBrowse {
       'PrimaryImageAspectRatio,UserData,SeriesPrimaryImageTag,ImageTags,'
       'RunTimeTicks,SeriesName,ParentIndexNumber,IndexNumber,SeriesId,'
       'BackdropImageTags,ParentBackdropImageTags,ParentBackdropItemId,'
-      'ParentLogoItemId,ParentLogoImageTag,ProductionYear';
+      'ParentLogoItemId,ParentLogoImageTag,ProductionYear,'
+      'CommunityRating,OfficialRating,Genres';
   static const _imageTypes = 'Primary,Backdrop,Logo';
 
   static const Map<String, dynamic> _gridHints = {
@@ -654,7 +655,7 @@ class CarWatchBrowse {
         ? authed(
             () => client.imageApi.getBackdropImageUrl(
               item.id,
-              maxWidth: 960,
+              maxWidth: 1280,
               tag: ownBackdrop.toString(),
             ),
           )
@@ -662,7 +663,7 @@ class CarWatchBrowse {
         ? authed(
             () => client.imageApi.getBackdropImageUrl(
               parentBackdropId,
-              maxWidth: 960,
+              maxWidth: 1280,
               tag: parentBackdrop.toString(),
             ),
           )
@@ -688,10 +689,17 @@ class CarWatchBrowse {
           )
         : null;
     final isEpisode = item.type == 'Episode';
+    final poster = _artFor(client, item, preferSeries: isEpisode);
+    if (_layers.length > 2000) _layers.clear();
+    _layers[item.id] = {
+      'backdrop': CarArtwork.instance.wrap(backdrop)?.toString(),
+      'logo': CarArtwork.instance.wrap(logo)?.toString(),
+      'poster': CarArtwork.instance.wrap(poster)?.toString(),
+    };
     return CarArtwork.instance.tile(
       backdrop: backdrop,
       logo: logo,
-      poster: _artFor(client, item, preferSeries: isEpisode),
+      poster: poster,
       title: isEpisode && item.seriesName != null
           ? item.seriesName!
           : displayTitle(item.name),
@@ -700,6 +708,15 @@ class CarWatchBrowse {
 
   /// The tile shown for [itemId] when it was listed on the dash, for the
   /// car player's Now Playing.
+  /// The separate art layers behind a tile (backdrop, title logo, poster),
+  /// for the car app that draws its own screens.
+  static final Map<String, Map<String, String?>> _layers = {};
+
+  Map<String, String?>? artLayers(String itemId) => _layers[itemId];
+
+  /// What the server sent for a listed item.
+  Map<String, dynamic>? listedRaw(String itemId) => _listed[itemId];
+
   Uri? listedArt(String itemId) {
     for (final leaf in _listedLeaves.values) {
       if (leaf.id.endsWith('|$itemId')) return leaf.artUri;
