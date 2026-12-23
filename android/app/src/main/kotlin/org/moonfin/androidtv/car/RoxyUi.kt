@@ -51,6 +51,7 @@ class RoxyUi(
     private val rowScroll = mutableMapOf<String, Float>()
     private val rowMax = mutableMapOf<String, Float>()
     private var lastRow: String? = null
+    private var firstRow: String? = null
     private var pageScroll = 0f
     private var pageScrollMax = 0f
     private var scale = 1f
@@ -290,7 +291,7 @@ class RoxyUi(
     fun scroll(distanceX: Float, distanceY: Float) {
         val dx = distanceX / scale
         val dy = distanceY / scale
-        val row = lastRow
+        val row = lastRow?.takeIf { rowMax.containsKey(it) } ?: firstRow
         if (kotlin.math.abs(dx) > kotlin.math.abs(dy) && row != null) {
             rowScroll[row] = ((rowScroll[row] ?: 0f) + dx).coerceIn(0f, rowMax[row] ?: 0f)
         } else {
@@ -301,19 +302,28 @@ class RoxyUi(
 
     // ---------------------------------------------------------------- drawing
 
-    fun draw(c: Canvas, area: Rect) {
+    /** The whole surface in design units, for art that bleeds past the layout. */
+    private var bleed = RectF(0f, 0f, 0f, H)
+
+    fun draw(c: Canvas, area: Rect, full: Rect = area) {
         c.drawColor(INK)
         if (area.height() <= 0 || area.width() <= 0) return
         scale = area.height() / H
         originX = area.left.toFloat()
         originY = area.top.toFloat()
         val w = area.width() / scale
+        bleed = RectF(
+            (full.left - originX) / scale,
+            (full.top - originY) / scale,
+            (full.right - originX) / scale,
+            (full.bottom - originY) / scale,
+        )
         hits.clear()
+        firstRow = null
         pageScrollMax = 0f
         c.save()
         c.translate(originX, originY)
         c.scale(scale, scale)
-        c.clipRect(0f, 0f, w, H)
         when (val page = stack.lastOrNull()) {
             is Page.Detail -> drawDetail(c, w, page.tile)
             is Page.Shelf -> drawShelves(c, w, page.tile.title, pages[page.tile.id], page.tile.id)
@@ -501,6 +511,7 @@ class RoxyUi(
         val gap = if (posters) 18f else 22f
         if (title.isNotBlank()) p.line(c, title, 48f, top + 18f, p.paint(18f, p.bold, CREAM))
         val cardTop = top + 30f
+        if (firstRow == null) firstRow = key
         val content = tiles.size * (cw + gap) - gap
         val viewport = w - 48f - 40f
         rowMax[key] = (content - viewport).coerceAtLeast(0f)
@@ -531,7 +542,7 @@ class RoxyUi(
         val hero = selected ?: rows.firstOrNull()?.tiles?.firstOrNull()
         val shift = -pageScroll
         if (hero != null) {
-            val heroBox = RectF(0f, shift, w, H + shift)
+            val heroBox = RectF(bleed.left, bleed.top + shift, bleed.right, bleed.bottom + shift)
             p.cover(c, bitmap(hero.backdrop ?: hero.art), heroBox, alignY = .3f, placeholder = INK)
             p.fade(c, heroBox, alpha(INK, .95f), 0x00120509, horizontal = true, start = 0f, end = .62f)
             p.fade(c, heroBox, 0x00120509, INK, horizontal = false, start = .44f, end = 1f)
@@ -584,7 +595,7 @@ class RoxyUi(
         c.restore()
         pageScrollMax = (y - 30f + 24f - H).coerceAtLeast(0f)
         // The header stays put over the scrolling page.
-        if (pageScroll > 0) p.fade(c, RectF(0f, 0f, w, 120f), INK, 0x00120509, horizontal = false, start = .5f, end = 1f)
+        if (pageScroll > 0) p.fade(c, RectF(bleed.left, bleed.top, bleed.right, 120f), INK, 0x00120509, horizontal = false, start = .5f, end = 1f)
         header(c, w)
     }
 
@@ -606,7 +617,7 @@ class RoxyUi(
 
     private fun drawDetail(c: Canvas, w: Float, tile: CarTile) {
         val info = details[tile.id]
-        val box = RectF(0f, 0f, w, H)
+        val box = RectF(bleed)
         p.cover(c, bitmap(info?.get("hero") as? String ?: tile.backdrop ?: tile.art), box, alignY = .3f, placeholder = INK)
         p.fade(c, box, alpha(INK, .97f), 0x00120509, horizontal = true, start = 0f, end = .68f)
         p.fade(c, box, 0x00120509, alpha(INK, .9f), horizontal = false, start = .65f, end = 1f)
@@ -646,7 +657,7 @@ class RoxyUi(
 
     private fun drawShelves(c: Canvas, w: Float, title: String, shelves: List<CarShelf>?, key: String) {
         c.drawColor(INK)
-        val glow = RectF(0f, 0f, w, H)
+        val glow = RectF(bleed)
         p.fade(c, glow, 0xFF2E0B16.toInt(), INK, horizontal = false, start = 0f, end = .6f)
         val shift = -pageScroll
         c.save()
@@ -668,7 +679,8 @@ class RoxyUi(
         }
         c.restore()
         pageScrollMax = (y + 10f - H).coerceAtLeast(0f)
-        p.fade(c, RectF(0f, 0f, w, 112f), INK, 0x00120509, horizontal = false, start = .55f, end = 1f)
+        p.rect(c, RectF(bleed.left, bleed.top, bleed.right, 100f), INK)
+        p.fade(c, RectF(bleed.left, 100f, bleed.right, 128f), INK, 0x00120509, horizontal = false)
         backButton(c)
         p.line(c, title, 116f, 66f, p.paint(36f, p.display, CREAM), w - 116f - 260f)
         chip(c, w)
@@ -697,7 +709,7 @@ class RoxyUi(
     // ---- Library
 
     private fun drawLibrary(c: Canvas, w: Float) {
-        p.fade(c, RectF(0f, 0f, w, H), 0xFF2E0B16.toInt(), INK, horizontal = false, start = 0f, end = .6f)
+        p.fade(c, RectF(bleed), 0xFF2E0B16.toInt(), INK, horizontal = false, start = 0f, end = .6f)
         header(c, w)
         val all = home.orEmpty().flatMap { it.tiles }
         val categories = all.filter { it.isCategory }.toMutableList<Any>()
@@ -750,7 +762,7 @@ class RoxyUi(
     // ---- Search
 
     private fun drawSearch(c: Canvas, w: Float) {
-        p.fade(c, RectF(0f, 0f, w, H), 0xFF2E0B16.toInt(), INK, horizontal = false, start = 0f, end = .6f)
+        p.fade(c, RectF(bleed), 0xFF2E0B16.toInt(), INK, horizontal = false, start = 0f, end = .6f)
         header(c, w)
         val field = RectF(48f, 106f, w - 48f - 80f, 170f)
         p.rect(c, field, 0x1FF8E9C4, 32f)
@@ -843,10 +855,10 @@ class RoxyUi(
         val playing = info?.get("playing") == true
         val heroUri = info?.get("hero") as? String
         val hero = if (playing) bitmap(heroUri) else null
-        val box = RectF(0f, 0f, w, H)
+        val box = RectF(bleed)
         if (hero != null) {
             // The picture, dimmed, as the room light behind the remote.
-            p.cover(c, hero, RectF(-60f, -60f, w + 60f, H + 60f), placeholder = INK)
+            p.cover(c, hero, RectF(box.left - 60f, box.top - 60f, box.right + 60f, box.bottom + 60f), placeholder = INK)
             p.rect(c, box, alpha(INK, .82f))
         } else {
             p.fade(c, box, 0xFF2E0B16.toInt(), INK, horizontal = false, start = 0f, end = .6f)
@@ -869,7 +881,9 @@ class RoxyUi(
         val position = positionMs()
         val duration = (info["durationMs"] as? Number)?.toLong()
 
-        val card = RectF(48f, 108f, 668f, 457f)
+        // The card shrinks on narrower screens so the controls always fit.
+        val cardW = (w * .42f).coerceIn(420f, 620f)
+        val card = RectF(48f, 108f, 48f + cardW, 108f + cardW * 9f / 16f)
         p.cover(c, hero, card, 20f, placeholder = BURGUNDY_DEEP)
         val label = context.getString(R.string.car_rear_screen).uppercase()
         val lp = p.paint(13f, p.bold, CREAM, 1f)
@@ -889,7 +903,7 @@ class RoxyUi(
             p.line(c, rest, bar.right - tp.measureText(rest), bar.bottom + 28f, tp)
         }
 
-        val x = 720f
+        val x = card.right + 52f
         eyebrow(c, context.getString(if (paused) R.string.car_paused_on else R.string.car_playing_on, playerName), x, 126f)
         var y = titleArt(c, info["logo"] as? String, info["title"] as? String ?: "", RectF(x, 140f, x + 300f, 224f), 52f)
         (info["episode"] as? String)?.let {

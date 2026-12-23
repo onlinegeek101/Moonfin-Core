@@ -1,5 +1,6 @@
 package org.moonfin.androidtv.car
 
+import android.content.pm.PackageManager
 import android.graphics.Rect
 import android.os.Handler
 import android.os.Looper
@@ -33,10 +34,11 @@ import org.moonfin.androidtv.R
 class HomeScreen(carContext: CarContext, bridge: CarBridge) : Screen(carContext) {
     private val main = Handler(Looper.getMainLooper())
     private var container: SurfaceContainer? = null
-    private var visible: Rect? = null
+    private var stable: Rect? = null
+    private var lastGood: Rect? = null
     private var drawQueued = false
 
-    private val ui = RoxyUi(
+    private val ui: RoxyUi = RoxyUi(
         carContext,
         bridge,
         lifecycleScope,
@@ -54,17 +56,14 @@ class HomeScreen(carContext: CarContext, bridge: CarBridge) : Screen(carContext)
             container = null
         }
 
-        override fun onVisibleAreaChanged(visibleArea: Rect) {
-            visible = Rect(visibleArea)
-            requestDraw()
-        }
-
+        // The stable area stays put while the action strip hides and shows,
+        // so the layout doesn't jump under a finger.
         override fun onStableAreaChanged(stableArea: Rect) {
-            if (visible == null) visible = Rect(stableArea)
+            stable = Rect(stableArea)
             requestDraw()
         }
 
-        override fun onClick(x: Float, y: Float) = ui.click(x, y)
+        override fun onClick(x: Float, y: Float) = ui.click(x, y + tapOffset())
 
         override fun onScroll(distanceX: Float, distanceY: Float) = ui.scroll(distanceX, distanceY)
     }
@@ -120,11 +119,27 @@ class HomeScreen(carContext: CarContext, bridge: CarBridge) : Screen(carContext)
         val canvas = runCatching { target.lockHardwareCanvas() }.getOrNull()
             ?: runCatching { target.lockCanvas(null) }.getOrNull()
             ?: return
+        // A keyboard or banner can squeeze the area for a moment: keep the
+        // last full-size layout rather than shrink everything to a strip.
+        val full = Rect(0, 0, holder.width, holder.height)
+        val area = stable?.takeIf { it.height() >= holder.height / 2 } ?: lastGood ?: full
+        lastGood = area
         try {
-            ui.draw(canvas, visible ?: Rect(0, 0, holder.width, holder.height))
+            ui.draw(canvas, area, full)
         } finally {
             target.unlockCanvasAndPost(canvas)
         }
+    }
+
+    /**
+     * Cars with Android built in report taps relative to the app window,
+     * below the car's top bar, while the surface spans the whole screen;
+     * phones projecting to the car don't.
+     */
+    private fun tapOffset(): Float {
+        if (!carContext.packageManager.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE)) return 0f
+        val holder = container ?: return 0f
+        return (holder.height - carContext.resources.displayMetrics.heightPixels).coerceAtLeast(0).toFloat()
     }
 
     override fun onGetTemplate(): Template {
@@ -134,6 +149,8 @@ class HomeScreen(carContext: CarContext, bridge: CarBridge) : Screen(carContext)
             .build()
         return NavigationTemplate.Builder()
             .setActionStrip(ActionStrip.Builder().addAction(search).build())
+            // Without a map action strip the host sends no taps or swipes.
+            .setMapActionStrip(ActionStrip.Builder().addAction(Action.PAN).build())
             .setBackgroundColor(CarColor.createCustom(RoxyPaint.INK, RoxyPaint.INK))
             .build()
     }
