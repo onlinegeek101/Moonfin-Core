@@ -9,7 +9,11 @@ import androidx.car.app.model.CarIcon
 import androidx.core.graphics.drawable.IconCompat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.withContext
 import org.moonfin.androidtv.R
 
@@ -42,18 +46,36 @@ object CarArt {
         }
     }
 
+    /**
+     * Loads [uris] before a page shows, so its tiles don't open on
+     * placeholders and then pop in. Gives up after [timeoutMs]; the rest
+     * arrive as usual.
+     */
+    suspend fun preload(context: Context, uris: List<String?>, timeoutMs: Long = 2_500) {
+        val wanted = uris.filterNotNull().distinct()
+            .filter { !it.startsWith("android.resource://") && cache.get(it) == null }
+        if (wanted.isEmpty()) return
+        withTimeoutOrNull(timeoutMs) {
+            coroutineScope {
+                wanted.map { uri ->
+                    async(Dispatchers.IO) {
+                        decode(context, uri)?.let { cache.put(uri, it) }
+                    }
+                }.awaitAll()
+            }
+        }
+    }
+
+    private fun decode(context: Context, uri: String): Bitmap? = runCatching {
+        context.contentResolver.openInputStream(Uri.parse(uri))?.use { BitmapFactory.decodeStream(it) }
+    }.getOrNull()
+
     /** The decoded image now if it's ready; else null, and [onReady] runs once it is. */
     fun bitmap(context: Context, scope: CoroutineScope, uri: String, onReady: () -> Unit): Bitmap? {
         cache.get(uri)?.let { return it }
         synchronized(loading) { if (!loading.add(uri)) return null }
         scope.launch {
-            val bitmap = withContext(Dispatchers.IO) {
-                runCatching {
-                    context.contentResolver.openInputStream(Uri.parse(uri))?.use {
-                        BitmapFactory.decodeStream(it)
-                    }
-                }.getOrNull()
-            }
+            val bitmap = withContext(Dispatchers.IO) { decode(context, uri) }
             synchronized(loading) { loading.remove(uri) }
             if (bitmap != null) {
                 cache.put(uri, bitmap)

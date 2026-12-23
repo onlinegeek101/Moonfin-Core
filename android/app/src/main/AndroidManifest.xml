@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools" android:installLocation="auto">
+    <!-- app-automotive needs API 29; only a car (API 29+) turns it on. -->
+    <uses-sdk tools:overrideLibrary="androidx.car.app.automotive" />
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
@@ -337,6 +339,22 @@
             </intent-filter>
         </service>
         <meta-data android:name="androidx.car.app.minCarApiLevel" android:value="6" />
+        <!-- Its launcher entry on cars with Android built in. Off here, so
+             phones and TVs don't list it; MoonfinApplication turns it on in
+             a car. -->
+        <activity
+            android:name="androidx.car.app.activity.CarAppActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="@string/car_app_name"
+            android:launchMode="singleTask"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="distractionOptimized" android:value="true" />
+        </activity>
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

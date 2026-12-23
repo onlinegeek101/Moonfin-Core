@@ -158,6 +158,9 @@ dependencies {
     implementation("androidx.work:work-runtime-ktx:2.12.0")
     // The car's "Roxy TV" app (car/RoxyCarAppService).
     implementation("androidx.car.app:app:1.8.0")
+    // Its launcher entry on cars with Android built in (API 29+ only, so
+    // the manifest overrides its minSdk; it's off everywhere else).
+    implementation("androidx.car.app:app-automotive:1.8.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.9.4")
 }
 

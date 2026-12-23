@@ -89,8 +89,24 @@ class DetailScreen(carContext: CarContext, bridge: CarBridge, private val tile: 
             val ok = bridge.call("play", mapOf("id" to tile.id, "startMs" to startMs)) == true
             sending = false
             if (ok) {
+                val info = detail.orEmpty()
                 screenManager.popToRoot()
-                (screenManager.top as? HomeScreen)?.showRemote()
+                (screenManager.top as? HomeScreen)?.showRemote(
+                    mapOf(
+                        "player" to player,
+                        "playing" to true,
+                        "id" to tile.id,
+                        "title" to (info["title"] ?: tile.title),
+                        "episode" to info["episode"],
+                        "meta" to info["meta"],
+                        "overview" to info["overview"],
+                        "hero" to info["hero"],
+                        "positionMs" to startMs,
+                        "durationMs" to info["durationMs"],
+                        "paused" to false,
+                        "label" to carContext.getString(R.string.car_on, player),
+                    ),
+                )
             } else {
                 CarToast.makeText(carContext, carContext.getString(R.string.car_unreachable, player), CarToast.LENGTH_LONG).show()
                 invalidate()

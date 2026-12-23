@@ -1,6 +1,7 @@
 package org.moonfin.androidtv
 
 import android.app.Application
+import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
 import android.opengl.EGL14
@@ -24,6 +25,32 @@ class MoonfinApplication : Application() {
         FlutterInjector.setInstance(
             FlutterInjector.Builder().setFlutterLoader(RendererLoader()).build(),
         )
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        showCarLauncherOnCarsOnly()
+    }
+
+    /**
+     * Cars with Android built in open "Roxy TV" through its own launcher
+     * entry; phones and TVs mustn't show it, so it ships off and only a car
+     * turns it on.
+     */
+    private fun showCarLauncherOnCarsOnly() {
+        if (!packageManager.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE)) return
+        val component = ComponentName(this, "androidx.car.app.activity.CarAppActivity")
+        runCatching {
+            if (packageManager.getComponentEnabledSetting(component) !=
+                PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+            ) {
+                packageManager.setComponentEnabledSetting(
+                    component,
+                    PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                    PackageManager.DONT_KILL_APP,
+                )
+            }
+        }
     }
 
     companion object {

@@ -3,8 +3,10 @@
 <resources>
     <string name="car_app_name">Roxy TV</string>
     <string name="car_tab_watch">Watch</string>
+    <string name="car_tab_library">Library</string>
     <string name="car_tab_search">Search</string>
     <string name="car_tab_remote">Now Playing</string>
+    <string name="car_on">On %1$s</string>
     <string name="car_play_on">Play on %1$s</string>
     <string name="car_resume_on">Resume on %1$s</string>
     <string name="car_from_start">From start</string>

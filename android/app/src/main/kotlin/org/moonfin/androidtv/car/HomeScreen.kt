@@ -1,5 +1,6 @@
 package org.moonfin.androidtv.car
 
+import android.os.SystemClock
 import androidx.car.app.CarContext
 import androidx.car.app.model.Action
 import androidx.car.app.model.CarIcon
@@ -37,6 +38,15 @@ class HomeScreen(carContext: CarContext, bridge: CarBridge) : RoxyScreen(carCont
     private var nowLoaded = false
     private var poll: Job? = null
 
+    // What the remote just did, which the server's sessions take a while to
+    // show: until then the poll mustn't undo it.
+    private var holdPlayingUntil = 0L
+    private var holdStoppedUntil = 0L
+
+    // The search keyboard opens again on every redraw, so art that loads
+    // there waits for the next one.
+    override val redrawOnArt get() = tab != TAB_SEARCH
+
     init {
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStart(owner: LifecycleOwner) {
@@ -53,18 +63,37 @@ class HomeScreen(carContext: CarContext, bridge: CarBridge) : RoxyScreen(carCont
     private fun reloadHome() {
         lifecycleScope.launch {
             val page = bridge.map("home")
+            val parsed = parseShelves(page)
+            preload(parsed)
             player = page?.get("player") as? String
-            shelves = parseShelves(page)
+            shelves = parsed
             invalidate()
         }
     }
 
-    /** Opens Now Playing, as after "Play on Sienna". */
-    fun showRemote() {
+    /**
+     * Opens Now Playing right after "Play on Sienna", showing [sent] until the
+     * car player's session catches up.
+     */
+    fun showRemote(sent: Map<String, Any?>? = null) {
         tab = TAB_REMOTE
-        nowLoaded = false
+        if (sent != null) {
+            now = sent
+            nowLoaded = true
+            holdPlayingUntil = SystemClock.elapsedRealtime() + HOLD_MS
+            holdStoppedUntil = 0L
+        }
         startPolling()
         invalidate()
+    }
+
+    private fun accept(fresh: Map<String, Any?>?): Boolean {
+        val clock = SystemClock.elapsedRealtime()
+        val playing = fresh?.get("playing") == true
+        if (!playing && clock < holdPlayingUntil) return false
+        if (playing && clock < holdStoppedUntil) return false
+        if (playing) holdPlayingUntil = 0L
+        return true
     }
 
     private fun startPolling() {
@@ -72,7 +101,7 @@ class HomeScreen(carContext: CarContext, bridge: CarBridge) : RoxyScreen(carCont
         poll = lifecycleScope.launch {
             while (true) {
                 val fresh = bridge.map("nowPlaying")
-                if (fresh != now || !nowLoaded) {
+                if (accept(fresh) && (fresh != now || !nowLoaded)) {
                     now = fresh
                     nowLoaded = true
                     player = fresh?.get("player") as? String ?: player
@@ -89,6 +118,12 @@ class HomeScreen(carContext: CarContext, bridge: CarBridge) : RoxyScreen(carCont
         val contents = when (tab) {
             TAB_SEARCH -> searchTemplate()
             TAB_REMOTE -> remoteTemplate()
+            TAB_LIBRARY -> gridTemplate(
+                shelves.orEmpty().flatMap { it.tiles }.filter { it.id.startsWith("lpcat|") },
+                header = null,
+                loading = shelves == null,
+                empty = carContext.getString(R.string.car_empty),
+            )
             else -> watchTemplate()
         }
         return TabTemplate.Builder(object : TabTemplate.TabCallback {
@@ -100,6 +135,7 @@ class HomeScreen(carContext: CarContext, bridge: CarBridge) : RoxyScreen(carCont
         })
             .setHeaderAction(Action.APP_ICON)
             .addTab(tab(TAB_WATCH, R.string.car_tab_watch, R.drawable.ic_car_library))
+            .addTab(tab(TAB_LIBRARY, R.string.car_tab_library, R.drawable.ic_car_movie))
             .addTab(tab(TAB_SEARCH, R.string.car_tab_search, R.drawable.ic_car_search))
             .addTab(tab(TAB_REMOTE, R.string.car_tab_remote, R.drawable.ic_car_remote))
             .setTabContents(TabContents.Builder(contents).build())
@@ -118,8 +154,10 @@ class HomeScreen(carContext: CarContext, bridge: CarBridge) : RoxyScreen(carCont
         if (list != null && list.all { it.tiles.isEmpty() } && player == null) {
             return MessageTemplate.Builder(carContext.getString(R.string.car_no_player)).build()
         }
-        return shelvesTemplate(
-            list.orEmpty(),
+        // One grid of big tiles: what's on the player, then Up Next.
+        // Browsing the library has its own tab.
+        return gridTemplate(
+            list.orEmpty().flatMap { it.tiles }.filterNot { it.id.startsWith("lpcat|") },
             header = null,
             loading = list == null,
             empty = carContext.getString(R.string.car_empty),
@@ -128,7 +166,8 @@ class HomeScreen(carContext: CarContext, bridge: CarBridge) : RoxyScreen(carCont
 
     private fun searchTemplate(): Template {
         val items = ItemList.Builder().setNoItemsMessage(carContext.getString(R.string.car_no_results))
-        results?.flatMap { it.tiles }?.take(listLimit())?.forEach { items.addItem(row(it)) }
+        val found = results
+        found?.flatMap { it.tiles }?.take(listLimit())?.forEach { items.addItem(row(it)) }
         return SearchTemplate.Builder(object : SearchTemplate.SearchCallback {
             override fun onSearchSubmitted(searchText: String) = search(searchText)
             override fun onSearchTextChanged(searchText: String) {
@@ -139,7 +178,7 @@ class HomeScreen(carContext: CarContext, bridge: CarBridge) : RoxyScreen(carCont
             .setInitialSearchText(lastQuery)
             .setShowKeyboardByDefault(false)
             .setLoading(searching)
-            .apply { if (!searching) setItemList(items.build()) }
+            .apply { if (!searching && found != null) setItemList(items.build()) }
             .build()
     }
 
@@ -150,7 +189,10 @@ class HomeScreen(carContext: CarContext, bridge: CarBridge) : RoxyScreen(carCont
         lifecycleScope.launch {
             val page = bridge.map("search", mapOf("query" to query))
             if (query != lastQuery) return@launch
-            results = parseShelves(page)
+            val parsed = parseShelves(page)
+            preload(parsed)
+            if (query != lastQuery) return@launch
+            results = parsed
             searching = false
             invalidate()
         }
@@ -219,11 +261,28 @@ class HomeScreen(carContext: CarContext, bridge: CarBridge) : RoxyScreen(carCont
     }
 
     fun control(command: String) {
+        val current = now
+        if (current != null && current["playing"] == true) {
+            // Show the press at once; the server confirms a few seconds on.
+            now = when (command) {
+                "stop" -> mapOf("player" to current["player"], "playing" to false)
+                "play_pause" -> current + ("paused" to (current["paused"] != true))
+                else -> current
+            }
+            if (command == "stop") {
+                holdPlayingUntil = 0L
+                holdStoppedUntil = SystemClock.elapsedRealtime() + HOLD_MS
+            }
+            invalidate()
+        }
         lifecycleScope.launch {
             bridge.call("control", mapOf("command" to command))
-            delay(600)
-            now = bridge.map("nowPlaying")
-            invalidate()
+            delay(1_500)
+            val fresh = bridge.map("nowPlaying")
+            if (accept(fresh)) {
+                now = fresh
+                invalidate()
+            }
         }
     }
 
@@ -233,6 +292,8 @@ class HomeScreen(carContext: CarContext, bridge: CarBridge) : RoxyScreen(carCont
         const val TAB_WATCH = "watch"
         const val TAB_SEARCH = "search"
         const val TAB_REMOTE = "remote"
+        const val TAB_LIBRARY = "library"
+        private const val HOLD_MS = 25_000L
         private const val POLL_MS = 5_000L
     }
 }

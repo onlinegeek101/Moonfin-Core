@@ -13,8 +13,6 @@ import androidx.car.app.model.ListTemplate
 import androidx.car.app.model.Row
 import androidx.car.app.model.SectionedItemList
 import androidx.car.app.model.Template
-import androidx.car.app.model.SectionedItemTemplate
-import androidx.car.app.model.GridSection
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import org.moonfin.androidtv.R
@@ -34,8 +32,12 @@ abstract class RoxyScreen(carContext: CarContext, val bridge: CarBridge) : Scree
         }
     }
 
+    /** When false, art that arrives late waits for the next redraw instead of forcing one. */
+    protected open val redrawOnArt = true
+
     protected fun art(uri: String?, fallback: Int = R.drawable.ic_car_movie): CarIcon =
-        CarArt.icon(carContext, lifecycleScope, uri) { redrawSoon() } ?: CarArt.res(carContext, fallback)
+        CarArt.icon(carContext, lifecycleScope, uri) { if (redrawOnArt) redrawSoon() }
+            ?: CarArt.res(carContext, fallback)
 
     protected val apiLevel get() = carContext.carAppApiLevel
 
@@ -78,9 +80,11 @@ abstract class RoxyScreen(carContext: CarContext, val bridge: CarBridge) : Scree
         .build()
 
     /**
-     * Shelves as Apple TV draws them: a titled row of big tiles each. Hosts
-     * before Car API 8 get one grid when there's a single shelf, else a list
-     * with a section per shelf.
+     * Big tiles, as Apple TV's rows. The hosts in cars so far draw no
+     * sectioned grids inside tabs (Car API 8's SectionedItemTemplate crashed
+     * the template host), so a page with one shelf is a grid of large tiles
+     * and a page with several (letters, shelves) is a list with a section
+     * each.
      */
     protected fun shelvesTemplate(
         shelves: List<CarShelf>,
@@ -88,23 +92,9 @@ abstract class RoxyScreen(carContext: CarContext, val bridge: CarBridge) : Scree
         loading: Boolean,
         empty: String,
     ): Template {
-        if (loading) {
-            return GridTemplate.Builder().setLoading(true).apply { header?.let { setHeader(it) } }.build()
-        }
         val nonEmpty = shelves.filter { it.tiles.isNotEmpty() }
-        if (apiLevel >= 8 && nonEmpty.isNotEmpty()) {
-            runCatching { sectioned(nonEmpty, header) }.getOrNull()?.let { return it }
-        }
-        if (nonEmpty.size <= 1) {
-            val items = ItemList.Builder().setNoItemsMessage(empty)
-            nonEmpty.firstOrNull()?.tiles?.take(gridLimit())?.forEach { items.addItem(gridItem(it)) }
-            return GridTemplate.Builder()
-                .setSingleList(items.build())
-                .apply {
-                    if (apiLevel >= 7) setItemSize(GridTemplate.ITEM_SIZE_LARGE)
-                    header?.let { setHeader(it) }
-                }
-                .build()
+        if (loading || nonEmpty.size <= 1) {
+            return gridTemplate(nonEmpty.firstOrNull()?.tiles.orEmpty(), header, loading, empty)
         }
         val list = ListTemplate.Builder().apply { header?.let { setHeader(it) } }
         var budget = listLimit()
@@ -118,18 +108,25 @@ abstract class RoxyScreen(carContext: CarContext, val bridge: CarBridge) : Scree
         return list.build()
     }
 
-    private fun sectioned(shelves: List<CarShelf>, header: Header?): Template {
-        val template = SectionedItemTemplate.Builder()
-        header?.let { template.setHeader(it) }
-        for (shelf in shelves) {
-            val section = GridSection.Builder()
-                .setItemSize(GridSection.ITEM_SIZE_LARGE)
-                .setItems(shelf.tiles.take(gridLimit()).map { gridItem(it) })
-            if (shelf.title.isNotBlank()) section.setTitle(shelf.title)
-            template.addSection(section.build())
-        }
-        return template.build()
+    protected fun gridTemplate(
+        tiles: List<CarTile>,
+        header: Header?,
+        loading: Boolean,
+        empty: String,
+    ): Template {
+        val grid = GridTemplate.Builder().apply { header?.let { setHeader(it) } }
+        if (loading) return grid.setLoading(true).build()
+        val items = ItemList.Builder().setNoItemsMessage(empty)
+        tiles.take(gridLimit()).forEach { items.addItem(gridItem(it)) }
+        return grid
+            .setSingleList(items.build())
+            .apply { if (apiLevel >= 7) setItemSize(GridTemplate.ITEM_SIZE_LARGE) }
+            .build()
     }
+
+    /** Loads a page's art before it shows, so tiles don't pop in. */
+    protected suspend fun preload(shelves: List<CarShelf>) =
+        CarArt.preload(carContext, shelves.flatMap { s -> s.tiles.take(gridLimit()).map { it.art } })
 
     protected fun header(title: String, back: Boolean = true): Header = Header.Builder()
         .setTitle(title)
@@ -144,7 +141,9 @@ class ShelfScreen(carContext: CarContext, bridge: CarBridge, private val tile: C
 
     init {
         lifecycleScope.launch {
-            shelves = parseShelves(bridge.map("children", mapOf("id" to tile.id)))
+            val page = parseShelves(bridge.map("children", mapOf("id" to tile.id)))
+            preload(page)
+            shelves = page
             invalidate()
         }
     }
