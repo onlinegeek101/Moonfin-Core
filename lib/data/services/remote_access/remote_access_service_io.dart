@@ -260,7 +260,7 @@ class RemoteAccessService extends ChangeNotifier {
     if (await _answers(address)) return address;
     try {
       final port = await (_starting ??= _start(e));
-      return _onTunnel(address, port);
+      return _onTunnel(address, port, basePath: e.basePath);
     } catch (err) {
       debugPrint('Remote access: tunnel failed: $err');
       return address;
@@ -271,10 +271,11 @@ class RemoteAccessService extends ChangeNotifier {
 
   /// [address] with its origin moved onto the tunnel's localhost port,
   /// keeping any path (a server behind a reverse proxy at /jellyfin, say).
-  static String _onTunnel(String address, int port) {
+  static String _onTunnel(String address, int port, {String basePath = ''}) {
     final u = Uri.tryParse(address);
-    if (u == null || u.host.isEmpty) return 'http://127.0.0.1:$port';
-    final out = u.replace(scheme: 'http', host: '127.0.0.1', port: port);
+    if (u == null || u.host.isEmpty) return 'http://127.0.0.1:$port$basePath';
+    var out = u.replace(scheme: 'http', host: '127.0.0.1', port: port);
+    if (basePath.isNotEmpty) out = out.replace(path: basePath);
     final s = out.toString();
     return s.endsWith('/') ? s.substring(0, s.length - 1) : s;
   }
@@ -311,7 +312,11 @@ class RemoteAccessService extends ChangeNotifier {
     // A node from an earlier enrollment would ignore the new key.
     final state = Directory(await _stateDir());
     if (state.existsSync()) await state.delete(recursive: true);
+    final linkPath = Uri.tryParse(serverUrl)?.path ?? '';
     final pending = RemoteAccessEnrollment(
+      basePath: linkPath.endsWith('/')
+          ? linkPath.substring(0, linkPath.length - 1)
+          : linkPath,
       serverId: '',
       target: target,
       acceptRoutes: acceptRoutes,

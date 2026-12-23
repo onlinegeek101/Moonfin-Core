@@ -48,7 +48,13 @@ class RemoteAccessEnrollment {
     required this.librarySha256,
     this.hostname = 'roxy',
     this.routes = const {},
+    this.basePath = '',
   });
+
+  /// The media server's path on the tunnel's target (`/jf` behind a proxy).
+  /// Replaces the saved address's path when going through the tunnel, since
+  /// a home address like `http://192.168.1.5:8096` has none.
+  final String basePath;
 
   /// Other home services the app talks to besides the media server, such as
   /// the UI manifest server: home origin (`http://192.168.1.5:8097`) to the
@@ -73,6 +79,7 @@ class RemoteAccessEnrollment {
     librarySha256: librarySha256,
     hostname: hostname,
     routes: routes,
+    basePath: basePath,
   );
 
   Map<String, dynamic> toJson() => {
@@ -83,6 +90,7 @@ class RemoteAccessEnrollment {
     'librarySha256': librarySha256,
     'hostname': hostname,
     'routes': routes,
+    'basePath': basePath,
   };
 
   /// Reads the server's `routes` answer: a map of origin to target, or a
@@ -118,6 +126,7 @@ class RemoteAccessEnrollment {
       librarySha256: json['librarySha256'] as String? ?? '',
       hostname: json['hostname'] as String? ?? 'roxy',
       routes: parseRoutes(json['routes']),
+      basePath: json['basePath'] as String? ?? '',
     );
   }
 }
