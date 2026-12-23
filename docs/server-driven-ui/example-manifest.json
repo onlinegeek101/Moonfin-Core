@@ -17,7 +17,7 @@
     "home": {
       "title": "Home",
       "layout": { "template": "heroRows" },
-      "mediaBar": { "heightFraction": 0.62, "peek": true, "infoCard": { "position": "bottomStart", "maxWidth": 760 } },
+      "mediaBar": { "heightFraction": 0.72, "peek": true, "infoCard": { "position": "bottomStart", "maxWidth": 760 } },
       "sections": [
         { "type": "row", "variant": "resume" },
         { "type": "row", "variant": "nextup" },
@@ -27,7 +27,13 @@
     },
     "home-videos": {
       "title": "Home Videos",
-      "layout": { "template": "rows" },
+      "layout": { "template": "heroRows" },
+      "mediaBar": {
+        "heightFraction": 0.72,
+        "peek": true,
+        "itemTypes": ["Video"],
+        "libraryIds": ["HOME_VIDEOS_LIBRARY_ID"]
+      },
       "sections": [
         {
           "kind": "pluginDynamic",
@@ -215,6 +221,7 @@
         "border": { "color": "#33D4A24C", "width": 1 }
       },
       "button.provider": { "foreground": "colors.accent" },
+      "detail": { "style": "frost" },
       "topBar": {
         "item": {
           "selected": { "background": "#29F8E9C4", "foreground": "colors.accent" },

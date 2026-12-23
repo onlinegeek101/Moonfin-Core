@@ -82,6 +82,18 @@
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="roxy"/>
             </intent-filter>
+            <!-- Roxy setup links (one-time Tailscale key + sign-in in the
+                 fragment). autoVerify makes them open Roxy directly once the
+                 host's assetlinks.json names this app's signing key. The
+                 host is the roxyJoinHost Gradle property. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="https"
+                    android:host="${roxyJoinHost}"
+                    android:pathPrefix="/join"/>
+            </intent-filter>
             <!-- Keep the engine's built-in deep linking off so raw roxy://
                  URIs only reach DeepLinkService. -->
             <meta-data

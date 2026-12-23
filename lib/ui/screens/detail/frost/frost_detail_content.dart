@@ -49,6 +49,8 @@ import '../play_item_on_screen.dart';
 import '../../../../util/original_title.dart';
 import '../detail_hold.dart';
 import '../../../../util/episode_labels.dart';
+import '../../../../server_ui/layout/detail_look.dart'; // server-ui
+import '../../../../server_ui/layout/card_rules.dart' show serverUiCardSubtitle, serverUiCardTitle; // server-ui
 
 enum _Tab {
   overview,
@@ -62,6 +64,7 @@ enum _Tab {
   collections,
   seerr,
   details,
+  server, // server-ui: the server's detailContent rows
 }
 
 enum _Seg { recommended, similar, about }
@@ -70,6 +73,7 @@ enum _Seg { recommended, similar, about }
 /// library one has none.
 typedef _Poster = ({
   String title,
+  String? subtitle, // server-ui: card.rules subtitle (a home video's date)
   String? imageUrl,
   int? seerrStatus,
   VoidCallback open,
@@ -204,6 +208,9 @@ class FrostDetailContent extends StatefulWidget {
 class _FrostDetailContentState extends State<FrostDetailContent>
     with DetailPage<FrostDetailContent> {
   _Tab _tab = _Tab.overview;
+
+  /// server-ui: which of the server's rows the server tab shows.
+  int _serverRow = 0;
 
   /// Set when the episodes come into view (the tab, or another season), so
   /// the list is brought to the episode it starts on once its tiles exist.
@@ -380,6 +387,7 @@ class _FrostDetailContentState extends State<FrostDetailContent>
     final l10n = AppLocalizations.of(context);
     return [
       _Tab.overview,
+      if (!phone && serverUiDetailRows(context).isNotEmpty) _Tab.server, // server-ui
       if (collectionGroups(_vm, widget.prefs, l10n).isNotEmpty) _Tab.items,
       if (!seerrOnly &&
           isShow &&
@@ -426,6 +434,10 @@ class _FrostDetailContentState extends State<FrostDetailContent>
         _Tab.collections => l10n.collections,
         _Tab.seerr => _seerrLabel,
         _Tab.details => l10n.details,
+        _Tab.server => switch (serverUiDetailRows(context)) { // server-ui
+          [final only] => only.title,
+          _ => l10n.more,
+        },
       };
 
   Widget _tabIcon(_Tab tab) {
@@ -440,6 +452,7 @@ class _FrostDetailContentState extends State<FrostDetailContent>
       _Tab.related => Icons.grid_view,
       _Tab.seerr => null,
       _Tab.details => Icons.info_outline,
+      _Tab.server => Icons.video_library_outlined, // server-ui
     };
     return icon == null
         ? SeerrIcon(size: 22, color: _ink())
@@ -560,6 +573,7 @@ class _FrostDetailContentState extends State<FrostDetailContent>
   _Poster _itemPoster(AggregatedItem item) => item.serverId == 'seerr'
       ? (
           title: item.name,
+          subtitle: null, // server-ui
           imageUrl: switch (item.rawData['PosterPath']) {
             final String path when path.isNotEmpty => '$seerrPosterBase$path',
             _ => null,
@@ -576,7 +590,8 @@ class _FrostDetailContentState extends State<FrostDetailContent>
       : _libraryPoster(item);
 
   _Poster _libraryPoster(AggregatedItem item) => (
-    title: item.name,
+    title: serverUiCardTitle(item, item.name), // server-ui: card.rules titleAfter
+    subtitle: serverUiCardSubtitle(item, null, locale: Localizations.localeOf(context).toString()), // server-ui: card.rules subtitle
     imageUrl: item.primaryImageTag == null
         ? null
         : _vm.imageApi.getPrimaryImageUrl(
@@ -614,6 +629,7 @@ class _FrostDetailContentState extends State<FrostDetailContent>
       for (final item in items)
         (
           title: item.title ?? item.name ?? '',
+          subtitle: null, // server-ui
           imageUrl: item.posterPath == null
               ? null
               : '$seerrPosterBase${item.posterPath}',
@@ -948,11 +964,12 @@ class _FrostDetailContentState extends State<FrostDetailContent>
       modernStyle: true,
       frosted: true,
       fullWidthPrimary: phone,
-      centerRow: true,
+      centerRow: phone || !(serverUiDetailLook().buttons?.start ?? false), // server-ui
       overflowAsMenu: true,
-      maxVisibleButtonsOverride: prefLimit > 0
-          ? math.min(prefLimit + 1, cap)
-          : cap,
+      maxVisibleButtonsOverride: switch (serverUiDetailLook().buttons?.max) { // server-ui: buttons.max beside the primary, then "..."
+        final max? => max + 2,
+        null => prefLimit > 0 ? math.min(prefLimit + 1, cap) : cap,
+      },
       capsAll: true,
       actionsExpanded: widget.actionsExpanded,
       onActionsExpandedChanged: widget.onActionsExpandedChanged,
@@ -981,21 +998,31 @@ class _FrostDetailContentState extends State<FrostDetailContent>
     AppLocalizations l10n,
   ) {
     final overview = _tab == _Tab.overview;
+    final look = serverUiDetailLook(); // server-ui: components.detail
 
     final window = Positioned(
       left: 24,
       right: 24,
       top: 12,
       bottom: 146,
-      child: _glass(
+      child: serverUiDetailWindow(look, glass: (child) => _glass( // server-ui: the look's frame, or the glass card
         radius: 44,
         color: _tint(0.36),
         shadow: true,
         child: ClipRRect(
           borderRadius: AppRadius.circular(44),
-          child: Stack(
+          child: child,
+        ),
+      ), child: Stack(
             fit: StackFit.expand,
             children: [
+              if (look.fullBleed) // server-ui: the art is the page's backdrop; other tabs dim it
+                AnimatedOpacity(
+                  opacity: overview ? 0 : 1,
+                  duration: const Duration(milliseconds: 500),
+                  child: ColoredBox(color: AppColorScheme.background.withValues(alpha: 0.78)),
+                )
+              else
               AnimatedOpacity(
                 opacity: overview ? 1 : 0,
                 duration: const Duration(milliseconds: 500),
@@ -1052,20 +1079,21 @@ class _FrostDetailContentState extends State<FrostDetailContent>
                 ),
               ..._tvTab(item, sections, l10n),
             ],
-          ),
-        ),
-      ),
+          )), // server-ui
     );
 
     final toolbar = Positioned(
-      left: 24,
+      left: look.buttons?.start ?? false ? 24 + 56 : 24, // server-ui: under the text, from its edge
       right: 24,
       bottom: 106,
-      child: Center(
-        child: _glass(
+      child: Align(
+        alignment: look.buttons?.start ?? false ? AlignmentDirectional.centerStart : Alignment.center, // server-ui
+        child: serverUiDetailBarPlatter(look.buttons, stock: (child) => _glass( // server-ui
           radius: 38,
           shadow: true,
           padding: const EdgeInsets.all(8),
+          child: child,
+        ),
           // Unbounded across, so the row sizes to its buttons and never wraps.
           child: UnconstrainedBox(
             constrainedAxis: Axis.vertical,
@@ -1088,14 +1116,17 @@ class _FrostDetailContentState extends State<FrostDetailContent>
     );
 
     final tabBar = Positioned(
-      left: 24,
+      left: look.tabs?.start ?? false ? 24 + 56 - 18 : 24, // server-ui: the first tab's icon under the text's edge
       right: 24,
       bottom: 36,
-      child: Center(
-        child: _glass(
+      child: Align(
+        alignment: look.tabs?.start ?? false ? AlignmentDirectional.centerStart : Alignment.center, // server-ui
+        child: serverUiDetailBarPlatter(look.tabs, stock: (child) => _glass( // server-ui
           radius: 30,
           shadow: true,
           padding: const EdgeInsets.all(6),
+          child: child,
+        ),
           child: FittedBox(
             fit: BoxFit.scaleDown,
             child: Row(
@@ -1114,6 +1145,7 @@ class _FrostDetailContentState extends State<FrostDetailContent>
     return Stack(
       fit: StackFit.expand,
       children: [
+        if (look.fullBleed) serverUiDetailBackdrop(look, art: ownBackdropUrl(item) == null && item.primaryImageTag != null && widget.prefs.get(UserPreferences.detailsBackdropEnabled) ? serverUiFrameArt(_vm.imageApi.getPrimaryImageUrl(item.id, maxWidth: 1920, tag: item.primaryImageTag), blur: item.type != 'Video') : _art(item, alignment: Alignment.topCenter)) else // server-ui: the art edge to edge; with no backdrop the item's own image (a home video's frame sharp, a poster blurred)
         _environment(item),
         FrostStage(
           navbarTop: navbarIsTop,
@@ -1205,6 +1237,21 @@ class _FrostDetailContentState extends State<FrostDetailContent>
         _Tab.episodes,
         'seg-${_seasonNumbers.indexOf(_shownSeason!)}',
       ).requestFocus();
+    } else if (_tab == _Tab.server && serverUiDetailRows(context).length > 1) { // server-ui: a segment per server row
+      final rows = serverUiDetailRows(context);
+      final shown = _serverRow.clamp(0, rows.length - 1);
+      picker = _segmentPicker(
+        tab: _Tab.server,
+        labels: [for (final row in rows) row.title],
+        selected: shown,
+        onPick: (index) => setState(() {
+          _serverRow = index;
+          _memory.remove(_Tab.server);
+        }),
+        onDown: () => _enter(_node(_Tab.server, 0)),
+        phone: false,
+      );
+      upFromTop = () => _node(_Tab.server, 'seg-$shown').requestFocus();
     } else if (segs.length > 1) {
       final tab = _tab;
       picker = _segmentPicker(
@@ -1280,6 +1327,21 @@ class _FrostDetailContentState extends State<FrostDetailContent>
             phone: false,
             upFromTop: upFromTop,
           ),
+        ),
+      ),
+      _Tab.server => area( // server-ui
+        _scroll(
+          switch (serverUiDetailRows(context)) {
+            final rows when rows.isNotEmpty => _posterGrid(
+              [for (final i in rows[_serverRow.clamp(0, rows.length - 1)].items) _libraryPoster(i)],
+              columns: serverUiDetailRowAspect(rows[_serverRow.clamp(0, rows.length - 1)].items) > 1 ? 4 : 7,
+              gap: serverUiDetailRowAspect(rows[_serverRow.clamp(0, rows.length - 1)].items) > 1 ? 10 : 6,
+              aspect: serverUiDetailRowAspect(rows[_serverRow.clamp(0, rows.length - 1)].items),
+              phone: false,
+              upFromTop: upFromTop,
+            ),
+            _ => const SizedBox.shrink(),
+          },
         ),
       ),
       _Tab.details => area(
@@ -1497,11 +1559,12 @@ class _FrostDetailContentState extends State<FrostDetailContent>
     DetailSectionVisibility sections,
     AppLocalizations l10n,
   ) {
+    final look = serverUiDetailLook(); // server-ui
     final ratings = RatingsRow.forDetailScreen(
       item: item,
       extraRatings: _vm.ratings,
       prefs: widget.prefs,
-      columns: true,
+      columns: !look.inlineRatings, // server-ui: ratings.inline
       columnTextScale: 1.3,
     );
     final status = _status(item, l10n);
@@ -1587,18 +1650,18 @@ class _FrostDetailContentState extends State<FrostDetailContent>
             ),
             const SizedBox(height: 4),
           ],
-          Text(
-            detailHeading(widget.prefs, item),
+          serverUiDetailTitle(look, item: item, sections: sections, logoUrl: (id, tag) => _vm.imageApi.getLogoImageUrl(id, maxWidth: 900, tag: tag), locale: Localizations.localeOf(context).toString(), dateStyle: TextStyle(color: _muted, fontSize: 24, fontWeight: FontWeight.w600), text: Text( // server-ui: title.logo / title.size
+            serverUiDetailHeading(look, item, detailHeading(widget.prefs, item)), // server-ui
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               color: _ink(),
-              fontSize: 64,
+              fontSize: look.titleSize ?? 64, // server-ui
               height: 1.1,
               fontWeight: FontWeight.w800,
               letterSpacing: -1.6,
             ),
-          ),
+          )),
           if (detailOriginalTitleLine(widget.prefs, item, hasLogo: false)
               case final origSubtitle?) ...[
             const SizedBox(height: 4),
@@ -1621,7 +1684,8 @@ class _FrostDetailContentState extends State<FrostDetailContent>
           ),
           IncompleteRecordingDetailLine(itemId: item.id),
           if (status != null) ...[const SizedBox(height: 14), status],
-          if (ratings != null) ...[
+          if (ratings != null && look.inlineRatings) ...[const SizedBox(height: 14), ratings] // server-ui: one row of badges
+          else if (ratings != null) ...[
             const SizedBox(height: 14),
             Container(
               height: 100,
@@ -2512,6 +2576,7 @@ class _FrostDetailContentState extends State<FrostDetailContent>
     required double gap,
     required bool phone,
     VoidCallback? upFromTop,
+    double aspect = 2 / 3, // server-ui: wide tiles for video frames
   }) => _grid(
     columns: columns,
     gap: gap,
@@ -2525,6 +2590,7 @@ class _FrostDetailContentState extends State<FrostDetailContent>
           columns,
           phone: phone,
           upFromTop: upFromTop,
+          aspect: aspect, // server-ui
         ),
     ],
   );
@@ -2537,6 +2603,7 @@ class _FrostDetailContentState extends State<FrostDetailContent>
     required bool phone,
     VoidCallback? upFromTop,
     String prefix = '',
+    double aspect = 2 / 3, // server-ui
   }) {
     final node = _node(_tab, '$prefix$index');
     final keys = _gridKeys(index, count, columns, upFromTop: upFromTop);
@@ -2576,7 +2643,7 @@ class _FrostDetailContentState extends State<FrostDetailContent>
                 poster.imageUrl,
                 width: constraints.maxWidth,
                 radius: phone ? 12 : 16,
-                aspect: 2 / 3,
+                aspect: aspect, // server-ui
                 seerrStatus: status,
                 badge: phone ? 22 : 26,
               ),
@@ -2592,6 +2659,13 @@ class _FrostDetailContentState extends State<FrostDetailContent>
                 fontWeight: FontWeight.w600,
               ),
             ),
+            if (poster.subtitle case final subtitle?) // server-ui
+              Text(
+                subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: _ink(0.6), fontSize: phone ? 12 : 13),
+              ),
             if (status != null)
               Text(
                 seerrMediaStatusLabel(status, l10n),
@@ -2934,6 +3008,8 @@ class _FrostDetailContentState extends State<FrostDetailContent>
           ..._info(item, sections, l10n),
           ..._seerrInfo(_pieces(sections), l10n),
         ], phone: true);
+      case _Tab.server: // server-ui: TV only
+        return const SizedBox.shrink();
     }
   }
 

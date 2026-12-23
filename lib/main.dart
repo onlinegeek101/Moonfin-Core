@@ -1,3 +1,5 @@
+import 'server_ui/web/roxy_host.dart'; // server-ui
+import 'server_ui/web/roxy_host_setup.dart'; // server-ui
 import 'dart:async';
 
 import 'package:audio_session/audio_session.dart';
@@ -72,6 +74,7 @@ import 'ui/widgets/reader/epub_js_view.dart';
 import 'util/device_hinge.dart';
 import 'util/platform_detection.dart';
 import 'util/process_exit_reporter.dart';
+import 'server_ui/signin/signin_look.dart' show serverUiLoadSignInDefault;
 import 'util/system_ui.dart';
 import 'util/tv_image_cache_stub.dart'
     if (dart.library.io) 'util/tv_image_cache_io.dart';
@@ -321,6 +324,13 @@ Future<void> _readPerformanceModeOverride() async {
 /// Resolves whether this Android device is a TV, which decides the leanback UI
 /// and the default playback engine.
 Future<void> _detectAndSetTvMode() async {
+  // server-ui: Roxy's web build inside Roxy-lite on a TV box, or ?tv=1.
+  if (PlatformDetection.isWeb &&
+      (roxyHostSession()?.platform == 'androidtv' ||
+          Uri.base.queryParameters['tv'] == '1')) {
+    PlatformDetection.setTvMode(true);
+    return;
+  }
   if (const bool.fromEnvironment('MOONFIN_FORCE_TV')) {
     PlatformDetection.setTvMode(true);
     return;
@@ -1113,6 +1123,7 @@ void main() async {
   } catch (_) {}
 
   DeviceHinge.init();
+  await serverUiLoadSignInDefault(); // server-ui
 
   // The editor iframe can receive browser focus before its first layout.
   // Reading-order traversal needs bounds that don't exist yet.
@@ -1127,6 +1138,7 @@ void main() async {
           )
         : const MoonfinApp(),
   );
+  installRoxyHost(); // server-ui
 }
 
 /// Startup work that runs after the first frame. The internal order matters:

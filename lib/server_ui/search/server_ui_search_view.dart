@@ -24,6 +24,7 @@ import '../../util/platform_detection.dart';
 import 'server_ui_search_actions.dart';
 import 'server_ui_search_answer.dart';
 import 'server_ui_search_answers.dart';
+import 'server_ui_search_config.dart';
 import 'server_ui_search_http.dart';
 
 /// Draws a library item the way the screen draws its own results.
@@ -67,6 +68,9 @@ class ServerUiSearchUi {
   /// False when the manifest turns the in-app mic off.
   bool get voice => answers.config.voice;
   bool get placeAbove => answers.config.placeAbove;
+  bool get showTabs => answers.config.tabs;
+  bool hides(String source) => answers.config.hideSources.contains(source);
+  ServerUiSearchConfig get config => answers.config;
   bool get hasContent => answers.hasContent;
   int get cardCount => answers.cardCount;
 

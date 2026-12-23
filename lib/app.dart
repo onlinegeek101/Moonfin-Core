@@ -157,7 +157,10 @@ class _MoonfinAppState extends State<MoonfinApp> {
     }
     // OS-registered moonfin:// links. The service no-ops on platforms without
     // an app_links backend.
-    _deepLinks.startListener(navigateWhenReady);
+    _deepLinks.startListener(
+      navigateWhenReady,
+      onSetupLink: openRemoteSetupWhenReady,
+    );
     // A tab opened on a watch party address starts there, but the router
     // sends it to startup while the session loads, so it waits like a link.
     if (PlatformDetection.isWeb) {
@@ -458,7 +461,7 @@ class _MoonfinAppState extends State<MoonfinApp> {
                     return MediaQuery(
                       data: MediaQuery.of(context).copyWith(
                         textScaler: TextScaler.linear(
-                          scale * systemScale * pixelScale,
+                          scale * systemScale * pixelScale * serverUiTypeScale(), // server-ui: typography.scale
                         ),
                       ),
                       child: mainChild,

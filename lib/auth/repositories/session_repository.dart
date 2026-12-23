@@ -12,6 +12,7 @@ import 'package:flutter/widgets.dart'
         PageRoute,
         WidgetsBinding;
 
+import '../../data/services/remote_access/remote_access_service.dart';
 import '../../l10n/current_app_localizations.dart';
 import '../../ui/navigation/app_router.dart';
 import '../../ui/navigation/destinations.dart';
@@ -351,8 +352,14 @@ class SessionRepository {
     // An address that never answers would hold startup for the whole probe,
     // so the saved one is used past a short wait. The probe carries on and
     // saves a better one for next time.
-    final address = await _bestPlexAddress(server)
+    var address = await _bestPlexAddress(server)
         .timeout(const Duration(seconds: 2), onTimeout: () => server.address);
+    // Away from home, an app enrolled in remote access goes through its
+    // built-in Tailscale node instead.
+    final homeAddress = address;
+    address = await RemoteAccessService.instance
+        .routeFor(serverId, address)
+        .timeout(const Duration(seconds: 35), onTimeout: () => homeAddress);
     final client = _clientFactory.getClient(
       serverId: serverId,
       serverType: server.serverType,
@@ -709,13 +716,36 @@ class SessionRepository {
     if (GetIt.instance.isRegistered<RemoteMediaNotificationService>()) {
       unawaited(GetIt.instance<RemoteMediaNotificationService>().refresh());
     }
+    unawaited(_rerouteRemoteAccess());
   }
 
   /// Called when the device regains a network, so a socket part way through
   /// its backoff reconnects now rather than at the end of the wait.
   void onNetworkRegained() {
+    unawaited(_rerouteRemoteAccess());
     if (_socketSuspended) return;
     _socketHandler.retryNow();
+  }
+
+  /// Moves the active session between the home address and the built-in
+  /// Tailscale tunnel when the device has left or come back home.
+  Future<void> _rerouteRemoteAccess() async {
+    final serverId = _activeServerId;
+    if (serverId == null) return;
+    final remote = RemoteAccessService.instance;
+    await remote.init();
+    if (remote.enrollmentFor(serverId) == null) return;
+    final server = _serverRepository.getServer(serverId);
+    final client = _clientFactory.getClientIfExists(serverId);
+    if (server == null || client == null) return;
+    final next = await remote.routeFor(serverId, server.address);
+    if (next == client.baseUrl || _activeServerId != serverId) return;
+    _logger.i(
+      'Remote access: switching to '
+      '${next == server.address ? 'the home address' : 'Tailscale'}',
+    );
+    client.baseUrl = next;
+    if (!_socketSuspended) _socketHandler.connectTo(client);
   }
 
   void _evaluateSocketIdle() {

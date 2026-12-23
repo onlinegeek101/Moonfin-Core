@@ -92,7 +92,7 @@ Caching (`server_ui_cache.dart`, `server_ui_controller.dart`):
     {"id":"x","label":"X","action":{"type":"launch","url":"https://…"}}
   ],
   "pages": {
-    "home":   {"mediaBar":{"heightFraction":0.62,"peek":true},
+    "home":   {"mediaBar":{"heightFraction":0.72,"peek":true},
                "sections":[{"type":"row","variant":"resume"}, …]},
     "movies": {"layout":{"template":"heroRows"},
                "mediaBar":{"itemTypes":["Movie"]},
@@ -105,7 +105,9 @@ Caching (`server_ui_cache.dart`, `server_ui_controller.dart`):
   "providers":[{"id":"netflix","name":"Netflix","packages":["…"],"uri":"…"}], // slice 2
   "providerLinksUrl": "/Curator/ProviderLinks",                              // slice 2
   "search": {"answerUrl":"/Curator/SearchAnswer","placement":"above",
-             "suggestions":[{"label":"…","q":"…"}]},  // search slice; searchAnswerUrl = legacy alias
+             "suggestions":[{"label":"…","q":"…"}],
+             "tabs":false, "hideSources":["seerr"],   // Apple TV: rows only, no chips
+             "groups":[{"types":["Video"],"title":"Home Videos"}]},  // search slice; searchAnswerUrl = legacy alias
   "theme": {"tokens":{"colors":{},"radius":{},"spacing":{},"typography":{},"focus":{}},
             "motion":{"durationMs":220,"curve":"easeOutCubic","focusScale":1.06,
                       "mediaBarTransition":"crossfade"},
@@ -164,7 +166,7 @@ the same `_HomeShell` and the shared `HomeViewModel` serve every page, back
 navigation works, and go_router keeps the screen state (its page key ignores
 the query).
 
-Banner: while a manifest page is active the media bar defaults to 62% of
+Banner: while a manifest page is active the media bar defaults to 72% of
 the screen height with the first row peeking, so there is content below the
 fold. `mediaBar.heightFraction` / `peek` override it; `mode:"off"` or
 `layout.template:"rows"` hides it.
@@ -650,11 +652,244 @@ what to draw and the app draws it. `theme.components.topBar`:
   `pillBackground`, `centered` and `topBar.pill` are gone.
 - Tabline and Atlas styles keep their own look.
 
-**Not yet:** `card.poster` / `card.landscape` resolve but no card reads them
-(cards follow `radius.card` through the theme); per-row `style` on sections
+**Not yet:** `card.poster` / `card.landscape` resolve, and cards read only
+their `labelVisibility` (see below; artwork follows `radius.card` through
+the theme); per-row `style` on sections
 parses but Home rows don't map back to their section yet; the Marquee
 detail face and the classic (non-modern) detail tiles are untouched; page
 `cardStyle` / `limit` are still parsed only.
+
+## TV design pass (branch `roxy-tv-design`): Apple TV look, stable layout
+
+The full tvOS look is `example-appletv-theme.json` (copy its `theme` into a
+manifest). Every part of it is a plain style value; absent, Home, cards and
+the banner draw as before. Lengths are TV canvas units (the app lays out
+1150 wide and scales to the panel; ×1.67 for 1080p pixels).
+
+| Value | What it does | Where |
+|---|---|---|
+| `tokens.focus.lift {scale, shadow {blur, y, color \| opacity}, sheen}` | The focused card grows (a transform), casts a soft shadow and gets a light across its top. Painted inside the card, fading with focus. | `theme/server_ui_focus.dart`, hook in `media_card.dart` |
+| `tokens.focus.ring: "none"` (or `ringWidth: 0`) | No outline on a focused card. | `media_card.dart` (`showBorder`) |
+| `components["card.poster" \| "card.landscape"].labelVisibility` | `focused`: titles under cards show only on the focused card, fading; their room is kept so rows don't change height. `never`: hidden, room kept. | `serverUiCardLabel` |
+| `components.row {focusWiden, focusDetails}` | `focusWiden: false` keeps a focused card its own width (no widening that pushes neighbours); `focusDetails: false` drops the panel/band under a focused row. | `layout/row_look.dart`, hook in `home_row_look.dart` |
+| `components["row.<rowType>"].cardAspect` | Above 1.2 draws landscape thumbs (e.g. `row.resume`, `row.nextUp` at 1.78 for continue watching). | `serverUiRowImageType`, hook in `home_row_card_image.dart` |
+| `components.mediaBar.scrim {bottom, start}` | Gradients in `colors.background` over the banner backdrop (bottom and leading edge), so the info and the peeking row read on any artwork. | `layout/media_bar_scrim.dart`, hook in `media_bar.dart` |
+| `motion.scrollMs` | How long Home scrolls between rows and to the top bar (default: the user's navigation speed, ~150 ms, which reads as a jump). | `home_screen.dart` (`_focusHandoffDuration`) |
+
+**Layout that doesn't move** (no theme needed):
+
+- A loading media row draws Home's skeleton cards at the loaded row's
+  height, title inset, top padding and first-card inset, instead of the
+  generic spinner row (another inset, another height, no slots). The rows
+  list measures it as loaded, so nothing below it moves when it fills
+  (`layout/stable_layout.dart`, `serverUiLoadsAsMediaRow`).
+- Cards that wait their turn in the TV build queue (`StaggeredBuild`, three
+  a frame) already hold their width; they now fade in over 180 ms instead
+  of popping (`serverUiFadeInDeferred`).
+- Focus moving along a row rebuilds only the two cards involved.
+
+**A sized banner** (`mediaBar.heightFraction`, `layout/media_bar_slots.dart`;
+found on a 1080p Android TV emulator):
+
+- The logo sits on the info card, both anchored bottom-start. The info
+  card takes its own height; the logo gets what's left between the top
+  bar and the card (at most 120; pass 2: never hidden, 44 at least), so the logo never runs
+  under the top bar and the card never covers it. A page needs roughly
+  `heightFraction` 0.7 or more with `peek` for the logo to show; the
+  default and the example home page are now 0.72 (was 0.62).
+- The backdrop fades into the page over its lower 45% on TV too (the stock
+  fade was desktop only, so TV showed a hard edge).
+- `mediaBar.scrim` draws in the page's actual background colour, so there's
+  no step where the banner meets the rows.
+
+**Top bar clock.** The centered bar keeps room for the clock's measured
+width (its widest time in its own style) instead of a flat 96, so a full
+bar no longer runs under the clock (`layout/top_bar_room.dart`).
+
+**Canvas.** Screens must read the TV design canvas (1150 wide), which
+`TvUiScale` provides inside `MediaQuery`; test/support's `tvAppBuilder`
+puts its MediaQuery outside the canvas, so screens under it see the
+panel's size. The TV screenshot harness uses the app's own order and
+renders at dpr 1 (1920x1080) and dpr 2 (960x540 logical, a density-320
+Android TV); both must give the same picture.
+
+**Checks.** `test/server_ui/tv_screens/` renders the real app in TV mode at
+1920×1080 with sample data, local images and the app's fonts:
+`tv_screenshots_test.dart` writes PNGs per look (`TV_SHOTS_DIR=… flutter
+test …`), `tv_popin_test.dart` records per-frame boxes across cold start,
+banner slides, focus moves and page switches and lists every jump (moves
+of ≤2 frames), and `tv_layout_stability_test.dart` asserts a late page
+keeps its skeleton geometry, images change no card's box, and a focus move
+rebuilds at most two cards.
+
+## TV design pass 2 (branch `roxy-tv-design-2`): details, badges, home videos
+
+More plain values on `theme.components`, all in `example-appletv-theme.json`
+and the schema. Absent, everything draws as before.
+
+| Value | What it does | Where |
+|---|---|---|
+| `card.badges {favorite, watched, progress}` (and `card.poster` / `card.landscape` `.badges` on top) | `favorite: false` drops the heart; `watched: "corner"` (stock), `"focused"` (a check only on the focused card, fading in) or `false`; `progress: false` drops the resume bar. | `layout/card_badges.dart`, hook in `media_card.dart` |
+| `card.rules [{match {itemTypes, tags}, aspect, fit, fill, labelVisibility, subtitle, titleAfter}]` | Looks chosen by what the card shows; the first match wins. Home videos (`Video`): `aspect 1.78`, `fit "contain"` + `fill "blur"` (a 4:3 camcorder frame sits whole in a 16:9 card on a blurred copy of itself, never stretched), `labelVisibility "always"`, `subtitle "date"` ("May 9, 1997"), `titleAfter " - "` (the title drops the date it starts with). A match key the client doesn't know never matches. | `layout/card_rules.dart`, hooks in `media_card.dart`, `home_row_card_image.dart`, `home_screen.dart` |
+| `mediaBar.scrim.vignette` | Darkens the corners a little; steadies a soft frame at full bleed. The scrim now fades out with the backdrop, so the banner ends on whatever the page draws below it (no step on the home backdrop). | `layout/media_bar_scrim.dart`, `media_bar.dart` |
+| `detail.backdrop {fullBleed, scrim {bottom, start, vignette}}` | Frost details: the artwork fills the screen (a home video's own frame when it has no backdrop, cover-cropped) under scrims in the page colour. | `layout/detail_look.dart`, hook in `frost_detail_content.dart` |
+| `detail.frame {background, radius}` | The panel behind the overview; `"transparent"` / `0` drops it. | same |
+| `detail.title {logo, logoHeight, logoWidth, size, dateFor}` | A large logo (150×560 box, bottom-start) or text title; `dateFor: ["Video"]` prints the full date under the title (and `titleAfter` from the card rule trims it out of the title). | same |
+| `detail.ratings.inline` | Ratings in the metadata line, unboxed, with a star icon (not a ★ glyph). | same, `rating_display.dart` |
+| `detail.buttons` / `detail.tabs` `{align: "start", background}` | tvOS pills left-aligned under the metadata; `"transparent"` drops the platter. | same |
+
+**From the emulator run** (1080p Android TV, software rendering):
+
+| Finding | Change |
+|---|---|
+| Top bar backdrop blur cost ~11 ms a frame on page cycling and search | The Apple TV example drops `topBar.bar.blur` for a dense translucent fill (`#B81C1C1F`) with brighter idle labels (`#E0FFFFFF`), which also fixes grey labels over bright art. A theme that keeps `blur` gets the bar on its own layers (`RepaintBoundary` around and inside the `BackdropFilter`). |
+| Banner work per frame | The banner scrim is its own cached layer; the backdrop was already decoded at display width (`memCacheWidth`). |
+| Focused card hard to find on dark art | `focus.lift.ring {width, color}` (a tight edge on the artwork, lifted with it) and `focus.lift.glow {blur, color}`; the example uses a 2 px 70% white ring and a faint glow. |
+| Banner with no title, last overview line cut | A sized banner's logo (or text title) never hides: short of room it keeps 44 high. The overview sizes to whole lines at the scaled text size (forced strut). |
+| Details with no backdrop were a black void | Full-bleed details fall back to the item's own image: a home video's frame as is, a poster blurred and dimmed into a wash (decoded small). The example's text title is 52, never uppercased. |
+| Top bar over details | `detail.topBar: false` hides it on TV (the example does); Back returns. |
+| Switching back to Home from Home Videos or Shows showed the old page's banner for ~1.4 s, then the rows snapped ~42 px | The banner keeps each page's own slides (by page key) for the session and never shows another page's; a page it hasn't loaded shows the loading slot, sized like the banner (its focus border inside the slot), so the rows never move. |
+| `detailContent` ignored on Premiere (synced user setting) | Premiere and Stage take the rule's rows, hides and order as their own sections, and a matched item with no backdrop gets its own image behind the title. `detail.style` (TV only) pins the details layout by style name whatever the user picked; both examples pin `frost`. |
+| Keyboard Up went to chip 0 | Up from the top row picks the chip above by position; with nothing measured, the chip at the same share of the width, never the remembered one. |
+| Native keyboard ignored when signed out | The keyboard style (and prefer-system-IME) is written device-wide as well as per account, so the server list and sign-in use it. |
+
+**Focus.** With `focus.lift.scale`, a focused card grows from its centre
+(not its bottom edge), and the room it grows into is split evenly above and
+below the row, constant whether a card is focused or not, so rows never move
+(`serverUiLiftAbove`). A focused card's title (labelVisibility `focused`)
+shows on one line up to 1.6× the card's width, overhanging its neighbours,
+and fades at the end when even that is short; no relayout.
+
+**UI audit P0s (pass 4).** All plain style values; absent, the stock look.
+
+| Value | What it does |
+|---|---|
+| `button.<variant>.scale`, `.shadow {blur, y, color}`, `.monochrome` | Per state (put them in `focused`): the focused detail button grows (1.05) and casts a soft shadow in place of the stock outline glow; `monochrome` draws every icon in the foreground colour, active ones too (no red heart). |
+| `detail.buttons.max` | Buttons beside the primary capsule (Play / Resume / Play on Netflix); the rest go behind "...". |
+| `detail.buttons.more: "sheet"` | "..." opens a centred action sheet over the blurred page (capsules in `button.secondary`'s look) instead of the More Actions card. |
+| `button.secondary.focused` | Also the focus of every Material button (dialogs, the Watch Party lobby, the offline page): that fill and ink, no outline. |
+| `focus.lift.press {scale, brighten}` | OK on a focused card dips it (0.96) and brightens it for a beat; the key still reaches the card. |
+| colour pairs | A derived ink that no longer reads on its fill (white focused chip, white text) becomes `onAccent`, or black or white, unless the server set it. |
+| `typography.scale` | Every text in the app this much larger, on top of the user's size. The Apple TV example uses 1.15: captions 12 → 23 px, body 15 → 29 px at 1080p. |
+| `mediaBar.arrows: false`, `mediaBar.dots: "plain"` | No banner arrows; small dots with no pill. |
+| `mediaBar.textAfterArt` | A slide's text waits (at most 1.5 s) for its art, then fades in. |
+| `card.fadeInMs` | Card artwork fades in when it arrives. |
+
+**Phone audit P1s (pass 5).** Also plain values, also stock when absent;
+the findings are in the phone audit (`phone-shots/AUDIT.md`).
+
+| Value | What it does |
+|---|---|
+| `topBar.placement` | Where the navigation sits: `"top"`, `"bottom"`, `"left"`, or per form factor (`{"mobile": "bottom"}`). It stands in for the user's navbar setting while it applies (the setting is kept). A bottom bar is a phone's: the manifest's entries as icon + label cells, the selected one filled, the profile as the last "You" cell. |
+| `topBar.maxTabs` | Entries the bottom bar holds (1-6, stock 4). |
+| `topBar.bar.background` | Also the bottom bar's fill, laid on the page background. |
+| `topBar.bar.fadeEdges` | The top pill fades at an end it can still scroll to. Any manifest's top bar also scrolls the selected entry to the middle, so the page you're on is never past the edge. |
+| `topBar.item.normal` / `.selected` | Unchanged values; the Apple TV example now dims the others (`#99FFFFFF`) and fills the selected one (`#2EFFFFFF`). |
+| `mediaBar.ratings.inline` | Banner ratings on one line, the source after the score. |
+| `typography.scale` | May be per form factor (`{"tv": 1.15}`); phones keep Dynamic Type. |
+
+Not a value: on a phone, a theme's banner info card with little padding of
+its own is lifted until its text ends 8 dp above the slide dots.
+
+Not values, but on with any manifest: an unreachable server (no connection,
+a timeout, 404/502/503/504) shows "Can't reach your server" with Try Again
+and Back on the details page, and Back leaves the page rather than the
+app; endpoint rows keep the order first shown this session (titles added
+go last); the cached manifest is picked up on the first route if the
+session settled its account after its last event (offline sign-in), so the
+server's top bar shows instead of the stock tabs.
+
+**Frost and `detailContent`.** Frost (the TV details screen) now shows a
+matched rule's item rows (`Same event`, `More from this year`) as a tab of
+their own, after Overview; with more than one row a segmented picker switches
+them. Video-only rows draw 16:9 tiles, four across.
+
+**Home videos.** A page whose `mediaBar.itemTypes` is `["Video"]` gets a
+banner of the videos' own frames (no logos: the name as a large text title,
+year and tags as metadata, the overview), the same fade. The banner now
+reloads when Home opens on a page with banner titles of its own, instead of
+keeping the last page's slides. `example-manifest.json`'s home-videos page
+is `heroRows` with such a banner; its first `detailContent` rule gives a
+Video's details `Same event` and `More from this year` and hides cast,
+similar and media badges.
+
+**Layout.** Returning to a page no longer dips its first row 7 px for a
+frame: the measured title band of each first row is kept (per theme)
+instead of only the last one.
+
+**TV keyboard** (`packages/custom_tv_text_field_fork`): Up from a key goes
+to the key above (nearest by x when rows differ in length) and Up from the
+top row to the nearest suggestion chip, not the first; while the keyboard is
+up it holds the remote's keys even when focus slips behind it. With the
+system (Native) keyboard the add-server dialog no longer eats Backspace,
+Space or Select, so typed text arrives; the session ends when the IME hides
+itself. The dialog moves up just enough to clear the on-screen keyboard
+(measured) and comes back down when it closes.
+
+**Sign-in pages (pass 6).** The screens before Home (server list, adding a
+server, Who's watching, Sign In with Quick Connect or Password, waiting and
+errors) take a theme too, though nothing has been fetched when they show.
+Signed out, the controller applies the last manifest theme the device saw
+(for that server, else any; kept in preferences when a manifest is applied
+signed in), else the bundled `assets/server_ui/signin-theme.json`: a `theme`
+block in the same schema (Roxy's burgundy `#74162B` to `#3A0714`, gold
+`#D4A64A`, cream `#F3E6C8`), so a server's theme replaces it without an app
+change. `components.signIn` holds the pages' own plain values (gradient,
+`art`/`blur`/`dim` for the last banner art behind them, title and wordmark
+size, the code's colour, size and spacing, the primary capsule's colours, the
+error colour); every one is optional and a theme without the block still
+restyles the pages from its tokens.
+
+With a look the pages are full screen on a soft backdrop (the last banner
+art, blurred and dimmed into the theme's colour, else the gradient) with no
+card or close button: the wordmark, a large title, a segmented Quick
+Connect / Password switch, the code large and widely spaced (tabular
+figures) with a breathing "Waiting…", one primary capsule and quiet text
+buttons (44 dp targets, pass 4's lift on focus). An approved code turns into
+a check, holds a beat, and the page fades out into Home. Server tiles are
+large with the server's name; Add Server is a plain secondary row (the
+primary capsule when there is nothing else). Adding a server fills the
+screen with Cancel under it. Errors are a soft note, not red text. Code:
+`lib/server_ui/signin/` (`signin_look.dart`, `signin_widgets.dart`, and
+`login_look.dart` / `server_select_look.dart`, parts of their screens);
+hooks marked `// server-ui` in the auth screens, `login_scaffold.dart`, the
+controller and `main.dart`. Without any theme (an empty bundled file) the
+stock pages are unchanged.
+
+**Roxy in a browser (PWA).** The same app builds for the web:
+
+    flutter build web --release \
+      --dart-define=ROXY_DEFAULT_SERVER=/jf \
+      --dart-define=ROXY_UI_PROXY=/ui
+
+Serve `build/web` over HTTPS with the media server proxied at `/jf/` and
+the UI (manifest) server at `/ui/`, both on the page's origin
+(`lib/server_ui/web/roxy_web.dart`):
+
+- `ROXY_DEFAULT_SERVER`: the media server a fresh browser connects to on
+  its own, once per page load, skipping Add Server for its Sign In (Quick
+  Connect first). A path resolves against the page; `?server=` on the page
+  URL overrides it; `config.json`'s `defaultServerUrl` may be a path too.
+- `ROXY_UI_PROXY`: the user's `manifestUrl` stays as configured; any URL the
+  manifest layer fetches (the manifest, endpoint rows, provider links,
+  search and detail endpoints) on an origin other than the page's or the
+  media server's goes through `<page>/ui/` with its path and query kept, so
+  `http://ui-host:8097/layout.json` is fetched as `<page>/ui/layout.json`.
+  The media server's token is sent only under its own path (`/jf/`).
+- A phone-sized browser (shortest side under 600) is the mobile form
+  factor, and takes the manifest's `topBar.placement` bottom bar.
+- `web/manifest.json`, `index.html` and the icons are Roxy's
+  (`tools/branding/generate_roxy_icons.py --web`); CanvasKit loads from
+  `build/web/canvaskit/`, so nothing comes from a CDN.
+
+**No setup wizard.** Roxy never runs Moonfin's first-run wizard (a re-run
+from Settings still does); its questions keep the app's per-device defaults
+(top bar on TV, bottom tab bar on phones, `topBar.placement` deciding where
+the manifest says). A theme's `components.defaults` (`homeRows`,
+`detailStyle`, `mediaBar`, `topBarStyle`, `bottomBarStyle`, `sidebarStyle`;
+one value or a map by form factor) stands in for those defaults until the
+user picks their own (`lib/server_ui/layout/pref_defaults.dart`, hooks in
+`UserPreferences.get` and `SetupWizardGate.shouldRun`).
 
 ## Testing
 
@@ -680,3 +915,10 @@ templates, action parsing, rule order, primary/hide resolution, provider
 links, button style variants and the example's Netflix rule on TV, phone
 and without the app. The example validates against the schema (JSON Schema
 2020-12, e.g. `python -m jsonschema` / `check-jsonschema`).
+
+`test/server_ui/signin_pass6_test.dart` covers the sign-in theme's
+resolution (bundled, remembered per server and for any server, forgotten)
+and the look's derivation and clamping.
+`test/server_ui/tv_screens/signin_screenshots_test.dart` captures the
+pre-Home screens on a TV and a phone (`SIGNIN_LOOK=stock|cached`,
+`SIGNIN_BEFORE=1` for the stock pages).

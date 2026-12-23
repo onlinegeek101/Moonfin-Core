@@ -87,6 +87,17 @@ String? serverUiBarPrimaryArt(
     ? url((item['ImageTags'] as Map)['Primary'] as String)
     : null;
 
+/// The words the banner shows as genres: [genres], or for a home video
+/// (a `Video` with none, as they come) its first three tags (Birthday,
+/// Holiday, ...).
+List<String> serverUiBarGenres(Map<String, dynamic> item, List<String> genres) {
+  if (genres.isNotEmpty || item['Type'] != 'Video') return genres;
+  return [
+    for (final tag in (item['Tags'] as List?) ?? const [])
+      if (tag is String) tag,
+  ].take(3).toList();
+}
+
 /// Appended to the banner's cache key, so each page keeps its own slides.
 String serverUiBarCacheKey() {
   final bar = _barContent();

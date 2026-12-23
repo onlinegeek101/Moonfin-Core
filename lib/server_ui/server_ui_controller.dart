@@ -17,7 +17,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart' show setEquals;
+import 'package:flutter/foundation.dart' show setEquals, visibleForTesting;
 import 'package:flutter/widgets.dart';
 import 'package:get_it/get_it.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
@@ -35,6 +35,7 @@ import 'actions/server_ui_detail.dart';
 import 'motion/motion_tokens.dart';
 import 'server_ui_cache.dart';
 import 'server_ui_http.dart';
+import 'signin/signin_look.dart';
 import 'server_ui_manifest.dart';
 import 'server_ui_sections.dart';
 import 'theme/server_ui_theme.dart';
@@ -110,6 +111,7 @@ class ServerUiController extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   void _onAccountMaybeChanged() {
+    if (_pinned) return;
     final scope = _currentScope();
     if (scope == _scope) return;
     _scope = scope;
@@ -128,7 +130,17 @@ class ServerUiController extends ChangeNotifier with WidgetsBindingObserver {
           ? MotionTokens.defaults
           : MotionTokens.fromTheme(entry.manifest.theme);
       // Tokens and component styles over the user's theme, or none.
-      serverUiApplyTheme(entry?.manifest.theme);
+      // server-ui: signed out, the screens before Home wear the last
+      // server's theme (or the app's bundled one).
+      serverUiApplyTheme(
+        entry?.manifest.theme ?? (_scope == null ? serverUiSignInTheme() : null),
+      );
+      if (entry != null && _scope != null) {
+        final server = GetIt.instance<SessionRepository>().activeServerId;
+        if (server != null) {
+          serverUiRememberSignInTheme(server, entry.manifest.theme);
+        }
+      }
     }
     _scheduleTtl();
     if (changed) {
@@ -139,6 +151,7 @@ class ServerUiController extends ChangeNotifier with WidgetsBindingObserver {
 
   void _scheduleTtl() {
     _ttlTimer?.cancel();
+    if (_pinned) return;
     final entry = _entry;
     final ttl = entry?.manifest.ttl;
     if (entry == null || ttl == null) return;
@@ -169,6 +182,10 @@ class ServerUiController extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   void _onRouteChanged() {
+    // Offline no settings sync runs, and the session can settle its account
+    // after its last state event: the first route after sign-in picks the
+    // cached manifest up, so its top bar shows instead of the stock tabs.
+    if (_scope == null) _onAccountMaybeChanged();
     final id = _routePageId();
     if (id == _pageId) return;
     _pageId = id;
@@ -192,7 +209,8 @@ class ServerUiController extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> revalidate() async {
     final scope = _scope;
     final getIt = GetIt.instance;
-    if (scope == null ||
+    if (_pinned ||
+        scope == null ||
         _revalidating ||
         !getIt.isRegistered<MediaServerClient>()) {
       return;
@@ -311,6 +329,26 @@ class ServerUiController extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   bool _refetchedForApps = false;
+
+  bool _pinned = false;
+
+  /// Tests: shows [manifest] as though it had just been fetched, and stops
+  /// every revalidation, so a screen renders against a fixed manifest. Null
+  /// goes back to stock and lets the controller fetch again.
+  @visibleForTesting
+  void debugUseManifest(ServerUiManifest? manifest) {
+    _pinned = manifest != null;
+    _setEntry(
+      manifest == null
+          ? null
+          : ServerUiCacheEntry(
+              manifest: manifest,
+              url: 'test:',
+              fetchedAt: DateTime.now(),
+            ),
+      force: true,
+    );
+  }
 
   // ---- derived state read by the hooks -------------------------------------
 

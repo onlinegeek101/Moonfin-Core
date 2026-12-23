@@ -123,6 +123,7 @@ class RatingsRow extends StatelessWidget {
     required UserPreferences prefs,
     bool? showLabels,
     bool? showBadges,
+    bool inlineChips = false, // server-ui: mediaBar.ratings.inline
   }) {
     final community = _inScale(item.communityRating, 10);
     final critic = _inScale(item.criticRating?.toDouble(), 100);
@@ -139,6 +140,7 @@ class RatingsRow extends StatelessWidget {
           showLabels ?? prefs.get(UserPreferences.mediaBarShowRatingLabels),
       showBadges:
           showBadges ?? prefs.get(UserPreferences.mediaBarShowRatingBadges),
+      inlineChips: inlineChips, // server-ui
     );
   }
 
@@ -366,16 +368,13 @@ class _SingleRating extends StatelessWidget {
       spacing: tvPx(8),
       children: [
         if (source == 'stars' || source == 'personal')
-          Text(
-            '\u2605',
-            style: TextStyle(
-              color: source == 'personal'
-                  ? AppColorScheme.accent
-                  : const Color(0xFFFFC107),
-              fontSize: tvPx(28),
-              height: 1,
-              shadows: shadows,
-            ),
+          Icon( // server-ui: a glyph from the icon font, not U+2605 (no face on Android TV/tests: a box)
+            Icons.star_rounded,
+            color: source == 'personal'
+                ? AppColorScheme.accent
+                : const Color(0xFFFFC107),
+            size: tvPx(28),
+            shadows: shadows,
           )
         else
           _RatingIcon(source: source, value: value, height: tvPx(28)),
@@ -444,18 +443,15 @@ class _SingleRating extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (source == 'stars' || source == 'personal') ...[
-              Text(
-                '\u2605',
-                style: TextStyle(
-                  // The viewer's own star wears the accent so it never reads
-                  // as another community score.
-                  color: source == 'personal'
-                      ? AppColorScheme.accent
-                      : const Color(0xFFFFC107),
-                  fontSize: starSize,
-                  height: 1,
-                  shadows: _textShadows,
-                ),
+              Icon( // server-ui: an icon glyph, not U+2605 in Text
+                Icons.star_rounded,
+                // The viewer's own star wears the accent so it never reads
+                // as another community score.
+                color: source == 'personal'
+                    ? AppColorScheme.accent
+                    : const Color(0xFFFFC107),
+                size: starSize,
+                shadows: _textShadows,
               ),
               const SizedBox(width: 4),
             ] else ...[

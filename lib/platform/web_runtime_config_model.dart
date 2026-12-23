@@ -22,7 +22,7 @@ class WebRuntimeConfig {
     defaultServerUrl: null,
     discoveryProxyUrl: null,
     enableWebRtcScan: true,
-    brandingName: 'Moonfin',
+    brandingName: 'Roxy', // roxy: brand
     pluginMode: false,
     forcedServerUrl: null,
   );

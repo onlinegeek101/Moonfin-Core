@@ -1,0 +1,288 @@
+{
+  "$comment": "An Apple TV (tvOS) look as a manifest theme block: copy `theme` into a manifest. Lengths are on the TV design canvas, 1150 wide (multiply by 1.67 for pixels on a 1080p panel). Home videos (Jellyfin Video items) get wide frame cards with their title and date always shown (card.rules), a banner of their own frames with tags as metadata, and a full-bleed details page; the matching page and detailContent pieces are in example-manifest.json (pages.home-videos, detailContent[0]). Focus is one look everywhere: a focused button (detail, sheet, dialog, Watch Party lobby) is a white capsule with dark ink, lifted 1.05 with a soft shadow and no outline; a focused card lifts 1.08 with a soft shadow and a faint sheen, and dips briefly on OK (focus.lift.press). typography.scale 1.15 keeps every text at 22 px or more on a 1080p panel. On a phone (pass 5): the navigation is a bottom tab bar (topBar.placement {\"mobile\": \"bottom\"}, five tabs), the selected tab has a fill and the others are dimmed, the bar fades its ends when it scrolls, the type scale is for TV only, and banner ratings sit on one line (mediaBar.ratings.inline).",
+  "theme": {
+    "tokens": {
+      "colors": {
+        "background": "#0A0A0C",
+        "surface": "#161618",
+        "surfaceVariant": "#232326",
+        "accent": "#FFFFFF",
+        "onAccent": "#111111",
+        "text": "#F5F5F7",
+        "textMuted": "#8E8E93",
+        "focusRing": "#FFFFFF",
+        "pillFill": "#3DFFFFFF",
+        "pillText": "#111111",
+        "buttonFocused": "#FFFFFF",
+        "onButtonFocused": "#111111"
+      },
+      "radius": {
+        "card": 8,
+        "button": 999,
+        "pill": 999
+      },
+      "spacing": {
+        "xs": 4,
+        "sm": 8,
+        "md": 16,
+        "lg": 24,
+        "xl": 48
+      },
+      "typography": {
+        "title": {
+          "size": 34,
+          "weight": 700,
+          "letterSpacing": -0.4
+        },
+        "rowTitle": {
+          "size": 20,
+          "weight": 600,
+          "letterSpacing": 0
+        },
+        "body": {
+          "size": 15,
+          "weight": 400
+        },
+        "caption": {
+          "size": 12,
+          "weight": 500
+        },
+        "scale": {
+          "tv": 1.15
+        }
+      },
+      "focus": {
+        "ring": "none",
+        "lift": {
+          "scale": 1.08,
+          "shadow": {
+            "blur": 24,
+            "y": 14,
+            "color": "#73000000"
+          },
+          "sheen": 0.08,
+          "press": {
+            "scale": 0.96,
+            "brighten": 0.12
+          }
+        }
+      }
+    },
+    "motion": {
+      "durationMs": 260,
+      "curve": "easeOutCubic",
+      "focusScale": 1.08,
+      "mediaBarTransition": "crossfade",
+      "scrollMs": 380
+    },
+    "components": {
+      "row": {
+        "focusWiden": false,
+        "focusDetails": false
+      },
+      "row.resume": {
+        "cardAspect": 1.78
+      },
+      "row.nextUp": {
+        "cardAspect": 1.78
+      },
+      "row.title": {
+        "foreground": "colors.text",
+        "typography": "typography.rowTitle"
+      },
+      "card": {
+        "badges": {
+          "favorite": false,
+          "watched": "focused",
+          "progress": true
+        },
+        "rules": [
+          {
+            "match": {
+              "itemTypes": [
+                "Video"
+              ]
+            },
+            "aspect": 1.78,
+            "fit": "contain",
+            "fill": "blur",
+            "labelVisibility": "always",
+            "subtitle": "date",
+            "titleAfter": " - "
+          }
+        ],
+        "fadeInMs": 180
+      },
+      "card.poster": {
+        "radius": "radius.card",
+        "labelVisibility": "focused"
+      },
+      "card.landscape": {
+        "radius": "radius.card",
+        "labelVisibility": "focused"
+      },
+      "button": {
+        "radius": "radius.button"
+      },
+      "button.primary": {
+        "background": "#E6FFFFFF",
+        "foreground": "#FF111111",
+        "focused": {
+          "background": "#FFFFFFFF",
+          "foreground": "#FF000000",
+          "scale": 1.05,
+          "shadow": {
+            "blur": 22,
+            "y": 10,
+            "color": "#59000000"
+          }
+        }
+      },
+      "button.secondary": {
+        "background": "#33FFFFFF",
+        "foreground": "colors.text",
+        "monochrome": true,
+        "focused": {
+          "background": "#FFFFFFFF",
+          "foreground": "#FF111111",
+          "scale": 1.05,
+          "shadow": {
+            "blur": 22,
+            "y": 10,
+            "color": "#59000000"
+          }
+        }
+      },
+      "button.ghost": {
+        "background": "transparent",
+        "foreground": "colors.textMuted",
+        "focused": {
+          "background": "#FFFFFFFF",
+          "foreground": "colors.pillText",
+          "scale": 1.05,
+          "shadow": {
+            "blur": 22,
+            "y": 10,
+            "color": "#59000000"
+          }
+        }
+      },
+      "button.provider": {
+        "background": "#E6FFFFFF",
+        "foreground": "#FF111111",
+        "focused": {
+          "background": "#FFFFFFFF",
+          "foreground": "#FF000000",
+          "scale": 1.05,
+          "shadow": {
+            "blur": 22,
+            "y": 10,
+            "color": "#59000000"
+          }
+        }
+      },
+      "mediaBar": {
+        "scrim": {
+          "bottom": 0.95,
+          "start": 0.6,
+          "vignette": 0.3
+        },
+        "arrows": false,
+        "dots": "plain",
+        "textAfterArt": true,
+        "ratings": {
+          "inline": true
+        }
+      },
+      "mediaBar.infoCard": {
+        "background": "transparent",
+        "opacity": 0,
+        "padding": {
+          "horizontal": 0,
+          "vertical": 0
+        },
+        "position": "bottomStart",
+        "maxWidth": 520
+      },
+      "topBar": {
+        "bar": {
+          "background": "#B81C1C1F",
+          "radius": 999,
+          "padding": [
+            4,
+            6
+          ],
+          "alignment": "center",
+          "fadeEdges": true
+        },
+        "item": {
+          "showIcon": false,
+          "showLabel": true,
+          "padding": [
+            0,
+            18
+          ],
+          "radius": 999,
+          "fontSize": 15,
+          "fontWeight": 600,
+          "normal": {
+            "background": "transparent",
+            "foreground": "#99FFFFFF"
+          },
+          "selected": {
+            "background": "#2EFFFFFF",
+            "foreground": "#FFFFFFFF"
+          },
+          "focused": {
+            "background": "#FFFFFFFF",
+            "foreground": "#FF111111",
+            "scale": 1.04,
+            "elevation": 4
+          }
+        },
+        "placement": {
+          "mobile": "bottom"
+        },
+        "maxTabs": 5
+      },
+      "detail": {
+        "style": "frost",
+        "topBar": false,
+        "backdrop": {
+          "fullBleed": true,
+          "scrim": {
+            "bottom": 0.95,
+            "start": 0.85,
+            "vignette": 0.25
+          }
+        },
+        "frame": {
+          "background": "transparent",
+          "radius": 0
+        },
+        "title": {
+          "logo": true,
+          "logoHeight": 150,
+          "logoWidth": 560,
+          "size": 52,
+          "dateFor": [
+            "Video"
+          ]
+        },
+        "ratings": {
+          "inline": true
+        },
+        "buttons": {
+          "align": "start",
+          "background": "transparent",
+          "max": 2,
+          "more": "sheet"
+        },
+        "tabs": {
+          "align": "start",
+          "background": "transparent"
+        }
+      }
+    }
+  }
+}

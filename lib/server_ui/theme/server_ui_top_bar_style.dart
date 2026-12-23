@@ -466,11 +466,17 @@ Widget? serverUiTopBarSurface(BuildContext context, Widget child) {
   );
   final blur = bar.blur ?? 0;
   if (blur > 0) {
-    surface = ClipRRect(
-      borderRadius: radius,
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-        child: surface,
+    // Its own layer, so the bar's blur is composited apart from the page and
+    // the labels repaint without the page. A blur re-samples what's behind it
+    // every frame that changes; a dense `background` alone is far cheaper on
+    // TV GPUs (the Apple TV example uses no blur).
+    surface = RepaintBoundary(
+      child: ClipRRect(
+        borderRadius: radius,
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+          child: RepaintBoundary(child: surface),
+        ),
       ),
     );
   }

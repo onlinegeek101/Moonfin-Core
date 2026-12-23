@@ -26,6 +26,7 @@ import '../../../preference/preference_constants.dart';
 import '../../../preference/user_preferences.dart';
 import '../../../preference/seerr_preferences.dart';
 import '../../../server_ui/search/server_ui_search_view.dart'; // server-ui
+import '../../../server_ui/search/server_ui_search_config.dart'; // server-ui
 import '../../navigation/destinations.dart';
 import '../../navigation/route_lifecycle_observer.dart';
 import '../../../util/artwork_request_size.dart';
@@ -238,7 +239,10 @@ class _SearchScreenState extends State<SearchScreen>
       _focusTabsAfterResults = false;
       _selectedTab = _defaultTab;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && _tabsFocusNode.canRequestFocus) {
+        if (!mounted) return;
+        if (!_showTabs) { // server-ui
+          _focusFirstResult();
+        } else if (_tabsFocusNode.canRequestFocus) {
           _tabsFocusNode.requestFocus();
         }
       });
@@ -388,8 +392,30 @@ class _SearchScreenState extends State<SearchScreen>
 
   // Seerr and Games are leading special tabs (when they have results), then the
   // All tab, then the group tabs.
-  bool get _hasSeerr => _vm.seerrResults.isNotEmpty;
-  bool get _hasGames => _vm.gameResults.isNotEmpty;
+  bool get _hasSeerr =>
+      _vm.seerrResults.isNotEmpty && !_serverUi.hides('seerr'); // server-ui
+  bool get _hasGames =>
+      _vm.gameResults.isNotEmpty && !_serverUi.hides('games'); // server-ui
+
+  // server-ui: the manifest can drop the count chips; results are then the
+  // All rows alone and focus goes straight between the field and the rows.
+  bool get _showTabs => _serverUi.showTabs;
+
+  void _focusTabsOrResults() {
+    if (_showTabs) {
+      _tabsFocusNode.requestFocus();
+    } else {
+      _focusFirstResult();
+    }
+  }
+
+  void _focusAboveResults() {
+    if (_showTabs) {
+      _tabsFocusNode.requestFocus();
+    } else {
+      _fieldNode.requestFocus();
+    }
+  }
   bool get _hasSmart => !_vm.smartResults.isEmpty || _serverUi.hasContent; // server-ui
 
   int get _tabCount {
@@ -418,8 +444,9 @@ class _SearchScreenState extends State<SearchScreen>
   bool _tabIsAll(int index) => index == _leadingTabCount;
 
   /// The tab a new search lands on: All, or Requests when asked for.
-  int get _defaultTab =>
-      widget.preferRequests && _hasSeerr ? 0 : _leadingTabCount;
+  int get _defaultTab => !_showTabs // server-ui
+      ? _leadingTabCount
+      : widget.preferRequests && _hasSeerr ? 0 : _leadingTabCount;
 
   // The _vm.results index for a group tab, which follow the All tab.
   int _groupIndex(int tab) => tab - _leadingTabCount - 1;
@@ -527,7 +554,7 @@ class _SearchScreenState extends State<SearchScreen>
     }
     if (key.isUpKey) {
       if (index < columns) {
-        _tabsFocusNode.requestFocus();
+        _focusAboveResults(); // server-ui
         return KeyEventResult.handled;
       }
       _focusGridCell(index - columns);
@@ -811,7 +838,7 @@ class _SearchScreenState extends State<SearchScreen>
         if (_serverUi.focusSuggestions()) return KeyEventResult.handled; // server-ui
         return KeyEventResult.ignored;
       }
-      _tabsFocusNode.requestFocus();
+      _focusTabsOrResults(); // server-ui
       return KeyEventResult.handled;
     }
     if (event.logicalKey == LogicalKeyboardKey.arrowLeft) {
@@ -843,7 +870,7 @@ class _SearchScreenState extends State<SearchScreen>
     if (event.logicalKey.isDownKey) {
       if (_tabCount == 0 && _serverUi.focusSuggestions()) return KeyEventResult.handled; // server-ui
       if (_tabCount == 0) return KeyEventResult.ignored;
-      _tabsFocusNode.requestFocus();
+      _focusTabsOrResults(); // server-ui
       return KeyEventResult.handled;
     }
     if (event.logicalKey.isUpKey) {
@@ -986,7 +1013,7 @@ class _SearchScreenState extends State<SearchScreen>
     // Results themselves are a 2D grid handled by their own key handlers.
     _coordinator.entries = [
       RowFocusEntry.node(_fieldNode),
-      if (_tabCount > 0) RowFocusEntry.node(_tabsFocusNode),
+      if (_tabCount > 0 && _showTabs) RowFocusEntry.node(_tabsFocusNode), // server-ui
     ];
 
     final topbar =
@@ -1255,6 +1282,7 @@ class _SearchScreenState extends State<SearchScreen>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (_showTabs) // server-ui
         Padding(
           padding: EdgeInsets.fromLTRB(
             horizontalPadding,
@@ -1423,7 +1451,7 @@ class _SearchScreenState extends State<SearchScreen>
     }
     if (key.isUpKey) {
       if (row == 0) {
-        _tabsFocusNode.requestFocus();
+        _focusAboveResults(); // server-ui
       } else {
         _focusAllCard(row - 1, col.clamp(0, rowLens[row - 1] - 1));
       }
@@ -1446,17 +1474,26 @@ class _SearchScreenState extends State<SearchScreen>
 
     final groups = _vm.results;
 
-    final hasSeerr = _vm.seerrResults.isNotEmpty;
-    final hasGames = _vm.gameResults.isNotEmpty;
+    // server-ui: hidden sources drop out, and the manifest can order the
+    // library groups (home videos first) and rename them.
+    final hasSeerr = _hasSeerr;
+    final hasGames = _hasGames;
+    final groupOrder = orderSearchGroups<int>(
+      _serverUi.config,
+      [for (var i = 0; i < groups.length; i++) i],
+      (i) => groups[i].itemTypes,
+    );
     final smartItems = _vm.smartResults.items;
-    final smartSeerr = _vm.smartResults.seerr;
+    final smartSeerr = _serverUi.hides('seerr')
+        ? const <Never>[]
+        : _vm.smartResults.seerr;
     final serverUiRows = _serverUiRowSpecs(focusColor, cardFocusExpansion); // server-ui
     final serverUiAbove = _serverUi.placeAbove; // server-ui
     _allRowIds = [
       if (serverUiAbove) for (final r in serverUiRows) r.id, // server-ui
       if (smartItems.isNotEmpty) 'smart',
       if (smartSeerr.isNotEmpty) 'smart_seerr',
-      for (final g in groups) g.itemTypes.first,
+      for (final g in groupOrder) groups[g].itemTypes.first,
       if (hasSeerr) 'seerr',
       if (hasGames) 'games',
       if (!serverUiAbove) for (final r in serverUiRows) r.id, // server-ui
@@ -1467,7 +1504,7 @@ class _SearchScreenState extends State<SearchScreen>
       if (serverUiAbove) for (final r in serverUiRows) r.length, // server-ui
       if (smartItems.isNotEmpty) smartItems.length,
       if (smartSeerr.isNotEmpty) smartSeerr.length,
-      for (final g in groups) g.items.length,
+      for (final g in groupOrder) groups[g].items.length,
       if (hasSeerr) _vm.seerrResults.length,
       if (hasGames) _vm.gameResults.length,
       if (!serverUiAbove) for (final r in serverUiRows) r.length, // server-ui
@@ -1532,15 +1569,17 @@ class _SearchScreenState extends State<SearchScreen>
       );
     }
     final groupRowOffset = rows.length;
-    for (var g = 0; g < groups.length; g++) {
+    for (var k = 0; k < groupOrder.length; k++) {
+      final g = groupOrder[k];
       final group = groups[g];
-      final r = groupRowOffset + g;
+      final r = groupRowOffset + k;
       final ar = MediaCard.aspectRatioForType(group.items.first.type);
       final cardWidth = (ar == 2/3) ? 108.0 : 150.0;
       rows.add(
         LibraryRow(
           key: _allRowKey(r),
-          title: localizeSearchGroupTitle(group.title, l10n),
+          title: searchGroupTitle(_serverUi.config, group.itemTypes) ??
+              localizeSearchGroupTitle(group.title, l10n),
           rowHeight: cardWidth / ar + 56,
           children: [
             for (var c = 0; c < group.items.length; c++)

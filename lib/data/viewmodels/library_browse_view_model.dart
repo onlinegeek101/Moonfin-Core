@@ -278,6 +278,9 @@ class LibraryBrowseViewModel extends ChangeNotifier {
 
   bool _facetsRequested = false;
   bool _collectionTypeChecked = false;
+
+  /// Roxy: browsing a collection (BoxSet) opened from a home row's See All.
+  bool _parentIsBoxSet = false;
   bool _facetsWaitingForType = false;
 
   late String _letterFilter;
@@ -718,6 +721,7 @@ class LibraryBrowseViewModel extends ChangeNotifier {
           _libraryName = parentData['Name'] as String? ?? '';
           _collectionType = (parentData['CollectionType'] as String?)
               ?.toLowerCase();
+          _parentIsBoxSet = parentData['Type'] == 'BoxSet';
           _libraryMetaResolved = true;
         } catch (_) {}
       }
@@ -982,7 +986,14 @@ class LibraryBrowseViewModel extends ChangeNotifier {
       }
     }
 
-    if (isBookLibrary) {
+    if (_parentIsBoxSet && includeItemTypes == null) {
+      // A collection's own titles: recursing would add their seasons and
+      // episodes too.
+      recursive = false;
+      includeTypes = null;
+      excludeTypes = null;
+      collapseBoxSets = false;
+    } else if (isBookLibrary) {
       recursive = true;
       includeTypes = ['Book', 'Audio', 'AudioBook'];
       sortBy = 'SortName';

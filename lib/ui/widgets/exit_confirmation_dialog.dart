@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:moonfin_design/moonfin_design.dart';
 
 import '../../l10n/app_localizations.dart';
@@ -139,12 +140,16 @@ class _ExitConfirmationContentState extends State<_ExitConfirmationContent> {
                   focusNode: widget.cancelFocus,
                   autofocus: true,
                   onPressed: widget.onCancel,
+                  // roxy: explicit D-pad moves; on the web (Shield WebView)
+                  // directional traversal doesn't reach the other button.
+                  onRight: _exitFocus.requestFocus,
                 ),
                 const SizedBox(width: 16),
                 _ExitDialogButton(
                   label: widget.exitLabel,
                   focusNode: _exitFocus,
                   onPressed: widget.onExit,
+                  onLeft: widget.cancelFocus.requestFocus,
                 ),
               ],
             ),
@@ -160,12 +165,16 @@ class _ExitDialogButton extends StatefulWidget {
   final FocusNode focusNode;
   final VoidCallback onPressed;
   final bool autofocus;
+  final VoidCallback? onLeft;
+  final VoidCallback? onRight;
 
   const _ExitDialogButton({
     required this.label,
     required this.focusNode,
     required this.onPressed,
     this.autofocus = false,
+    this.onLeft,
+    this.onRight,
   });
 
   @override
@@ -181,7 +190,20 @@ class _ExitDialogButtonState extends State<_ExitDialogButton> {
       focusNode: widget.focusNode,
       autofocus: widget.autofocus,
       onFocusChange: (f) => setState(() => _focused = f),
-      onKeyEvent: (node, event) => handleOneShotSelect(event, widget.onPressed),
+      onKeyEvent: (node, event) {
+        if (event is KeyDownEvent || event is KeyRepeatEvent) {
+          final key = event.logicalKey;
+          if (key == LogicalKeyboardKey.arrowLeft ||
+              key == LogicalKeyboardKey.arrowRight) {
+            final move = key == LogicalKeyboardKey.arrowLeft
+                ? widget.onLeft
+                : widget.onRight;
+            move?.call();
+            return KeyEventResult.handled;
+          }
+        }
+        return handleOneShotSelect(event, widget.onPressed);
+      },
       child: GestureDetector(
         onTap: widget.onPressed,
         child: Container(

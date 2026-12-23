@@ -12,6 +12,8 @@ import 'download_progress_bar.dart';
 import 'left_sidebar.dart';
 import 'nav_styles/nav_button_style.dart';
 import 'top_toolbar.dart';
+import '../../server_ui/layout/nav_placement.dart'; // server-ui
+import '../../server_ui/theme/server_ui_style.dart'; // server-ui
 
 import 'dart:async';
 import 'package:moonfin_design/moonfin_design.dart';
@@ -31,7 +33,10 @@ class NavigationLayout extends StatefulWidget {
 
   static bool get allowBottomNavbar =>
       PlatformDetection.useMobileUi &&
-      (!PlatformDetection.isWeb || PreviewMode.active);
+      (!PlatformDetection.isWeb ||
+          PreviewMode.active ||
+          // server-ui: a phone-sized browser takes the manifest's bottom bar
+          serverUiNavbarPosition() == NavbarPosition.bottom);
 
   static List<NavbarPosition> get availableNavbarPositions => <NavbarPosition>[
     NavbarPosition.top,
@@ -40,6 +45,7 @@ class NavigationLayout extends StatefulWidget {
   ];
 
   static NavbarPosition sanitizeNavbarPosition(NavbarPosition position) {
+    position = serverUiNavbarPosition() ?? position; // server-ui: topBar.placement
     if (position == NavbarPosition.bottom && !allowBottomNavbar) {
       return NavbarPosition.top;
     }
@@ -171,6 +177,7 @@ class _NavigationLayoutState extends State<NavigationLayout>
     }
     _bottomStyle = _prefs.get(UserPreferences.bottomNavbarStyle);
     _prefs.addListener(_onPrefsChanged);
+    ServerUiStyle.active.addListener(_refreshPosition); // server-ui: topBar.placement
     WidgetsBinding.instance.addObserver(this);
     NavigationLayout.positionNotifier.addListener(_onPositionNotified);
     // The top toolbar grows to host the embedded music bar; rebuild so the
@@ -239,6 +246,7 @@ class _NavigationLayoutState extends State<NavigationLayout>
   void dispose() {
     _bottomMinimized.dispose();
     _prefs.removeListener(_onPrefsChanged);
+    ServerUiStyle.active.removeListener(_refreshPosition); // server-ui
     NavigationLayout.positionNotifier.removeListener(_onPositionNotified);
     WidgetsBinding.instance.removeObserver(this);
     _playSub?.cancel();

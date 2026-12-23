@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Tailscale Access</title>
+</head>
+<body>
+<div id="TailscaleAccessConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-checkbox">
+    <div data-role="content">
+        <div class="content-primary">
+            <h2>Tailscale Access</h2>
+            <p>Lets apps reach this server over Tailscale without turning on a device-wide VPN. Signed-in users get a fresh single-use key; apps that support it (such as Roxy) set themselves up in one tap.</p>
+
+            <form id="TailscaleAccessConfigForm">
+                <h3>App devices</h3>
+                <div class="inputContainer">
+                    <input is="emby-input" type="text" id="TargetAddress" label="Server address on the tailnet (host:port)" />
+                    <div class="fieldDescription">Where apps connect, e.g. <code>holonet:8096</code> or a 100.x address. A LAN address works too if a subnet router advertises it and the box below is ticked.</div>
+                </div>
+                <label class="checkboxContainer">
+                    <input is="emby-checkbox" type="checkbox" id="AcceptRoutes" />
+                    <span>App devices accept subnet routes</span>
+                </label>
+                <div class="inputContainer">
+                    <input is="emby-input" type="text" id="Tags" label="Device tags" />
+                    <div class="fieldDescription">Every app device gets these tags, e.g. <code>tag:roxy</code>. Limit them in your tailnet policy so they can only reach the server.</div>
+                </div>
+                <div class="inputContainer">
+                    <input is="emby-input" type="text" id="OAuthClientId" label="OAuth client ID" />
+                </div>
+                <div class="inputContainer">
+                    <input is="emby-input" type="password" id="OAuthClientSecret" label="OAuth client secret" />
+                    <div class="fieldDescription">Create it in the Tailscale admin console under Settings, OAuth clients, with the "Auth Keys" write scope and the tags above.</div>
+                </div>
+                <div class="inputContainer">
+                    <input is="emby-input" type="number" id="KeyExpirySeconds" min="60" max="86400" label="Key lifetime (seconds)" />
+                </div>
+                <div class="inputContainer">
+                    <input is="emby-input" type="text" id="ControlUrl" label="Control server (blank for Tailscale)" />
+                </div>
+                <div class="inputContainer">
+                    <input is="emby-input" type="text" id="AllowedApps" label="Apps allowed to use this (app ids)" />
+                    <div class="fieldDescription">Only these apps see the plugin; every other Jellyfin app gets "not found". Blank allows any app.</div>
+                </div>
+                <h3>Who can turn it on</h3>
+                <div class="fieldDescription">Nobody ticked means every user.</div>
+                <div id="UserList"></div>
+
+                <h3>Invite links (official Tailscale app)</h3>
+                <p>For phones that use the web app: the link shares just this server's device with whoever opens it.</p>
+                <div class="inputContainer">
+                    <input is="emby-input" type="password" id="ApiAccessToken" label="Tailscale API access token" />
+                    <div class="fieldDescription">Tailscale only allows invites from a personal API token (Settings, Keys). It expires after at most 90 days.</div>
+                </div>
+                <div class="inputContainer">
+                    <input is="emby-input" type="text" id="ShareDeviceName" label="Device to share (blank uses the host above)" />
+                </div>
+
+                <button is="emby-button" type="submit" class="raised button-submit block emby-button">
+                    <span>Save</span>
+                </button>
+            </form>
+
+            <div style="margin-top:2em">
+                <div class="inputContainer">
+                    <input is="emby-input" type="email" id="InviteEmail" label="Email the invite to (optional)" />
+                </div>
+                <button is="emby-button" type="button" id="MakeInvite" class="raised emby-button">
+                    <span>Make invite link</span>
+                </button>
+                <p id="InviteResult" style="word-break:break-all"></p>
+            </div>
+        </div>
+    </div>
+
+    <script type="text/javascript">
+        (function () {
+            var pluginId = '4f6c1d0e-7b2a-4c55-9a39-1f3a0c8e5d21';
+            var page = document.querySelector('#TailscaleAccessConfigPage');
+            var fields = ['TargetAddress', 'Tags', 'OAuthClientId', 'OAuthClientSecret', 'KeyExpirySeconds', 'ControlUrl', 'ApiAccessToken', 'ShareDeviceName', 'AllowedApps'];
+
+            page.addEventListener('pageshow', function () {
+                Dashboard.showLoadingMsg();
+                Promise.all([ApiClient.getPluginConfiguration(pluginId), ApiClient.getUsers()]).then(function (r) {
+                    var config = r[0], users = r[1];
+                    fields.forEach(function (f) { page.querySelector('#' + f).value = config[f] == null ? '' : config[f]; });
+                    page.querySelector('#AcceptRoutes').checked = !!config.AcceptRoutes;
+                    var allowed = config.AllowedUserIds || [];
+                    var list = page.querySelector('#UserList');
+                    list.innerHTML = '';
+                    users.forEach(function (u) {
+                        var label = document.createElement('label');
+                        label.className = 'checkboxContainer';
+                        var box = document.createElement('input');
+                        box.type = 'checkbox';
+                        box.setAttribute('is', 'emby-checkbox');
+                        box.dataset.userId = u.Id;
+                        box.checked = allowed.indexOf(u.Id) >= 0 || allowed.indexOf(u.Id.replace(/-/g, '')) >= 0;
+                        var span = document.createElement('span');
+                        span.textContent = u.Name;
+                        label.appendChild(box);
+                        label.appendChild(span);
+                        list.appendChild(label);
+                    });
+                    Dashboard.hideLoadingMsg();
+                });
+            });
+
+            page.querySelector('#TailscaleAccessConfigForm').addEventListener('submit', function (e) {
+                e.preventDefault();
+                Dashboard.showLoadingMsg();
+                ApiClient.getPluginConfiguration(pluginId).then(function (config) {
+                    fields.forEach(function (f) { config[f] = page.querySelector('#' + f).value; });
+                    config.KeyExpirySeconds = parseInt(config.KeyExpirySeconds, 10) || 600;
+                    config.AcceptRoutes = page.querySelector('#AcceptRoutes').checked;
+                    config.AllowedUserIds = Array.prototype.map.call(
+                        page.querySelectorAll('#UserList input:checked'), function (b) { return b.dataset.userId; });
+                    ApiClient.updatePluginConfiguration(pluginId, config).then(Dashboard.processPluginConfigurationUpdateResult);
+                });
+                return false;
+            });
+
+            page.querySelector('#MakeInvite').addEventListener('click', function () {
+                var out = page.querySelector('#InviteResult');
+                out.textContent = 'Working...';
+                ApiClient.ajax({
+                    type: 'POST',
+                    url: ApiClient.getUrl('TailscaleAccess/Invite'),
+                    data: JSON.stringify({ Email: page.querySelector('#InviteEmail').value || null, MultiUse: false }),
+                    contentType: 'application/json',
+                    dataType: 'json'
+                }).then(function (r) {
+                    out.innerHTML = '';
+                    var a = document.createElement('a');
+                    a.href = r.inviteUrl;
+                    a.textContent = r.inviteUrl;
+                    a.target = '_blank';
+                    out.appendChild(a);
+                }, function (err) {
+                    out.textContent = 'Failed. Check the API token and device name. ' + (err && err.status ? '(HTTP ' + err.status + ')' : '');
+                });
+            });
+        })();
+    </script>
+</div>
+</body>
+</html>

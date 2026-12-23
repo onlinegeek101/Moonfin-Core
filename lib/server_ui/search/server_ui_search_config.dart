@@ -8,7 +8,13 @@
 //     "voice": true,                           // false hides the in-app mic
 //     "title": "Ask",                          // label while an answer loads
 //     "suggestions": [{"label": "Funny tonight", "q": "something funny"}],
-//     "suggestionsUrl": "/Curator/SearchAnswer"  // chips sections, q=""
+//     "suggestionsUrl": "/Curator/SearchAnswer",  // chips sections, q=""
+//     "tabs": false,                           // no count chips: rows only
+//     "hideSources": ["seerr", "games"],       // leave these result kinds out
+//     "groups": [                              // order and name the type rows
+//       {"types": ["Video"], "title": "Home Videos"},
+//       {"types": ["Movie"]}, {"types": ["Series"]}
+//     ]
 //   }
 //
 // The top-level `searchAnswerUrl` from slice 1 stays a legacy alias for
@@ -35,6 +41,9 @@ class ServerUiSearchConfig {
     this.title,
     this.suggestions = const [],
     this.suggestionsUrl,
+    this.tabs = true,
+    this.hideSources = const {},
+    this.groups = const [],
   });
 
   static const defaultMinChars = 3;
@@ -63,6 +72,16 @@ class ServerUiSearchConfig {
 
   /// Answers `{sections:[{type:"chips", ...}]}` for the empty screen.
   final String? suggestionsUrl;
+
+  /// False hides the count chips and shows only the rows (Apple TV style).
+  final bool tabs;
+
+  /// Result kinds left out entirely: "seerr", "games".
+  final Set<String> hideSources;
+
+  /// Type rows listed first, in this order, optionally renamed. Rows for
+  /// other types follow in the stock order.
+  final List<ServerUiSearchGroup> groups;
 
   bool get answersEnabled => answerUrl != null;
   bool get placeAbove => placement == ServerUiSearchPlacement.above;
@@ -109,6 +128,16 @@ class ServerUiSearchConfig {
           ? [for (final c in suggestions) ?ServerUiSearchChip.parse(c)]
           : const [],
       suggestionsUrl: _str(search['suggestionsUrl']),
+      tabs: search['tabs'] is bool ? search['tabs'] as bool : true,
+      hideSources: {
+        if (search['hideSources'] is List)
+          for (final s in search['hideSources'] as List)
+            if (s is String) s.trim().toLowerCase(),
+      },
+      groups: [
+        if (search['groups'] is List)
+          for (final g in search['groups'] as List) ?ServerUiSearchGroup.parse(g),
+      ],
     );
   }
 
@@ -134,6 +163,57 @@ class ServerUiSearchConfig {
     }
     return _byManifest[manifest] = config;
   }
+}
+
+/// One entry of `search.groups`.
+class ServerUiSearchGroup {
+  const ServerUiSearchGroup({required this.types, this.title});
+
+  final Set<String> types;
+  final String? title;
+
+  bool matches(Iterable<String> itemTypes) => itemTypes.any(types.contains);
+
+  static ServerUiSearchGroup? parse(Object? raw) {
+    if (raw is! Map) return null;
+    final t = raw['types'];
+    final types = <String>{
+      if (t is List)
+        for (final v in t)
+          if (v is String && v.trim().isNotEmpty) v.trim(),
+      if (t is String && t.trim().isNotEmpty) t.trim(),
+    };
+    if (types.isEmpty) return null;
+    return ServerUiSearchGroup(types: types, title: _str(raw['title']));
+  }
+}
+
+/// Orders [groups] by [config]'s `groups` list; unlisted groups keep their
+/// stock order after the listed ones.
+List<T> orderSearchGroups<T>(
+  ServerUiSearchConfig config,
+  List<T> groups,
+  Iterable<String> Function(T) typesOf,
+) {
+  if (config.groups.isEmpty) return groups;
+  int rank(T g) {
+    final i = config.groups.indexWhere((c) => c.matches(typesOf(g)));
+    return i < 0 ? config.groups.length : i;
+  }
+  final indexed = [for (var i = 0; i < groups.length; i++) (i, groups[i])];
+  indexed.sort((a, b) {
+    final r = rank(a.$2).compareTo(rank(b.$2));
+    return r != 0 ? r : a.$1.compareTo(b.$1);
+  });
+  return [for (final e in indexed) e.$2];
+}
+
+/// The manifest's name for a type row, or null to keep the stock title.
+String? searchGroupTitle(ServerUiSearchConfig config, Iterable<String> types) {
+  for (final c in config.groups) {
+    if (c.matches(types)) return c.title;
+  }
+  return null;
 }
 
 String? _str(Object? v) {

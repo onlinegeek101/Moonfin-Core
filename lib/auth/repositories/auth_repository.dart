@@ -114,6 +114,20 @@ class AuthRepository {
     }
   }
 
+  /// Signs in with a Jellyfin authentication result obtained some other
+  /// way, such as a one-time sign-in token from a Roxy setup link.
+  Future<LoginState> signInWithAuthResult({
+    required MediaServerClient client,
+    required String serverId,
+    required Map<String, dynamic> result,
+    String fallbackName = '',
+  }) => _handleAuthResult(
+    result: result,
+    client: client,
+    serverId: serverId,
+    fallbackName: fallbackName,
+  );
+
   Future<LoginState> _handleAuthResult({
     required Map<String, dynamic> result,
     required MediaServerClient client,

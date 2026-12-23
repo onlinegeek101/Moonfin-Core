@@ -128,7 +128,7 @@ class CustomTVTextField extends StatefulWidget {
 }
 
 class CustomTVTextFieldState extends State<CustomTVTextField>
-    with TickerProviderStateMixin {
+    with TickerProviderStateMixin, WidgetsBindingObserver {
   late final AnimationController _blinkController;
   late final Animation<double> _blinkAnimation;
   late final KeyboardController _keyboardController;
@@ -143,6 +143,13 @@ class CustomTVTextFieldState extends State<CustomTVTextField>
 
   bool _useSystemImeSession = false;
   bool _nativeSystemImePending = false;
+
+  /// The tallest the platform's keyboard stood in this session, from the
+  /// view's insets, or 0 before it showed.
+  double _systemImeInset = 0;
+
+  /// Whether the platform's keyboard is taking the text for this field.
+  bool get isSystemImeActive => _useSystemImeSession;
 
   bool get _isSystemImeActive => _useSystemImeSession;
 
@@ -209,6 +216,29 @@ class CustomTVTextFieldState extends State<CustomTVTextField>
     _systemInputFocusNode.addListener(_onSystemInputFocusChanged);
     _systemInputFocusNode.canRequestFocus = false;
     _systemInputFocusNode.onKeyEvent = _handleArmedFieldKey;
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  /// The platform's keyboard can go away on its own (Back on an Android TV
+  /// remote is taken by the keyboard) while the hidden field keeps focus.
+  /// The field then stops counting as editing, so nothing waits on a
+  /// keyboard that's gone. tvOS presents its own field and says when it's
+  /// done.
+  @override
+  void didChangeMetrics() {
+    if (!_useSystemImeSession || _hasAppleTvSystemChannel || !mounted) {
+      _systemImeInset = 0;
+      return;
+    }
+    final inset = View.maybeOf(context)?.viewInsets.bottom ?? 0;
+    if (inset > 0) {
+      if (inset > _systemImeInset) _systemImeInset = inset;
+      return;
+    }
+    if (_systemImeInset > 0) {
+      _systemImeInset = 0;
+      _deactivateSystemIme();
+    }
   }
 
   KeyEventResult _handleArmedFieldKey(FocusNode node, KeyEvent event) {
@@ -418,6 +448,7 @@ class CustomTVTextFieldState extends State<CustomTVTextField>
     }
 
     _systemInputFocusNode.canRequestFocus = true;
+    _systemImeInset = 0;
 
     if (!_useSystemImeSession) {
       setState(() {
@@ -561,6 +592,7 @@ class CustomTVTextFieldState extends State<CustomTVTextField>
             suggestionsBuilder: widget.suggestionsBuilder,
             recentSuggestions: widget.recentSuggestions,
             obscureText: widget.obscureText,
+            holdsKeys: true,
           ),
         );
       },
@@ -584,6 +616,7 @@ class CustomTVTextFieldState extends State<CustomTVTextField>
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     if (_nativeSystemImePending) {
       _nativeSystemImePending = false;
       unawaited(_hideNativeSystemIme());

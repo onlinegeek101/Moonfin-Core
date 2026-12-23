@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:app_links/app_links.dart';
 
 import '../../ui/navigation/destinations.dart';
+import 'remote_access/setup_link.dart';
 import '../../util/platform_detection.dart';
 
 /// Routes OS-registered `moonfin://` deep links into the app. tvOS and web
@@ -15,13 +16,23 @@ class DeepLinkService {
 
   /// Starts listening for `moonfin://` links, including the one the app was
   /// launched with. [onRoute] receives an in-app route path.
-  void startListener(void Function(String route) onRoute) {
+  void startListener(
+    void Function(String route) onRoute, {
+    void Function()? onSetupLink,
+  }) {
     if (!_enabled) return;
     _subscription?.cancel();
     // uriLinkStream replays the launch link before live ones, so this is both
     // the cold-start and the warm path.
     _subscription = AppLinks().uriLinkStream.listen(
       (uri) {
+        // A setup link carries a one-time key, so it never becomes a route
+        // string (routes get logged); it waits in memory for its screen.
+        if (onSetupLink != null && RoxySetupLink.isSetupLink(uri)) {
+          PendingSetupLink.put(RoxySetupLink.parse(uri));
+          onSetupLink();
+          return;
+        }
         final route = routeForDeepLink(uri);
         if (route != null) onRoute(route);
       },

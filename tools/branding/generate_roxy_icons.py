@@ -15,6 +15,7 @@ burgundy with a row of gold bulbs along the top and bottom edges.
 Usage (from the repo root):
     python3 tools/branding/generate_roxy_icons.py               # write Android res
     python3 tools/branding/generate_roxy_icons.py --preview DIR # previews only
+    python3 tools/branding/generate_roxy_icons.py --web         # web PWA icons
 
 Requires Pillow (pip install pillow). The Android files keep their upstream
 names (ic_launcher*.png, moonfin_tv_banner.png) so the manifest needs no
@@ -38,6 +39,7 @@ SS = 4  # supersampling factor
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 RES = os.path.join(ROOT, "android", "app", "src", "main", "res")
+WEB = os.path.join(ROOT, "web")
 
 # All icon geometry is in dp on the 108dp adaptive-icon canvas. The launcher
 # shows the central 72dp; anything inside the 66dp circle is never cropped.
@@ -276,6 +278,19 @@ def write_android(v=CHOSEN):
 
 
 # ---------------------------------------------------------------- previews
+def write_web(v=CHOSEN):
+    """The PWA's icons: the launcher's visible square for "any", the full
+    adaptive canvas for "maskable" (its R sits well inside the 80% safe
+    zone), and the favicon."""
+    icons = os.path.join(WEB, "icons")
+    for px in (192, 512):
+        icon_legacy(px, v).save(os.path.join(icons, f"Icon-{px}.png"))
+        icon_composite(px, v).convert("RGB").save(
+            os.path.join(icons, f"Icon-maskable-{px}.png"))
+    icon_legacy(64, v).save(os.path.join(WEB, "favicon.png"))
+    print("wrote web icons to", WEB)
+
+
 def _masked(v, S, shape):
     """What a launcher shows at S px: the central 72dp, given a mask."""
     full = round(S * CANVAS_DP / 72)
@@ -359,10 +374,14 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--preview", metavar="DIR",
                     help="write preview PNGs to DIR instead of Android res")
+    ap.add_argument("--web", action="store_true",
+                    help="write the web PWA icons and favicon instead")
     ap.add_argument("--variant", default=CHOSEN, choices=sorted(VARIANTS),
                     help="icon variant to write to Android res")
     args = ap.parse_args()
     if args.preview:
         write_previews(args.preview)
+    elif args.web:
+        write_web(args.variant)
     else:
         write_android(args.variant)

@@ -17,6 +17,7 @@ import 'package:moonfin/data/services/socket_handler.dart';
 import 'package:moonfin/preference/preference_constants.dart';
 import 'package:playback_core/playback_core.dart';
 import 'package:server_core/server_core.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 // A dead token at startup used to fan out into a parallel burst of 401s,
 // which is enough to trip a fail2ban jail before the app noticed. This pins
@@ -203,6 +204,8 @@ class _RecordingManager extends PlaybackManager {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  // Remote access reads its saved enrollment from here on a session switch.
+  setUp(() => SharedPreferences.setMockInitialValues({}));
 
   test(
     'a rejected stored token costs one probe and no logout request',

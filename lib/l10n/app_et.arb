@@ -1,6 +1,6 @@
 {
     "@@locale": "et",
-    "appTitle": "Moonfin",
+    "appTitle": "Roxy",
     "@appTitle": {
         "description": "The application title"
     },
@@ -82,7 +82,7 @@
     "@selectServer": {
         "description": "Button to navigate back to server selection"
     },
-    "appVersionFooter": "Moonfin versioon {version}",
+    "appVersionFooter": "Roxy versioon {version}",
     "@appVersionFooter": {
         "description": "App version shown in footer",
         "placeholders": {
@@ -156,7 +156,7 @@
     "@secureStorageUnavailable": {
         "description": "Dialog title when system keyring is inaccessible"
     },
-    "secureStorageUnavailableMessage": "Moonfin ei pääsenud teie süsteemi võtmehoidjale juurde. Sisselogimine võib jätkuda, kuid žetoonide turvaline salvestus ei pruugi olla saadaval enne, kui võtmehoidja on lukust avatud.",
+    "secureStorageUnavailableMessage": "Roxy ei pääsenud teie süsteemi võtmehoidjale juurde. Sisselogimine võib jätkuda, kuid žetoonide turvaline salvestus ei pruugi olla saadaval enne, kui võtmehoidja on lukust avatud.",
     "@secureStorageUnavailableMessage": {
         "description": "Explanation when secure storage is not available"
     },
@@ -172,13 +172,13 @@
     "@settingsAppearanceThemeSubtitle": {
         "description": "Subtitle for the theme selection screen and theme settings entry"
     },
-    "themeMoonfin": "Moonfin",
+    "themeMoonfin": "Roxy",
     "@themeMoonfin": {
-        "description": "Display name for the Moonfin theme"
+        "description": "Display name for the Roxy theme"
     },
-    "themeMoonfinSubtitle": "Praegune Moonfin välimus, mida olete kõik armastama hakanud",
+    "themeMoonfinSubtitle": "Praegune Roxy välimus, mida olete kõik armastama hakanud",
     "@themeMoonfinSubtitle": {
-        "description": "Preview description for the Moonfin theme"
+        "description": "Preview description for the Roxy theme"
     },
     "themeNeonPulse": "Neoonpulss",
     "@themeNeonPulse": {
@@ -3080,7 +3080,7 @@
     "@customMpvConfPath": {
         "description": "Setting for custom mpv.conf path"
     },
-    "notSetMpvConf": "Pole määratud. Moonfin proovib rakenduste/andmete kaustades vaikefaili mpv.conf.",
+    "notSetMpvConf": "Pole määratud. Roxy proovib rakenduste/andmete kaustades vaikefaili mpv.conf.",
     "@notSetMpvConf": {
         "description": "Description when no custom mpv.conf is set"
     },
@@ -3475,7 +3475,7 @@
     "@libraryVisibility": {
         "description": "Section title for library visibility"
     },
-    "libraryVisibilityDescription": "Avalehe nähtavuse sisse- ja väljalülitamine teegi kaupa. Muudatuste jõustumiseks taaskäivitage Moonfin.",
+    "libraryVisibilityDescription": "Avalehe nähtavuse sisse- ja väljalülitamine teegi kaupa. Muudatuste jõustumiseks taaskäivitage Roxy.",
     "@libraryVisibilityDescription": {
         "description": "Explanation shown on the library visibility settings screen"
     },
@@ -3524,9 +3524,9 @@
     "@mediaBarModeDescription": {
         "description": "Description for media bar style setting"
     },
-    "mediaBarModeMoonfin": "Moonfin",
+    "mediaBarModeMoonfin": "Roxy",
     "@mediaBarModeMoonfin": {
-        "description": "Media bar style option: Moonfin"
+        "description": "Media bar style option: Roxy"
     },
     "mediaBarModeMakd": "MakD",
     "@mediaBarModeMakd": {
@@ -4254,7 +4254,7 @@
     },
     "playInMoonfin": "Mängi Moonfinis",
     "@playInMoonfin": {
-        "description": "Button to play available media in Moonfin"
+        "description": "Button to play available media in Roxy"
     },
     "requestedByName": "Taotleja {name}",
     "@requestedByName": {
@@ -4610,7 +4610,7 @@
         }
     },
     "adminServerRebootInProgress": "Serveri taaskäivitamine on pooleli",
-    "adminServerRebootMessage": "Serveri taaskäivitamine on pooleli, taaskäivitage Moonfin",
+    "adminServerRebootMessage": "Serveri taaskäivitamine on pooleli, taaskäivitage Roxy",
     "adminActiveSessions": "Aktiivsed seansid",
     "adminSessionsLoadFailed": "Seansside laadimine ebaõnnestus",
     "adminNoActiveSessions": "Aktiivseid seansse pole",
@@ -6498,7 +6498,7 @@
     "settingsShowGenresButtonInNavigation": "Kuvage navigeerimisribal žanrite nupp",
     "settingsShowFavoritesButtonInNavigation": "Kuvage navigeerimisribal lemmikute nupp",
     "settingsShowLibrariesButtonInNavigation": "Kuvage navigeerimisribal teekide nupp",
-    "settingsLibraryVisibilitySubtitle": "Avalehe nähtavuse sisse- ja väljalülitamine teegi kaupa. Muudatuste jõustumiseks taaskäivitage Moonfin.",
+    "settingsLibraryVisibilitySubtitle": "Avalehe nähtavuse sisse- ja väljalülitamine teegi kaupa. Muudatuste jõustumiseks taaskäivitage Roxy.",
     "settingsMediaBarAndLocalPreviews": "Meediumiriba ja kohalikud eelvaated",
     "settingsVisualOverlays": "Visuaalsed ülekatted",
     "settingsSeasonalSurprise": "Hooajaline üllatus",
@@ -6522,7 +6522,7 @@
     "settingsLicenses": "Litsentsid",
     "settingsOpenSourceLicenseNotices": "Avatud lähtekoodiga litsentsi teatised",
     "settingsPrivacyPolicy": "Privaatsuspoliitika",
-    "settingsPrivacyPolicySubtitle": "Kuidas Moonfin teie andmeid käsitleb",
+    "settingsPrivacyPolicySubtitle": "Kuidas Roxy teie andmeid käsitleb",
     "settingsCheckForUpdates": "Kontrollige värskendusi",
     "settingsCheckForUpdatesSubtitle": "Kontrollige uusimat Moonfini väljaannet",
     "settingsPoweredByFlutter": "Töötab Flutteri baasil",
@@ -6994,7 +6994,7 @@
         }
     },
     "savedThemesTitle": "Salvestatud teemad",
-    "savedThemesDescription": "Need on praeguse serveri pluginast Moonfin alla laaditud teemad. Kustutamine eemaldab ainult selle kohaliku koopia.",
+    "savedThemesDescription": "Need on praeguse serveri pluginast Roxy alla laaditud teemad. Kustutamine eemaldab ainult selle kohaliku koopia.",
     "savedThemesEmpty": "Selle serveri jaoks ei leitud ühtegi salvestatud teemat.",
     "savedThemesCurrentThemeId": "{themeId} • Hetkel aktiivne",
     "@savedThemesCurrentThemeId": {
@@ -7008,7 +7008,7 @@
     "savedThemesDeleteTooltip": "Kustutage salvestatud teema",
     "savedThemesManageSubtitle": "Hallake selles seadmes allalaaditud pistikprogrammide teemasid",
     "themeEditor": "Teemaredaktor",
-    "themeEditorSubtitle": "Avage brauseris Moonfin teemaredaktor",
+    "themeEditorSubtitle": "Avage brauseris Roxy teemaredaktor",
     "homeScreen": "Avakuva",
     "bottomBar": "Alumine riba",
     "homeRowsStyleClassic": "Klassikaline",
@@ -7057,12 +7057,12 @@
     "preferSdhSubtitles": "Eelista SDH subtiitreid",
     "preferSdhSubtitlesSubtitle": "Seadistage automaatsel valimisel prioriteediks SDH/CC subtiitrirajad.",
     "webDiagnostics": "Veebi diagnostika",
-    "webDiagnosticsTitle": "Moonfin Veebidiagnostika",
+    "webDiagnosticsTitle": "Roxy Veebidiagnostika",
     "webDiagnosticsIntro": "Kasutage seda lehte brauseri ühenduvusprobleemide diagnoosimiseks (CORS, segasisu ja avastusseaded).",
     "webDiagnosticsDetectedMixedContentFailure": "Tuvastatud segasisu tõrge",
     "webDiagnosticsDetectedCorsPreflightFailure": "Tuvastatud CORS-i/lennueelse rike",
-    "webDiagnosticsMixedContentFailureBody": "Moonfin tuvastas HTTPS-i lehe, mis üritas helistada HTTP-serveri URL-ile. Brauserid blokeerivad selle päringu enne, kui see teie serverisse jõuab.",
-    "webDiagnosticsCorsFailureBody": "Moonfin tuvastas brauseri tasemel päringu tõrke, mille tavaliselt põhjustab meediumiserveris puuduv CORS või eelkontrolli päised.",
+    "webDiagnosticsMixedContentFailureBody": "Roxy tuvastas HTTPS-i lehe, mis üritas helistada HTTP-serveri URL-ile. Brauserid blokeerivad selle päringu enne, kui see teie serverisse jõuab.",
+    "webDiagnosticsCorsFailureBody": "Roxy tuvastas brauseri tasemel päringu tõrke, mille tavaliselt põhjustab meediumiserveris puuduv CORS või eelkontrolli päised.",
     "webDiagnosticsTargetUrl": "Siht-URL: {url}",
     "@webDiagnosticsTargetUrl": {
         "description": "Target URL shown in diagnostics summary",
@@ -7092,7 +7092,7 @@
     "notConfigured": "pole konfigureeritud",
     "webDiagnosticsMixedContent": "Segatud sisu",
     "webDiagnosticsMixedContentDetected": "See leht laaditakse HTTPS-i kaudu, kuid üks või mitu konfigureeritud URL-i on HTTP. Brauserid blokeerivad HTTPS-i lehtedel HTTP API-de kutsumise.",
-    "webDiagnosticsMixedContentFix": "Parandus: teenindage oma meediumiserverit või puhverserveri lõpp-punkti HTTPS-i kaudu või laadige Moonfin HTTP kaudu ainult usaldusväärsetes kohalikes võrkudes.",
+    "webDiagnosticsMixedContentFix": "Parandus: teenindage oma meediumiserverit või puhverserveri lõpp-punkti HTTPS-i kaudu või laadige Roxy HTTP kaudu ainult usaldusväärsetes kohalikes võrkudes.",
     "webDiagnosticsNoMixedContentDetected": "Praeguste käitusaja seadete põhjal ei tuvastatud ilmset segasisu konfiguratsiooni.",
     "webDiagnosticsCorsChecklist": "CORSi kontrollnimekiri",
     "webDiagnosticsCorsChecklistItem1": "• Luba brauseri lähtekoht valikus Access-Control-Allow-Origin.",
@@ -7320,13 +7320,13 @@
     "@recommendationSystem": {
         "description": "Label for the Recommendation System setting"
     },
-    "recommendationSystemSubtitle": "Kasuta kohalikul meediakogul põhinevat algoritmi „Moonfin soovitab“ või TMDb võrgupõhiseid sarnasusmõõdikuid. Märkus: võrgusoovitused vajavad Seerri integratsiooni.",
+    "recommendationSystemSubtitle": "Kasuta kohalikul meediakogul põhinevat algoritmi „Roxy soovitab“ või TMDb võrgupõhiseid sarnasusmõõdikuid. Märkus: võrgusoovitused vajavad Seerri integratsiooni.",
     "@recommendationSystemSubtitle": {
         "description": "Explanation under the recommendation system setting"
     },
-    "recommendationSystemMoonfin": "Moonfin soovitab",
+    "recommendationSystemMoonfin": "Roxy soovitab",
     "@recommendationSystemMoonfin": {
-        "description": "Recommendation system option: Moonfin Recommends"
+        "description": "Recommendation system option: Roxy Recommends"
     },
     "recommendationSystemTmdb": "TMDb sarnasus",
     "@recommendationSystemTmdb": {
@@ -7336,7 +7336,7 @@
     "@recommendationsApplyParentalRatingCap": {
         "description": "Label for the toggle that controls whether similar suggestions are capped by target media parental rating"
     },
-    "recommendationsApplyParentalRatingCapSubtitle": "Piira „Moonfin soovitab“ ettepanekuid sihtmeedia vanusepiirangu järgi",
+    "recommendationsApplyParentalRatingCapSubtitle": "Piira „Roxy soovitab“ ettepanekuid sihtmeedia vanusepiirangu järgi",
     "@recommendationsApplyParentalRatingCapSubtitle": {
         "description": "Explanation under the parental rating cap setting toggle"
     },
@@ -8893,7 +8893,7 @@
     "@impellerRendering": {
         "description": "Title of the setting that selects the Flutter rendering engine (Impeller vs. legacy)."
     },
-    "impellerRenderingSubtitle": "Impeller on Flutteri moodne GPU-renderdaja, mis annab sujuvamad animatsioonid ja vähem tõrkeid. Mõnes TV-boksis ja vanemas GPU-s võib see põhjustada häireid või musta pilti; sel juhul lülita see välja. Automaatne valib sinu seadme jaoks parima vaikeväärtuse. Muudatuse rakendamiseks käivita Moonfin uuesti.",
+    "impellerRenderingSubtitle": "Impeller on Flutteri moodne GPU-renderdaja, mis annab sujuvamad animatsioonid ja vähem tõrkeid. Mõnes TV-boksis ja vanemas GPU-s võib see põhjustada häireid või musta pilti; sel juhul lülita see välja. Automaatne valib sinu seadme jaoks parima vaikeväärtuse. Muudatuse rakendamiseks käivita Roxy uuesti.",
     "@impellerRenderingSubtitle": {
         "description": "Explanatory description under the rendering engine setting."
     },
@@ -8904,7 +8904,7 @@
     "@impellerRestartTitle": {
         "description": "Title of the dialog shown after changing the rendering engine."
     },
-    "impellerRestartMessage": "Renderdusmootori muutmiseks tuleb Moonfin taaskäivitada. Sulge rakendus nüüd ja ava see uuesti, et muudatus rakenduks.",
+    "impellerRestartMessage": "Renderdusmootori muutmiseks tuleb Roxy taaskäivitada. Sulge rakendus nüüd ja ava see uuesti, et muudatus rakenduks.",
     "@impellerRestartMessage": {
         "description": "Body of the dialog shown after changing the rendering engine."
     },
@@ -9306,9 +9306,9 @@
     "@screensaverBackdropBlack": {
         "description": "Screensaver backdrop: Black"
     },
-    "screensaverBackdropMoonfin": "Moonfin",
+    "screensaverBackdropMoonfin": "Roxy",
     "@screensaverBackdropMoonfin": {
-        "description": "Screensaver backdrop: Moonfin"
+        "description": "Screensaver backdrop: Roxy"
     },
     "autoDownloadKeepAll": "Kõik",
     "@autoDownloadKeepAll": {
@@ -9656,7 +9656,7 @@
     "@keyboardStyleGlass": {
         "description": "Keyboard style option: a frosted glass panel with larger keys"
     },
-    "sinceYouWatchedSourceLocal": "Moonfin soovitab",
+    "sinceYouWatchedSourceLocal": "Roxy soovitab",
     "sinceYouWatchedSourceOnline": "TMDb sarnasus",
     "calendarSettingsView": "Vaade",
     "@calendarSettingsView": {

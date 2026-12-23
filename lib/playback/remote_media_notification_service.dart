@@ -575,7 +575,7 @@ class RemoteMediaNotificationService {
       sessionId: sessionId,
       jellyfinSessionId: sessionId,
       itemId: itemId,
-      title: nowPlaying['Name'] as String? ?? 'Moonfin',
+      title: nowPlaying['Name'] as String? ?? 'Roxy', // roxy: brand
       subtitle: _formatSubtitle(
         type: type,
         mediaType: mediaType,

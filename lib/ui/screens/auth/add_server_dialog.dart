@@ -18,6 +18,28 @@ import '../../widgets/client_certificate_dialog.dart';
 import '../../widgets/overlay_sheet.dart';
 import '../../widgets/server_type_icon.dart';
 import '../../widgets/silo_native_offer_dialog.dart';
+import '../../../server_ui/signin/signin_look.dart'; // server-ui
+import '../../../server_ui/signin/signin_widgets.dart'; // server-ui
+
+/// How far a centred dialog [dialog] tall moves up off the bottom of a
+/// [screen] tall view so it ends above a [keyboard] tall keyboard. Never so
+/// far that its top leaves the screen: a dialog taller than the room left
+/// stays whole and the keyboard covers its foot.
+@visibleForTesting
+double clearOfKeyboard({
+  required double screen,
+  required double dialog,
+  required double keyboard,
+  double gap = 16,
+  double margin = 24,
+}) {
+  if (keyboard <= 0 || dialog <= 0) return 0;
+  // Centred in what's left above the padding, its foot is at
+  // (screen - padding + dialog) / 2.
+  final wanted = 2 * (keyboard + gap) - screen + dialog;
+  final most = screen - dialog - 2 * margin;
+  return wanted.clamp(0.0, most < 0 ? 0.0 : most);
+}
 
 /// Where the server screen goes once [AddServerDialog] closes.
 sealed class AddServerOutcome {
@@ -51,6 +73,7 @@ Future<AddServerOutcome?> showAddServerDialog({
   return showFocusRestoringDialog<AddServerOutcome>(
     context: context,
     barrierColor: const Color(0x99050710),
+    useSafeArea: ServerUiSignInLook.current() == null, // server-ui
     builder: (ctx) => AddServerDialog(
       l10n: AppLocalizations.of(ctx),
       controller: controller,
@@ -61,14 +84,18 @@ Future<AddServerOutcome?> showAddServerDialog({
 
 bool get _isMoonfin => ThemeRegistry.active.id == ThemeRegistry.moonfinId;
 
+// server-ui: the sign-in look's ink
 Color _fg(double alpha) =>
-    (_isMoonfin ? Colors.white : AppColorScheme.onSurface).withValues(
+    (serverUiSignInInk() ??
+            (_isMoonfin ? Colors.white : AppColorScheme.onSurface))
+        .withValues(
       alpha: alpha,
     );
 
 /// Moonfin's cyan is too light for white text, so labels on it go dark.
-Color get _onAccent =>
-    _isMoonfin ? const Color(0xFF04151C) : AppColorScheme.onAccent;
+Color get _onAccent => _isMoonfin && serverUiSignInInk() == null // server-ui
+    ? const Color(0xFF04151C)
+    : AppColorScheme.onAccent;
 
 const _errorText = Color(0xFFFFB4B4);
 const _warningText = Color(0xFFFFD27A);
@@ -303,6 +330,19 @@ class _AddServerDialogState extends State<AddServerDialog> {
   final _certFocus = FocusNode(debugLabel: 'addServerClientCert');
   final _continueFocus = FocusNode(debugLabel: 'addServerContinue');
   final _tvFieldKey = GlobalKey<CustomTVTextFieldState>();
+  final _panelKey = GlobalKey();
+
+  /// The dialog's own height, measured after each layout that changes it.
+  double _panelHeight = 0;
+
+  void _measurePanel() {
+    final box = _panelKey.currentContext?.findRenderObject();
+    if (box is! RenderBox || !box.hasSize) return;
+    final height = box.size.height;
+    if ((height - _panelHeight).abs() > 0.5) {
+      setState(() => _panelHeight = height);
+    }
+  }
 
   late final bool _startedOnAddress;
   late _Step _step;
@@ -514,22 +554,26 @@ class _AddServerDialogState extends State<AddServerDialog> {
       return KeyEventResult.ignored;
     }
     final key = event.logicalKey;
+    // A focused text field (the desktop field, or the TV's hidden field while
+    // the platform's keyboard types into it) owns its keys: backspace, space
+    // and Enter edit the text, and an IME's keys must reach it unhandled.
+    final focusContext = FocusManager.instance.primaryFocus?.context;
+    final editing = focusContext != null &&
+        focusContext.findAncestorWidgetOfExactType<EditableText>() != null;
 
     if (key.isBackKey) {
       if (event is! KeyDownEvent) return KeyEventResult.ignored;
+      if (editing && key == LogicalKeyboardKey.backspace) {
+        return KeyEventResult.ignored;
+      }
       if (PlatformDetection.isTV &&
           (_tvFieldKey.currentState?.isKeyboardVisible ?? false)) {
         _tvFieldKey.currentState?.closeKeyboard();
         _addressFocus.requestFocus();
         return KeyEventResult.handled;
       }
-      // A focused text field owns backspace (editing the URL), so back only
-      // counts when no editable text has primary focus.
-      final focusContext = FocusManager.instance.primaryFocus?.context;
-      if (focusContext != null &&
-          focusContext.findAncestorWidgetOfExactType<EditableText>() != null) {
-        return KeyEventResult.ignored;
-      }
+      // Back only counts when no editable text has primary focus.
+      if (editing) return KeyEventResult.ignored;
       if (!_isConnecting) _back(fromBackKey: true);
       return KeyEventResult.handled;
     }
@@ -540,6 +584,9 @@ class _AddServerDialogState extends State<AddServerDialog> {
       return KeyEventResult.handled;
     }
     if (!_addressFocus.hasFocus) return KeyEventResult.ignored;
+    if (editing && key != LogicalKeyboardKey.arrowDown) {
+      return KeyEventResult.ignored;
+    }
     if (key.isSelectKey || key == LogicalKeyboardKey.enter) {
       _tvFieldKey.currentState?.openKeyboard();
       return KeyEventResult.handled;
@@ -553,27 +600,44 @@ class _AddServerDialogState extends State<AddServerDialog> {
 
   @override
   Widget build(BuildContext context) {
+    if (PlatformDetection.isTV) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _measurePanel();
+      });
+    }
     final l10n = widget.l10n;
     final content = switch (_step) {
       _Step.choose => _chooseStep(l10n),
       _Step.address => _addressStep(l10n),
       _Step.found => _foundStep(l10n),
     };
+    final look = ServerUiSignInLook.current(); // server-ui
     return Focus(
       canRequestFocus: false,
       skipTraversal: true,
       onKeyEvent: _onDialogKey,
-      child: ValueListenableBuilder<bool>(
-        valueListenable: CustomTVTextField.isKeyboardVisibleNotifier,
-        builder: (context, keyboardVisible, child) => AnimatedPadding(
-          duration: const Duration(milliseconds: 180),
-          curve: Curves.easeOut,
+      // The in-app keyboard is its own overlay, so the dialog moves up out of
+      // its way, by its measured height and only as far as the screen allows.
+      // The platform's keyboard insets the view, which Dialog follows itself.
+      child: ValueListenableBuilder<double>(
+        valueListenable: CustomKeyboard.shownHeight,
+        builder: (context, keyboard, child) => AnimatedPadding(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
           padding: EdgeInsets.only(
-            bottom: PlatformDetection.isTV && keyboardVisible ? 360 : 0,
+            bottom: PlatformDetection.isTV
+                ? clearOfKeyboard(
+                    screen: MediaQuery.sizeOf(context).height,
+                    dialog: _panelHeight,
+                    keyboard: keyboard,
+                  )
+                : 0,
           ),
           child: child,
         ),
-        child: Dialog(
+        child: look != null
+            ? _serverUiPage(look, content) // server-ui
+            : Dialog(
           backgroundColor: Colors.transparent,
           surfaceTintColor: Colors.transparent,
           shadowColor: Colors.transparent,
@@ -586,6 +650,7 @@ class _AddServerDialogState extends State<AddServerDialog> {
             borderRadius: BorderRadius.circular(24),
           ),
           child: ConstrainedBox(
+            key: _panelKey,
             constraints: const BoxConstraints(maxWidth: 520),
             child: _panel(
               AnimatedSize(
@@ -603,6 +668,41 @@ class _AddServerDialogState extends State<AddServerDialog> {
       ),
     );
   }
+
+  // server-ui: the themed dialog fills the screen on the sign-in backdrop,
+  // with no panel and no close button; Cancel is a quiet text button.
+  Widget _serverUiPage(ServerUiSignInLook look, Widget content) =>
+      SizedBox.expand(
+        child: SignInBackdrop(
+          look: look,
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
+              child: ConstrainedBox(
+                key: _panelKey,
+                constraints: const BoxConstraints(maxWidth: 520),
+                child: AnimatedSize(
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOutCubic,
+                  alignment: Alignment.topCenter,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _StepEntrance(key: ValueKey(_step), child: content),
+                      const SizedBox(height: 20),
+                      SignInTextButton(
+                        look: look,
+                        label: widget.l10n.cancel,
+                        onPressed: _isConnecting ? null : () => _close(null),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
 
   Widget _panel(Widget child) {
     final tier = GlassSettings.tier;
@@ -661,7 +761,7 @@ class _AddServerDialogState extends State<AddServerDialog> {
                 Text(
                   title,
                   style: TextStyle(
-                    fontSize: 22,
+                    fontSize: ServerUiSignInLook.current() == null ? 22 : 30, // server-ui
                     height: 1.3,
                     fontWeight: FontWeight.w600,
                     letterSpacing: -0.2,
@@ -688,7 +788,10 @@ class _AddServerDialogState extends State<AddServerDialog> {
     );
   }
 
-  Widget _closeButton() => _RoundIconButton(
+  // server-ui: a themed page has no close button; Cancel sits under it.
+  Widget? _closeButton() => ServerUiSignInLook.current() != null
+      ? null
+      : _RoundIconButton(
     icon: Icons.close_rounded,
     tooltip: widget.l10n.close,
     onPressed: _isConnecting ? null : () => _close(null),

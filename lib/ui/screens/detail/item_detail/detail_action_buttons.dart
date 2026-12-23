@@ -1018,6 +1018,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
         ?_actionForOverflow(context, btn),
     ];
     if (actions.isEmpty) return;
+    if (serverUiDetailLook().buttons?.sheet ?? false) return _serverUiSheet(context, actions); // server-ui: buttons.more sheet
     final selected = await showStyledPlayerDialog<VoidCallback>(
       context,
       title: l10n.spotlightMoreActions,

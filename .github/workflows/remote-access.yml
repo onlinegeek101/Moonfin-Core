@@ -1,0 +1,101 @@
+name: Remote access (Tailscale)
+
+# Builds the built-in Tailscale engine for Android, the Jellyfin "Tailscale
+# Access" plugin with that engine inside, and a test APK.
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths:
+      - 'native/tailnet/**'
+      - 'server-plugins/TailscaleAccess/**'
+      - 'lib/data/services/remote_access/**'
+      - 'lib/ui/screens/settings/remote_access_settings_screen.dart'
+      - '.github/workflows/remote-access.yml'
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: '3.47.9'
+
+jobs:
+  engine:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: native/tailnet/go.mod
+          cache-dependency-path: native/tailnet/go.sum
+      - name: Build libroxytailnet for each ABI
+        run: native/tailnet/build-android.sh
+      - uses: actions/upload-artifact@v6
+        with:
+          name: tailnet-android
+          path: native/tailnet/out/
+
+  plugin:
+    needs: engine
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v7
+        with:
+          name: tailnet-android
+          path: native/tailnet/out/
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - name: Package for Jellyfin 10.11 and 12
+        run: |
+          server-plugins/TailscaleAccess/package.sh
+          JELLYFIN_TARGET=12 server-plugins/TailscaleAccess/package.sh
+      - uses: actions/upload-artifact@v6
+        with:
+          name: tailscale-access-plugin
+          path: server-plugins/TailscaleAccess/dist/*.zip
+
+  apk:
+    needs: engine
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      # Bundled into the APK (jniLibs) so a setup link works before any
+      # server is reachable.
+      - uses: actions/download-artifact@v7
+        with:
+          name: tailnet-android
+          path: native/tailnet/out/
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+      - name: Limit Gradle memory
+        run: |
+          mkdir -p ~/.gradle
+          cat >> ~/.gradle/gradle.properties <<'EOF'
+          org.gradle.jvmargs=-Xmx4G -XX:MaxMetaspaceSize=1G -XX:ReservedCodeCacheSize=256m
+          kotlin.daemon.jvmargs=-Xmx2G
+          EOF
+      # Debug-signed here; scarif re-signs it with Roxy's release key (the
+      # one the setup-link host's assetlinks.json names) before handing it out.
+      - name: Build APK
+        env:
+          JOIN_HOST: ${{ vars.ROXY_JOIN_HOST || 'roxy-holonet.pages.dev' }}
+        run: |
+          flutter pub get
+          # Above pubspec's code and scarif's local builds, so it installs
+          # over an existing Roxy.
+          flutter build apk --release --flavor mobile \
+            --build-number $((30001000 + GITHUB_RUN_NUMBER)) \
+            --dart-define=DISTRIBUTION_CHANNEL=apk \
+            --dart-define=ROXY_JOIN_HOSTS="$JOIN_HOST" \
+            -P roxyJoinHost="$JOIN_HOST"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: roxy-remote-access-apk
+          path: build/app/outputs/flutter-apk/app-mobile-release.apk
