@@ -230,6 +230,11 @@ const linkedCatalogFields = [
   'UserData',
   'ImageTags',
   'SeriesPrimaryImageTag',
+  'BackdropImageTags',
+  'ParentBackdropImageTags',
+  'ParentBackdropItemId',
+  'ParentLogoItemId',
+  'ParentLogoImageTag',
 ];
 
 /// [raw] cut down to [linkedCatalogFields], so a catalog of a few hundred

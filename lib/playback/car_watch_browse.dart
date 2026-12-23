@@ -69,7 +69,10 @@ class CarWatchBrowse {
   static const _gridLimit = 300;
   static const _fields =
       'PrimaryImageAspectRatio,UserData,SeriesPrimaryImageTag,ImageTags,'
-      'RunTimeTicks,SeriesName,ParentIndexNumber,IndexNumber,SeriesId';
+      'RunTimeTicks,SeriesName,ParentIndexNumber,IndexNumber,SeriesId,'
+      'BackdropImageTags,ParentBackdropImageTags,ParentBackdropItemId,'
+      'ParentLogoItemId,ParentLogoImageTag,ProductionYear';
+  static const _imageTypes = 'Primary,Backdrop,Logo';
 
   static const Map<String, dynamic> _gridHints = {
     AndroidContentStyle.supportedKey: true,
@@ -362,7 +365,7 @@ class CarWatchBrowse {
             nameLessThan: letter == '#' ? 'A' : null,
             limit: shelf ? shelfMax : _gridLimit,
             fields: _fields,
-            enableImageTypes: 'Primary',
+            enableImageTypes: _imageTypes,
             imageTypeLimit: 1,
           )
           .timeout(catalogTimeout);
@@ -375,7 +378,7 @@ class CarWatchBrowse {
               id: 'lpseries|${player.deviceId}|${raw['Id']}',
               title: raw['Name']?.toString() ?? '',
               playable: false,
-              artUri: CarArtwork.instance.wrap(_artFor(client, _asItem(raw))),
+              artUri: _tileFor(client, _asItem(raw)),
               extras: {
                 ..._gridHints,
                 _kGroupTitle: ?group,
@@ -458,13 +461,15 @@ class CarWatchBrowse {
     final season = item.parentIndexNumber;
     final episode = item.indexNumber;
     final isEpisode = item.type == 'Episode';
+    final percent = item.playedPercentage;
+    final left = _minutesLeft(item);
     final label = isEpisode
         ? [
             ?(cover ? null : series),
             if (season != null && episode != null) 'S$season E$episode',
+            ?(cover ? (left ?? item.name) : null),
           ].join(' · ')
-        : item.productionYear?.toString();
-    final percent = item.playedPercentage;
+        : left ?? item.productionYear?.toString();
     final status = item.isPlayed
         ? _fullyPlayed
         : (percent != null && percent > 0)
@@ -474,19 +479,16 @@ class CarWatchBrowse {
     return _listedLeaves['lp|${player.deviceId}|${item.id}'] = MediaItem(
       id: 'lp|${player.deviceId}|${item.id}',
       // On a poster an episode reads best under its show's name.
-      title: isEpisode && cover && series != null ? series : item.name,
-      artist: isEpisode && cover
-          ? [
-              label,
-              item.name,
-            ].where((s) => s != null && s.isNotEmpty).join(' · ')
-          : label,
+      title: isEpisode && cover && series != null
+          ? series
+          : displayTitle(item.name),
+      artist: label,
       duration: item.runtime,
       artUri: client == null
           ? null
-          : CarArtwork.instance.wrap(
-              _artFor(client, item, preferSeries: cover && isEpisode),
-            ),
+          : cover
+          ? _tileFor(client, item)
+          : CarArtwork.instance.wrap(_artFor(client, item)),
       playable: true,
       extras: {
         _kGroupTitle: ?group,
@@ -533,7 +535,7 @@ class CarWatchBrowse {
           recursive: true,
           limit: 24,
           fields: _fields,
-          enableImageTypes: 'Primary',
+          enableImageTypes: _imageTypes,
           imageTypeLimit: 1,
         )
         .timeout(catalogTimeout);
@@ -556,7 +558,7 @@ class CarWatchBrowse {
               id: 'lpseries|${player.deviceId}|${raw['Id']}',
               title: raw['Name']?.toString() ?? '',
               playable: false,
-              artUri: CarArtwork.instance.wrap(_artFor(client, _asItem(raw))),
+              artUri: _tileFor(client, _asItem(raw)),
               extras: {..._listHints, _kGroupTitle: group},
             )
           else
@@ -609,6 +611,95 @@ class CarWatchBrowse {
     } catch (_) {
       return null;
     }
+  }
+
+  /// [name] without a trailing "(2018)", which the subtitle already says.
+  static String displayTitle(String name) =>
+      name.replaceFirst(RegExp(r'\s*\(\d{4}\)$'), '');
+
+  /// "34 min left" for something partly watched, else null.
+  static String? _minutesLeft(AggregatedItem item) {
+    final runtime = item.runtime;
+    final position =
+        (item.rawData['UserData'] as Map?)?['PlaybackPositionTicks'] as num?;
+    if (runtime == null || position == null || position <= 0) return null;
+    final left = runtime - Duration(microseconds: position ~/ 10);
+    final minutes = left.inMinutes;
+    if (minutes < 1) return null;
+    return currentAppLocalizations().carWatchMinutesLeft(minutes);
+  }
+
+  /// The Apple TV-style tile for [item]: its (or its show's) backdrop and
+  /// logo, else its poster, else its name on a gradient.
+  static Uri? _tileFor(MediaServerClient client, AggregatedItem item) {
+    final raw = item.rawData;
+    String? authed(String Function() build) {
+      try {
+        return carAuthedImageUrl(client, build());
+      } catch (_) {
+        return null;
+      }
+    }
+
+    final ownBackdrop = (raw['BackdropImageTags'] as List?)?.firstOrNull;
+    final parentBackdrop =
+        (raw['ParentBackdropImageTags'] as List?)?.firstOrNull;
+    final parentBackdropId = raw['ParentBackdropItemId']?.toString();
+    final backdrop = ownBackdrop != null
+        ? authed(
+            () => client.imageApi.getBackdropImageUrl(
+              item.id,
+              maxWidth: 960,
+              tag: ownBackdrop.toString(),
+            ),
+          )
+        : parentBackdrop != null && parentBackdropId != null
+        ? authed(
+            () => client.imageApi.getBackdropImageUrl(
+              parentBackdropId,
+              maxWidth: 960,
+              tag: parentBackdrop.toString(),
+            ),
+          )
+        : null;
+    final ownLogo = (raw['ImageTags'] as Map?)?['Logo']?.toString();
+    final parentLogo = raw['ParentLogoImageTag']?.toString();
+    final parentLogoId = raw['ParentLogoItemId']?.toString();
+    final logo = ownLogo != null
+        ? authed(
+            () => client.imageApi.getLogoImageUrl(
+              item.id,
+              maxWidth: 600,
+              tag: ownLogo,
+            ),
+          )
+        : parentLogo != null && parentLogoId != null
+        ? authed(
+            () => client.imageApi.getLogoImageUrl(
+              parentLogoId,
+              maxWidth: 600,
+              tag: parentLogo,
+            ),
+          )
+        : null;
+    final isEpisode = item.type == 'Episode';
+    return CarArtwork.instance.tile(
+      backdrop: backdrop,
+      logo: logo,
+      poster: _artFor(client, item, preferSeries: isEpisode),
+      title: isEpisode && item.seriesName != null
+          ? item.seriesName!
+          : displayTitle(item.name),
+    );
+  }
+
+  /// The tile shown for [itemId] when it was listed on the dash, for the
+  /// car player's Now Playing.
+  Uri? listedArt(String itemId) {
+    for (final leaf in _listedLeaves.values) {
+      if (leaf.id.endsWith('|$itemId')) return leaf.artUri;
+    }
+    return null;
   }
 
   /// The video's own image, else its show's poster. Null when neither has

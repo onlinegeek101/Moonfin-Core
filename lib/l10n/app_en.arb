@@ -16910,6 +16910,15 @@
     "@carWatchUnwatched": {
         "description": "Car dashboard shelf of movies or shows not watched yet"
     },
+    "carWatchMinutesLeft": "{minutes} min left",
+    "@carWatchMinutesLeft": {
+        "description": "Car dashboard: time left in a partly watched video",
+        "placeholders": {
+            "minutes": {
+                "type": "int"
+            }
+        }
+    },
     "carWatchNothing": "Nothing to play on {name} yet",
     "@carWatchNothing": {
         "description": "Car dashboard message when a car player has no videos",

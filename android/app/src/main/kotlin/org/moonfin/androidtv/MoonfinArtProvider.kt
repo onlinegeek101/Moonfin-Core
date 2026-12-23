@@ -5,9 +5,14 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.Cursor
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.LinearGradient
 import android.graphics.Paint
+import android.graphics.Rect
+import android.graphics.RectF
+import android.graphics.Shader
 import android.graphics.Typeface
 import android.net.Uri
 import android.os.ParcelFileDescriptor
@@ -38,6 +43,7 @@ class MoonfinArtProvider : ContentProvider() {
 
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
         if (uri.path == "/letter") return letterTile(uri.getQueryParameter("c"))
+        if (uri.path == "/tile") return titleTile(uri)
         val remote = uri.getQueryParameter("u")
             ?: throw FileNotFoundException("missing url")
         val url = try {
@@ -90,6 +96,155 @@ class MoonfinArtProvider : ContentProvider() {
             }
         }
         return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+    }
+
+    /**
+     * An Apple TV-style tile for the car's video shelves, drawn once and
+     * cached: the backdrop (b) filling the square under a soft dark fade,
+     * with the title's logo (l) or its name (t) across the bottom. With no
+     * backdrop the poster (p) is used as it is, and with no art at all the
+     * name sits on a dark gradient, so no tile is ever a flat placeholder.
+     */
+    private fun titleTile(uri: Uri): ParcelFileDescriptor {
+        val ctx = context ?: throw FileNotFoundException("no context")
+        val dir = File(ctx.cacheDir, "carart").apply { mkdirs() }
+        val file = File(dir, "tile_" + hashName(uri.toString()) + ".jpg")
+        if (file.exists() && file.length() > 0L) {
+            return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+        }
+        val title = (uri.getQueryParameter("t") ?: "").take(80)
+        val backdrop = uri.getQueryParameter("b")?.let { fetchBitmap(it, dir, 900) }
+        val poster = if (backdrop == null) {
+            uri.getQueryParameter("p")?.let { fetchBitmap(it, dir, 600) }
+        } else {
+            null
+        }
+        val logo = if (backdrop != null) {
+            uri.getQueryParameter("l")?.let { fetchBitmap(it, dir, 600) }
+        } else {
+            null
+        }
+
+        val size = 600
+        val out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(out)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        val art = backdrop ?: poster
+        if (art != null) {
+            drawCover(canvas, art, size, paint)
+        } else {
+            paint.shader = LinearGradient(
+                0f, 0f, size.toFloat(), size.toFloat(),
+                Color.rgb(0x1c, 0x1f, 0x2e), Color.rgb(0x3a, 0x22, 0x4a),
+                Shader.TileMode.CLAMP,
+            )
+            canvas.drawRect(0f, 0f, size.toFloat(), size.toFloat(), paint)
+            paint.shader = null
+        }
+        if (backdrop != null) {
+            // The fade keeps the logo or name readable on any backdrop.
+            paint.shader = LinearGradient(
+                0f, size * 0.42f, 0f, size.toFloat(),
+                Color.TRANSPARENT, Color.argb(215, 0, 0, 0),
+                Shader.TileMode.CLAMP,
+            )
+            canvas.drawRect(0f, size * 0.42f, size.toFloat(), size.toFloat(), paint)
+            paint.shader = null
+            if (logo != null) {
+                val box = RectF(size * 0.1f, size * 0.62f, size * 0.9f, size * 0.92f)
+                val scale = minOf(box.width() / logo.width, box.height() / logo.height)
+                val w = logo.width * scale
+                val h = logo.height * scale
+                val left = box.centerX() - w / 2
+                val top = box.bottom - h
+                canvas.drawBitmap(logo, null, RectF(left, top, left + w, top + h), paint)
+            } else {
+                drawTitle(canvas, title, size, bottomAligned = true)
+            }
+        } else if (poster == null) {
+            drawTitle(canvas, title, size, bottomAligned = false)
+        }
+        listOfNotNull(backdrop, poster, logo).forEach { it.recycle() }
+
+        val tmp = File.createTempFile("tile", ".tmp", dir)
+        try {
+            tmp.outputStream().use { out.compress(Bitmap.CompressFormat.JPEG, 90, it) }
+            if (!tmp.renameTo(file)) tmp.copyTo(file, overwrite = true)
+        } finally {
+            out.recycle()
+            if (tmp.exists()) tmp.delete()
+        }
+        return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+    }
+
+    /** Fills the square with [art], cropped from its centre. */
+    private fun drawCover(canvas: Canvas, art: Bitmap, size: Int, paint: Paint) {
+        val side = minOf(art.width, art.height)
+        val src = Rect(
+            (art.width - side) / 2,
+            (art.height - side) / 2,
+            (art.width + side) / 2,
+            (art.height + side) / 2,
+        )
+        canvas.drawBitmap(art, src, Rect(0, 0, size, size), paint)
+    }
+
+    /** The name in bold white, wrapped to at most three lines. */
+    private fun drawTitle(canvas: Canvas, title: String, size: Int, bottomAligned: Boolean) {
+        if (title.isBlank()) return
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            textSize = size * 0.095f
+            setShadowLayer(8f, 0f, 2f, Color.argb(160, 0, 0, 0))
+        }
+        val maxWidth = size * 0.84f
+        val lines = mutableListOf<String>()
+        var line = ""
+        for (word in title.split(' ')) {
+            val next = if (line.isEmpty()) word else "$line $word"
+            if (paint.measureText(next) <= maxWidth || line.isEmpty()) {
+                line = next
+            } else {
+                lines += line
+                line = word
+            }
+        }
+        if (line.isNotEmpty()) lines += line
+        val shown = lines.take(3).toMutableList()
+        if (lines.size > 3) shown[2] = shown[2].trimEnd() + "…"
+        val lineHeight = paint.textSize * 1.15f
+        val block = lineHeight * shown.size
+        var y = if (bottomAligned) size * 0.9f - block + paint.textSize else (size - block) / 2f + paint.textSize
+        for (text in shown) {
+            val ellipsized = if (paint.measureText(text) > maxWidth) {
+                var t = text
+                while (t.length > 1 && paint.measureText("$t…") > maxWidth) t = t.dropLast(1)
+                "$t…"
+            } else {
+                text
+            }
+            canvas.drawText(ellipsized, size * 0.08f, y, paint)
+            y += lineHeight
+        }
+    }
+
+    /** Downloads [remote] (an allowed server image) and decodes it, about [maxSide] px. */
+    private fun fetchBitmap(remote: String, dir: File, maxSide: Int): Bitmap? = try {
+        val url = URL(remote)
+        if ((url.protocol != "http" && url.protocol != "https") || url.host !in allowedHosts()) {
+            null
+        } else {
+            val file = File(dir, hashName(remote))
+            if (!file.exists() || file.length() == 0L) download(withToken(url), file)
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(file.path, bounds)
+            var sample = 1
+            while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxSide) sample *= 2
+            BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })
+        }
+    } catch (_: Exception) {
+        null
     }
 
     // shared_preferences stores its keys under the flutter. prefix.

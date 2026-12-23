@@ -29872,6 +29872,12 @@ abstract class AppLocalizations {
   /// **'Not Watched Yet'**
   String get carWatchUnwatched;
 
+  /// Car dashboard: time left in a partly watched video
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min left'**
+  String carWatchMinutesLeft(int minutes);
+
   /// Car dashboard message when a car player has no videos
   ///
   /// In en, this message translates to:

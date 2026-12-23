@@ -17530,6 +17530,11 @@ class AppLocalizationsDe extends AppLocalizations {
   String get carWatchUnwatched => 'Not Watched Yet';
 
   @override
+  String carWatchMinutesLeft(int minutes) {
+    return '$minutes min left';
+  }
+
+  @override
   String carWatchNothing(String name) {
     return 'Nothing to play on $name yet';
   }

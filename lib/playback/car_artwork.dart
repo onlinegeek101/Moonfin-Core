@@ -106,6 +106,39 @@ class CarArtwork {
     );
   }
 
+  /// An Apple TV-style tile drawn by MoonfinArtProvider: [backdrop] with
+  /// the title's [logo] (or [title]) across the bottom, else [poster], else
+  /// [title] on a dark gradient. Elsewhere (CarPlay draws in-process) the
+  /// best single image is used as it is.
+  Uri? tile({
+    String? backdrop,
+    String? logo,
+    String? poster,
+    required String title,
+  }) {
+    final authority = _authority;
+    if (!_isAndroid || authority == null) return wrap(backdrop ?? poster);
+    String? strip(String? url) {
+      if (url == null) return null;
+      final parsed = Uri.tryParse(url);
+      final host = parsed?.host;
+      if (host != null && host.isNotEmpty && _hosts.add(host)) _dirty = true;
+      return _withoutToken(url, parsed);
+    }
+
+    return Uri(
+      scheme: 'content',
+      host: authority,
+      path: '/tile',
+      queryParameters: {
+        'b': ?strip(backdrop),
+        'l': ?strip(logo),
+        'p': ?strip(poster),
+        't': title,
+      },
+    );
+  }
+
   /// A browse-by-letter tile drawn by MoonfinArtProvider.
   Uri? letter(String letter) {
     final authority = _authority;

@@ -651,7 +651,13 @@ class MoonfinAudioHandler extends BaseAudioHandler
     final authedArt = (session.artUrl != null && artClient != null)
         ? carAuthedImageUrl(artClient, session.artUrl)
         : session.artUrl;
-    final wrappedArtUri = CarArtwork.instance.wrap(authedArt);
+    // A video on the car player keeps the tile it was picked from, so Now
+    // Playing shows its backdrop and logo rather than a cropped poster.
+    final wrappedArtUri =
+        (session.castKind == CastTargetKind.linkedPlayer
+            ? _browse.watch.listedArt(session.itemId)
+            : null) ??
+        CarArtwork.instance.wrap(authedArt);
 
     if (wrappedArtUri?.scheme == 'content') {
       await CarArtwork.instance.persistHosts();
@@ -665,7 +671,9 @@ class MoonfinAudioHandler extends BaseAudioHandler
 
     final item = MediaItem(
       id: 'remote:${session.sessionId}:${session.itemId}',
-      title: session.title,
+      title: session.castKind == CastTargetKind.linkedPlayer
+          ? CarWatchBrowse.displayTitle(session.title)
+          : session.title,
       artist: session.subtitle,
       album: session.activityLabel,
       duration: session.duration,

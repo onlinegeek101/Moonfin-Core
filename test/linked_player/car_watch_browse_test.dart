@@ -250,6 +250,35 @@ void main() {
     });
   });
 
+  test('titles drop a trailing year; partly watched shows time left', () async {
+    expect(CarWatchBrowse.displayTitle('Moana (2016)'), 'Moana');
+    expect(CarWatchBrowse.displayTitle('1917'), '1917');
+    when(
+      () => items.getResumeItems(
+        mediaTypes: any(named: 'mediaTypes'),
+        limit: any(named: 'limit'),
+        fields: any(named: 'fields'),
+      ),
+    ).thenAnswer(
+      (_) async => {
+        'Items': [
+          {
+            'Id': 'bb',
+            'Name': 'Bird Box (2018)',
+            'Type': 'Movie',
+            'ProductionYear': 2018,
+            'RunTimeTicks': 72000000000,
+            'UserData': {'PlaybackPositionTicks': 18000000000},
+          },
+        ],
+      },
+    );
+    final page = await CarWatchBrowse().children(CarWatchBrowse.tabId, client);
+    final bb = page.firstWhere((i) => i.id == 'lp|car|bb');
+    expect(bb.title, 'Bird Box');
+    expect(bb.artist, '90 min left');
+  });
+
   test('with no server only the downloads show', () async {
     final page = await CarWatchBrowse().children(CarWatchBrowse.tabId, null);
     expect(page.map((i) => i.id), ['lp|car|moana']);
