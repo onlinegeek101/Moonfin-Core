@@ -156,6 +156,9 @@ dependencies {
     implementation("eu.simonbinder:sqlite3-native-library:3.52.0")
     implementation("androidx.tvprovider:tvprovider:1.1.0")
     implementation("androidx.work:work-runtime-ktx:2.12.0")
+    // The car's "Roxy TV" app (car/RoxyCarAppService).
+    implementation("androidx.car.app:app:1.8.0")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.9.4")
 }
 
 val flutterApkOutputDir = layout.buildDirectory.dir("app/outputs/flutter-apk")

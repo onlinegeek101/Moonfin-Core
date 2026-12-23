@@ -769,6 +769,7 @@ class CarWatchBrowse {
   Future<bool> play(
     String mediaId, {
     required String serverId,
+    int? startPositionTicks,
     Duration timeout = const Duration(seconds: 40),
   }) async {
     final parts = mediaId.split('|');
@@ -798,6 +799,7 @@ class CarWatchBrowse {
                 'Id': itemId,
               },
             ),
+            startPositionTicks: startPositionTicks,
           )
           .timeout(timeout);
       await rememberPlayTarget(target);

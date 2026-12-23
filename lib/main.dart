@@ -42,6 +42,7 @@ import 'util/silo_image_hooks.dart';
 import 'util/webview_environment.dart';
 import 'data/services/theme_store_service.dart';
 import 'di/injection.dart';
+import 'playback/car_remote_bridge.dart';
 import 'playback/appletv_audio_now_playing_feeder.dart';
 import 'playback/native_apple_player_backend.dart';
 import 'playback/audio_capability_probe.dart';
@@ -1105,6 +1106,10 @@ void main() async {
 
   try {
     GetIt.instance<LinkedPlayerHost>().start();
+  } catch (_) {}
+
+  try {
+    CarRemoteBridge().start();
   } catch (_) {}
 
   DeviceHinge.init();
