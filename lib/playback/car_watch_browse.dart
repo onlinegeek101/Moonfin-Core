@@ -467,7 +467,10 @@ class CarWatchBrowse {
         ? [
             ?(cover ? null : series),
             if (season != null && episode != null) 'S$season E$episode',
-            ?(cover ? (left ?? item.name) : null),
+            // A stub episode named after its show adds nothing.
+            ?(cover
+                ? (left ?? (item.name == series ? null : item.name))
+                : null),
           ].join(' · ')
         : left ?? item.productionYear?.toString();
     final status = item.isPlayed
@@ -493,7 +496,9 @@ class CarWatchBrowse {
       extras: {
         _kGroupTitle: ?group,
         if (cover) _kSingleItemStyle: AndroidContentStyle.gridItemHintValue,
-        _kCompletionStatus: status,
+        // Unwatched gets no marker: the car would draw a "new" dot on
+        // every tile, which Apple TV doesn't.
+        if (status != _notPlayed) _kCompletionStatus: status,
         if (status == _partiallyPlayed) _kCompletionPercentage: percent! / 100,
         if (onPlayer) _kDownloadStatus: _downloaded,
       },

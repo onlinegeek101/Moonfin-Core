@@ -516,7 +516,10 @@ class MoonfinAudioHandler extends BaseAudioHandler
         !_remoteMode ||
         _lastRemoteMediaKey != session.identityKey ||
         mediaItem.value?.duration != session.duration ||
-        mediaItem.value?.title != session.title ||
+        mediaItem.value?.title !=
+            (session.castKind == CastTargetKind.linkedPlayer
+                ? CarWatchBrowse.displayTitle(session.title)
+                : session.title) ||
         mediaItem.value?.artist != session.subtitle;
     _remoteMode = true;
     // A local stop drops the player listeners, which local playback needs to

@@ -50,6 +50,11 @@ class LinkedPlayerCastProvider
   String? _sessionId;
   LinkedPlayerRoute? _route;
 
+  /// Whether the player has reported the video playing since it was sent.
+  /// Until then an empty report means it's still starting; after, it means
+  /// playback ended, which the dash must show instead of a spinner.
+  bool _sawPlaying = false;
+
   LinkedPlayerRoute? get activeRoute => _route;
 
   @override
@@ -111,6 +116,7 @@ class LinkedPlayerCastProvider
     _deviceId = player.deviceId;
     _serverId = item.serverId;
     _sessionId = null;
+    _sawPlaying = false;
     final itemIds = (queueItems == null || queueItems.isEmpty)
         ? <String>[item.id]
         : [for (final entry in queueItems) entry.id];
@@ -255,8 +261,9 @@ class LinkedPlayerCastProvider
     if (_route == LinkedPlayerRoute.nearby) {
       final state = controller.stateOf(deviceId);
       if (state == null) return null;
+      if (state.itemId != null) _sawPlaying = true;
       return RemotePlaybackSnapshot(
-        state: state.state,
+        state: state.itemId == null && _sawPlaying ? 'idle' : state.state,
         positionTicks: state.positionTicks,
         item: state.itemId == null
             ? null
@@ -283,13 +290,18 @@ class LinkedPlayerCastProvider
         (s) => s?['Id']?.toString() == sessionId,
         orElse: () => null,
       );
-      if (session == null) return null;
+      if (session == null) {
+        return _sawPlaying
+            ? const RemotePlaybackSnapshot(state: 'idle', positionTicks: 0)
+            : null;
+      }
       final playState = session['PlayState'] as Map<String, dynamic>?;
       final nowPlaying = session['NowPlayingItem'] as Map<String, dynamic>?;
       final nowPlayingId = nowPlaying?['Id']?.toString();
+      if (nowPlaying != null) _sawPlaying = true;
       return RemotePlaybackSnapshot(
         state: nowPlaying == null
-            ? null
+            ? (_sawPlaying ? 'idle' : null)
             : (playState?['IsPaused'] as bool? ?? false)
             ? 'paused'
             : 'playing',
