@@ -411,6 +411,7 @@ class RoxyUi(
             (full.bottom - originY) / scale,
         )
         hits.clear()
+        hitShift = 0f
         firstRow = null
         pageScrollMax = 0f
         c.save()
@@ -435,8 +436,11 @@ class RoxyUi(
 
     private fun bitmap(uri: String?): Bitmap? = uri?.let { CarArt.bitmap(context, scope, it) { redraw() } }
 
+    /** How far the page is scrolled while drawing it, so its hit boxes move too. */
+    private var hitShift = 0f
+
     private fun hit(r: RectF, row: String? = null, tap: () -> Unit) {
-        hits.add(Hit(RectF(r), row, tap))
+        hits.add(Hit(RectF(r).apply { offset(0f, hitShift) }, row, tap))
     }
 
     // ---- shared pieces
@@ -672,6 +676,7 @@ class RoxyUi(
         }
         c.save()
         c.translate(0f, shift)
+        hitShift = shift
         val top = 100f
         when {
             hero.progress != null && hero.progress > 0 -> {
@@ -705,6 +710,7 @@ class RoxyUi(
             y = bottom + 30f
         }
         c.restore()
+        hitShift = 0f
         pageScrollMax = (y - 30f + 24f - H).coerceAtLeast(0f)
         // The header stays put over the scrolling page.
         if (pageScroll > 0) p.fade(c, RectF(bleed.left, bleed.top, bleed.right, 120f), INK, 0x00120509, horizontal = false, start = .5f, end = 1f)
@@ -774,6 +780,7 @@ class RoxyUi(
         val shift = -pageScroll
         c.save()
         c.translate(0f, shift)
+        hitShift = shift
         var y = 112f
         if (shelves == null) {
             p.line(c, context.getString(R.string.car_loading), 48f, y + 40f, p.paint(20f, p.medium, SOFT))
@@ -790,6 +797,7 @@ class RoxyUi(
             }
         }
         c.restore()
+        hitShift = 0f
         pageScrollMax = (y + 10f - H).coerceAtLeast(0f)
         p.rect(c, RectF(bleed.left, bleed.top, bleed.right, 100f), INK)
         p.fade(c, RectF(bleed.left, 100f, bleed.right, 128f), INK, 0x00120509, horizontal = false)
@@ -968,6 +976,7 @@ class RoxyUi(
         val shift = -pageScroll
         c.save()
         c.translate(0f, shift)
+        hitShift = shift
         var y = 112f
         if (shelves == null) {
             p.line(c, context.getString(R.string.car_loading), 48f, y + 40f, p.paint(20f, p.medium, SOFT))
@@ -980,6 +989,7 @@ class RoxyUi(
             y = row(c, w, "music$i", shelf.title, tiles, y, null) { openMusic(it) } + 30f
         }
         c.restore()
+        hitShift = 0f
         pageScrollMax = (y + 10f - H).coerceAtLeast(0f)
         p.rect(c, RectF(bleed.left, bleed.top, bleed.right, 100f), INK)
         p.fade(c, RectF(bleed.left, 100f, bleed.right, 128f), INK, 0x00120509, horizontal = false)
@@ -1086,7 +1096,8 @@ class RoxyUi(
             return
         }
         if (!playing) {
-            val msg = context.getString(R.string.car_nothing_playing, playerName)
+            val msg = if (playerName.isBlank()) context.getString(R.string.car_nothing_playing_plain)
+            else context.getString(R.string.car_nothing_playing, playerName)
             val tp = p.paint(30f, p.display, CREAM)
             p.line(c, msg, (w - tp.measureText(msg)) / 2, 280f, tp)
             val label = context.getString(R.string.car_browse)

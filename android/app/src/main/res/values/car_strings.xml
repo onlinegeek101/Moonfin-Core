@@ -17,6 +17,7 @@
     <string name="car_sending">Sending to %1$s…</string>
     <string name="car_unreachable">%1$s didn\'t answer. Is it on?</string>
     <string name="car_nothing_playing">Nothing is playing on %1$s</string>
+    <string name="car_nothing_playing_plain">Nothing is playing</string>
     <string name="car_no_player">Pair a car player in Roxy on your phone first.</string>
     <string name="car_browse">Browse</string>
     <string name="car_controls">Controls</string>
