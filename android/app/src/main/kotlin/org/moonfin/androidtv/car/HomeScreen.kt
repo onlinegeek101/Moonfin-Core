@@ -35,6 +35,8 @@ class HomeScreen(carContext: CarContext, bridge: CarBridge) : Screen(carContext)
     private val main = Handler(Looper.getMainLooper())
     private var container: SurfaceContainer? = null
     private var stable: Rect? = null
+    /** The host's margin under the car's top bar, from the visible area. */
+    private var topBar = 0f
     private var lastGood: Rect? = null
     private var drawQueued = false
 
@@ -58,6 +60,13 @@ class HomeScreen(carContext: CarContext, bridge: CarBridge) : Screen(carContext)
 
         // The stable area stays put while the action strip hides and shows,
         // so the layout doesn't jump under a finger.
+        override fun onVisibleAreaChanged(visibleArea: Rect) {
+            // With the button strip hidden the host insets the visible area
+            // by the same margin on every side, below the car's top bar.
+            val bar = (visibleArea.top - visibleArea.left).toFloat()
+            if (bar > 0 && (topBar == 0f || bar < topBar)) topBar = bar
+        }
+
         override fun onStableAreaChanged(stableArea: Rect) {
             stable = Rect(stableArea)
             requestDraw()
@@ -138,8 +147,7 @@ class HomeScreen(carContext: CarContext, bridge: CarBridge) : Screen(carContext)
      */
     private fun tapOffset(): Float {
         if (!carContext.packageManager.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE)) return 0f
-        val holder = container ?: return 0f
-        return (holder.height - carContext.resources.displayMetrics.heightPixels).coerceAtLeast(0).toFloat()
+        return topBar
     }
 
     override fun onGetTemplate(): Template {

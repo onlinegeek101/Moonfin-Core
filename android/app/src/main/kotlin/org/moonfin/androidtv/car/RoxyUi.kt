@@ -74,6 +74,8 @@ class RoxyUi(
     private var now: Map<String, Any?>? = null
     private var nowAt = 0L
     private var holdPlayingUntil = 0L
+    /** When the server last said something was playing. */
+    private var seenPlayingAt = 0L
     private var holdStoppedUntil = 0L
     private var sending: String? = null
     private var toast: String? = null
@@ -162,6 +164,10 @@ class RoxyUi(
             val clock = SystemClock.elapsedRealtime()
             val playing = fresh["playing"] == true
             if (!playing && clock < holdPlayingUntil) return@launch
+            // A player retrying a stream drops off the server for a few
+            // seconds at a time; don't flash "Nothing is playing" for that.
+            if (!playing && now?.get("playing") == true && clock - seenPlayingAt < GAP_MS) return@launch
+            if (playing) seenPlayingAt = clock
             if (playing && clock < holdStoppedUntil) return@launch
             if (playing) holdPlayingUntil = 0L
             (fresh["hero"] as? String)?.let { CarArt.preload(context, listOf(it, fresh["logo"] as? String), 1_500) }
@@ -979,6 +985,7 @@ class RoxyUi(
     companion object {
         private const val H = 600f
         private const val HOLD_MS = 25_000L
+        private const val GAP_MS = 15_000L
 
         fun clock(ms: Long): String {
             val total = ms.coerceAtLeast(0) / 1000
