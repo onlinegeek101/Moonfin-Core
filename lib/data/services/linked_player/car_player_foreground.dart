@@ -32,6 +32,16 @@ class CarPlayerForeground {
     } catch (_) {}
   }
 
+  /// Keeps a car player's process, and so its server connection, alive
+  /// while it's set up as one; otherwise Android caches the app a minute
+  /// after it leaves the screen and nothing sent to it arrives.
+  static Future<void> keepAlive(bool on) async {
+    if (!PlatformDetection.isAndroid) return;
+    try {
+      await _channel.invokeMethod<bool>('keepAlive', {'on': on});
+    } catch (_) {}
+  }
+
   /// Whether Android lets Roxy open itself from the background.
   static Future<bool> canOpenFromBackground() async {
     if (!PlatformDetection.isAndroid) return false;

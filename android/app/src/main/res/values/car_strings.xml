@@ -2,6 +2,8 @@
 <!-- The car's "Roxy TV" app (org.moonfin.androidtv.car). -->
 <resources>
     <string name="car_app_name">Roxy TV</string>
+    <string name="car_player_channel">Car player</string>
+    <string name="car_player_ready">Ready to play on the rear screen</string>
     <string name="car_tab_watch">Watch</string>
     <string name="car_tab_library">Library</string>
     <string name="car_tab_search">Search</string>

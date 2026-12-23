@@ -13,6 +13,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
+    <!-- A car player stays reachable while it's set up as one (CarPlayerService). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE"/>
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <!-- Linked player (Nearby Connections): a phone left in a car takes play
          commands from a phone nearby with no internet. -->
@@ -328,6 +330,11 @@
 
         <meta-data android:name="com.google.android.gms.car.application"
                    android:resource="@xml/automotive_app_desc"/>
+
+        <service
+            android:name="org.moonfin.androidtv.CarPlayerService"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice" />
 
         <!-- "Roxy TV" on the car's screen: browse and remote for the car
              player, on the Car App Library's templates (see car/). -->

@@ -13,6 +13,7 @@ import 'linked_player_protocol.dart';
 import 'linked_player_receiver.dart';
 import 'linked_player_store.dart';
 import 'nearby_link.dart';
+import 'car_player_foreground.dart';
 
 /// Runs this device as a linked player while the setting is on and someone
 /// is signed in: advertises over Nearby, hands commands to the session's
@@ -52,6 +53,10 @@ class LinkedPlayerHost {
   }
 
   Future<void> _apply() async {
+    await CarPlayerForeground.keepAlive(
+      PlayServicesNearbyLink.isSupported &&
+          _prefs.get(UserPreferences.linkedPlayerReceiverEnabled),
+    );
     final getIt = GetIt.instance;
     final enabled =
         PlayServicesNearbyLink.isSupported &&

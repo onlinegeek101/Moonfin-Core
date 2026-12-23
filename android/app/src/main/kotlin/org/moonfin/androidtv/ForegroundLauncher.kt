@@ -24,6 +24,14 @@ class ForegroundLauncher(private val context: Context) : MethodChannel.MethodCal
             "canOpenFromBackground" -> result.success(canOpen())
             "requestOpenFromBackground" -> result.success(requestPermission())
             "bringToFront" -> result.success(bringToFront())
+            "keepAlive" -> {
+                if (call.argument<Boolean>("on") == true) {
+                    result.success(CarPlayerService.start(context))
+                } else {
+                    CarPlayerService.stop(context)
+                    result.success(true)
+                }
+            }
             else -> result.notImplemented()
         }
     }
