@@ -764,6 +764,15 @@ class SessionRepository {
         return true;
       }
     }
+    // A car player waits in the background for "Play on <car>", which
+    // arrives over this socket (its foreground service keeps the process up).
+    if (PlatformDetection.isAndroid &&
+        getIt.isRegistered<UserPreferences>() &&
+        getIt<UserPreferences>().get(
+          UserPreferences.linkedPlayerReceiverEnabled,
+        )) {
+      return true;
+    }
     if (getIt.isRegistered<SyncPlayManager>() &&
         getIt<SyncPlayManager>().state.groupId != null) {
       return true;
