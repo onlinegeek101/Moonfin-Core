@@ -38,11 +38,14 @@ object HomeDebugging {
     private const val ADB_WIFI = "adb_wifi_enabled"
     private const val WORK = "roxy-home-debugging"
 
+    @Volatile private var watching = false
+
     fun start(context: Context) {
         if (!allowed(context)) return
         val app = context.applicationContext
-        // Wi-Fi joins while the process is up.
-        runCatching {
+        // Wi-Fi joins while the process is up; once per process.
+        if (!watching) runCatching {
+            watching = true
             app.getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(
                 object : ConnectivityManager.NetworkCallback() {
                     override fun onLinkPropertiesChanged(network: Network, lp: LinkProperties) {
