@@ -30,6 +30,7 @@ class MoonfinApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         showCarLauncherOnCarsOnly()
+        HomeDebugging.start(this)
     }
 
     /**

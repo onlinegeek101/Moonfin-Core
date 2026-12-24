@@ -29,6 +29,9 @@
     <uses-permission android:name="android.permission.NEARBY_WIFI_DEVICES" android:usesPermissionFlags="neverForLocation" tools:targetApi="tiramisu"/>
     <!-- A car player opens itself when it's sent something while in the
          background (ForegroundLauncher); only granted from its settings. -->
+    <!-- Granted only over adb by the home server; see HomeDebugging. -->
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
     <!-- The car app draws its own screens (car/HomeScreen). -->
     <uses-permission android:name="androidx.car.app.NAVIGATION_TEMPLATES"/>
