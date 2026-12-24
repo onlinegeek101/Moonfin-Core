@@ -46,7 +46,10 @@ object HomeDebugging {
         // Wi-Fi joins while the process is up; once per process.
         if (!watching) runCatching {
             watching = true
-            app.getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(
+            app.getSystemService(ConnectivityManager::class.java).registerNetworkCallback(
+                android.net.NetworkRequest.Builder()
+                    .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+                    .build(),
                 object : ConnectivityManager.NetworkCallback() {
                     override fun onLinkPropertiesChanged(network: Network, lp: LinkProperties) {
                         check(app)
@@ -85,13 +88,19 @@ object HomeDebugging {
 
     private fun onHomeWifi(context: Context, cidr: String): Boolean {
         val cm = context.getSystemService(ConnectivityManager::class.java)
-        val network = cm.activeNetwork ?: return false
-        val caps = cm.getNetworkCapabilities(network) ?: return false
-        if (!caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) return false
-        val lp = cm.getLinkProperties(network) ?: return false
-        return lp.linkAddresses.any { la ->
-            val a = la.address
-            a is Inet4Address && inBlock(a.address, cidr)
+        // Every network, not just the default: with a VPN up (Tailscale) the
+        // default is the VPN, and the Wi-Fi underneath is the one that counts.
+        @Suppress("DEPRECATION")
+        return cm.allNetworks.any { network ->
+            val caps = cm.getNetworkCapabilities(network)
+            val lp = cm.getLinkProperties(network)
+            caps != null && lp != null &&
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) &&
+                !caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN) &&
+                lp.linkAddresses.any { la ->
+                    val a = la.address
+                    a is Inet4Address && inBlock(a.address, cidr)
+                }
         }
     }
 
