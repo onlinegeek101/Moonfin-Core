@@ -1,6 +1,8 @@
 package org.moonfin.androidtv
 
 import android.Manifest
+import android.content.BroadcastReceiver
+import android.content.Intent
 import android.content.Context
 import android.content.pm.PackageManager
 import android.net.ConnectivityManager
@@ -105,5 +107,12 @@ object HomeDebugging {
             check(applicationContext)
             return Result.success()
         }
+    }
+}
+
+/** Starts [HomeDebugging] after a reboot or an update, before Roxy is opened. */
+class HomeDebuggingReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        HomeDebugging.start(context)
     }
 }

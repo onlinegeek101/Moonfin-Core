@@ -32,6 +32,7 @@
     <!-- Granted only over adb by the home server; see HomeDebugging. -->
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"
         tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
     <!-- The car app draws its own screens (car/HomeScreen). -->
     <uses-permission android:name="androidx.car.app.NAVIGATION_TEMPLATES"/>
@@ -348,6 +349,16 @@
 
         <meta-data android:name="com.google.android.gms.car.application"
                    android:resource="@xml/automotive_app_desc"/>
+
+        <!-- Re-arms HomeDebugging after a reboot or an update from the server. -->
+        <receiver
+            android:name="org.moonfin.androidtv.HomeDebuggingReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <service
             android:name="org.moonfin.androidtv.CarPlayerService"
