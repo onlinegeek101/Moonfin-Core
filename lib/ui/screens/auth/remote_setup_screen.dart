@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
+
+import '../../../auth/store/authentication_store.dart';
 import 'package:go_router/go_router.dart';
 import 'package:server_core/server_core.dart';
 
@@ -88,8 +90,10 @@ class _RemoteSetupScreenState extends State<RemoteSetupScreen> {
       final serverId = info['Id'] as String;
       final servers = GetIt.instance<ServerRepository>();
       final existing = servers.getServer(serverId);
-      final sessions = GetIt.instance<SessionRepository>();
-      if (existing != null && sessions.activeServerId == serverId) {
+      final signedIn = GetIt.instance<AuthenticationStore>()
+          .getUsers(serverId)
+          .any((u) => u.accessToken.isNotEmpty);
+      if (existing != null && signedIn) {
         // Already signed in to this server (at home, say): keep its address
         // so sessions go direct when it answers and through the tunnel when
         // it doesn't, and keep the sign-in.
